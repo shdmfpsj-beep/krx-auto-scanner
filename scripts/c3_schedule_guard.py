@@ -89,11 +89,14 @@ def verified_hold_no_send(data,asof):
         outcome.get('operational_status')!='HOLD_DATA_INCOMPLETE' or
         selection.get('operational_status')!='HOLD_DATA_INCOMPLETE' or
         selection.get('selected_count')!=0 or selection.get('selected')!=[] or
-        selection.get('signals')!=[] or outcome.get('telegram_photos_sent')!=0):
+        selection.get('signals')!=[] or outcome.get('telegram_photos_sent')!=0 or
+        outcome.get('total_telegram_photos_sent')!=0 or outcome.get('delivery_reconciliation_errors')!=[]):
         return False
     for name,expected in [('delivery_result','HOLD'),('watch_delivery_result','BLOCKED'),('review_delivery_result','BLOCKED')]:
         row=data[name+'.json']
-        if (row.get('asof')!=asof or row.get('status')!=expected or
+        if (row.get('run_id')!='46145202937' or row.get('asof',asof)!=asof or row.get('status')!=expected or
+            (name=='delivery_result' and row.get('asof')!=asof) or
+            (name!='delivery_result' and (row.get('stage')!='PREFLIGHT' or row.get('selected')!=[] or row.get('selected_count')!=0)) or
             row.get('telegram_photos_sent')!=0 or row.get('photos',[])!=[] or
             row.get('message_ids',[])!=[] or row.get('reservation_path') or row.get('sent_receipt_path')):
             return False
@@ -151,9 +154,9 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
         title=run.get('display_title','');dated=re.search(r'C3 TOP5 \+ WATCH5 (\d{8})',title)
         if dated and dated.group(1)!=plan['asof']:continue
         if run.get('conclusion')!='success':return dict(result,status='BLOCKED_PREVIOUS_FAILED_RUN',source_run_id=run['id'])
-        if incident and run['id']==46148869937 and run.get('head_sha')=='999fd0a697bede1a92090d5f477858f0c755d9fc':
+        if incident and (run['id'],run.get('head_sha')) in ((46148869937,'999fd0a697bede1a92090d5f477858f0c755d9fc'),(46149812053,'f33ff0fda28a914df418698aee733a99db0396b2')):
             admission=archive_outcome(client,run,admission=True)['admission.json']
-            jobs=client.call('actions/runs/46148869937/jobs?per_page=100').get('jobs',[])
+            jobs=client.call('actions/runs/'+str(run['id'])+'/jobs?per_page=100').get('jobs',[])
             if (admission.get('asof')==plan['asof'] and admission.get('execute') is False
                 and admission.get('status')=='BLOCKED_PREVIOUS_HOLD_OR_ERROR'
                 and admission.get('source_run_id')==46145202937
