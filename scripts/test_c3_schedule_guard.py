@@ -180,10 +180,12 @@ class ScheduleGuardTests(unittest.TestCase):
     def test_verified_incident_hold_no_send_only(self):
         from c3_schedule_guard import verified_hold_no_send
         data=bundle('HOLD_DATA_INCOMPLETE','HOLD')
-        data['execution_outcome.json']['telegram_photos_sent']=0
+        data['execution_outcome.json'].update(telegram_photos_sent=0,total_telegram_photos_sent=0,delivery_reconciliation_errors=[])
         data['financial_selection_research.json'].update(operational_status='HOLD_DATA_INCOMPLETE',selected=[],signals=[])
+        data['delivery_result.json']['run_id']='46145202937'
         for name in ('watch_delivery_result.json','review_delivery_result.json'):
-            data[name]['status']='BLOCKED'
+            data[name].pop('asof')
+            data[name].update(status='BLOCKED',stage='PREFLIGHT',run_id='46145202937',selected_count=0)
         self.assertTrue(verified_hold_no_send(data,'20261125'))
         for name,change in [('delivery_result.json',dict(telegram_photos_sent=1)),
                             ('watch_delivery_result.json',dict(reservation_path='reserved')),
