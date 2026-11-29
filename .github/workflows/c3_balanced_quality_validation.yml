@@ -161,7 +161,7 @@ jobs:
             --success output/c3_raw_fixtures/success.zip --failure output/c3_raw_fixtures/failure.zip \
             --out output/c3_real_raw_regression
       - name: Observe current KRX API and verify the production archive fallback
-        if: steps.changes.outputs.execute == 'true'
+        if: steps.changes.outputs.execute == 'true' && steps.changes.outputs.archive_only != 'true'
         env:
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
           GH_TOKEN: ${{ github.token }}

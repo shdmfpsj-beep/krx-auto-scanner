@@ -204,6 +204,8 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
         title=run.get('display_title','');dated=re.search(r'C3 TOP5 \+ WATCH5 (\d{8})',title)
         if dated and dated.group(1)!=plan['asof']:continue
         if manual_recovery:
+            if run.get('run_attempt',1)!=1:
+                return dict(result,status='BLOCKED_PREVIOUS_ATTEMPTS_UNVERIFIED',source_run_id=run['id'])
             jobs=prior_jobs(client,run)
             if next(j for j in jobs if j['name']=='top5').get('conclusion')=='skipped':
                 admission=archive_outcome(client,run,admission=True)

@@ -174,6 +174,9 @@ class ScheduleGuardTests(unittest.TestCase):
             C3_APPROVAL_POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2')
         client=Fake()
         self.assertTrue(assess(client,context,CLOCK,load_archive=client.load)['execute'])
+        repeated=Fake([prior(run_attempt=2)])
+        self.assertEqual(assess(repeated,context,CLOCK,load_archive=repeated.load)['status'],
+            'BLOCKED_PREVIOUS_ATTEMPTS_UNVERIFIED')
         client.markers['receipts/c3_watch5_daily/20261125.json']=dict(asof='20261125')
         self.assertEqual(assess(client,context,CLOCK,load_archive=client.load)['status'],'SKIP_EXISTING_DELIVERY_RESERVATION')
         for changes in (dict(GITHUB_ACTOR='other'),dict(GITHUB_TRIGGERING_ACTOR='other'),
