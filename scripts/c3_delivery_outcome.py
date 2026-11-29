@@ -9,7 +9,12 @@ def finalize(root):
     root=Path(root)
     def read(name):return json.loads((root/name).read_text())
     try:
-        result=read('execution_outcome.json');selection=read('financial_selection_research.json')
+        result=read('execution_outcome.json')
+        if result.get('operational_status')=='SOURCE_DATA_ERROR' and result.get('downstream_started') is False:
+            # Selection is deliberately absent after a source failure. Preserve
+            # its first cause and explicit no-attempt receipts without reading it.
+            return result
+        selection=read('financial_selection_research.json')
         state=selection['operational_status'];channels={};failed=[]
         for family,file in [('top5','delivery_result.json'),('watch5','watch_delivery_result.json'),('review','review_delivery_result.json')]:
             data=read(file);photos=data.get('photos',[])

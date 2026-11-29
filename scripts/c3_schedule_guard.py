@@ -52,15 +52,18 @@ def archive_outcome(client,run,admission=False):
     names=['execution_outcome.json','receipt.json','financial_selection_research.json','delivery_result.json','watch_delivery_result.json','review_delivery_result.json']
     if admission:names=['admission.json']
     with zipfile.ZipFile(io.BytesIO(binary)) as source:
-        if any(Path(n).is_absolute() or '..' in Path(n).parts for n in source.namelist()):raise ValueError('GUARD_PRIOR_ARCHIVE_PATH')
-        result={}
+        if len(source.namelist())!=len(set(source.namelist())) or any(Path(n).is_absolute() or '..' in Path(n).parts for n in source.namelist()):raise ValueError('GUARD_PRIOR_ARCHIVE_PATH')
+        result={'_archive':dict(run_id=run['id'],artifact_id=item['id'],sha256=expected[7:],verified=True)}
         for name in names:
+            if name not in source.namelist():continue
             if source.getinfo(name).file_size>5_000_000:raise ValueError('GUARD_PRIOR_RESULT_SIZE')
             result[name]=json.loads(source.read(name))
     return result
 
 
 def completed_state(data,asof):
+    if not all(n+'.json' in data for n in ('execution_outcome','receipt','financial_selection_research')):
+        return 'BLOCKED_PREVIOUS_HOLD_OR_ERROR'
     outcome,receipt,selection=[data[n+'.json'] for n in ('execution_outcome','receipt','financial_selection_research')]
     if receipt.get('asof')!=asof:return 'OTHER_DATE'
     if outcome.get('asof')!=asof or selection.get('asof')!=asof:raise ValueError('GUARD_PRIOR_RESULT_DATE_MISMATCH')
@@ -81,7 +84,7 @@ def completed_state(data,asof):
     return 'PREVIEW_ONLY' if preview else 'SKIP_COMPLETED'
 
 
-def verified_hold_no_send(data,asof):
+def verified_hold_no_send(data,asof,run_id=None):
     outcome=data['execution_outcome.json']
     selection=data['financial_selection_research.json']
     if (data['receipt.json'].get('asof')!=asof or outcome.get('asof')!=asof or
@@ -92,14 +95,59 @@ def verified_hold_no_send(data,asof):
         selection.get('signals')!=[] or outcome.get('telegram_photos_sent')!=0 or
         outcome.get('total_telegram_photos_sent')!=0 or outcome.get('delivery_reconciliation_errors')!=[]):
         return False
+    channel_ids={data[n+'.json'].get('run_id') for n in ('delivery_result','watch_delivery_result','review_delivery_result')}
+    if len(channel_ids)!=1 or None in channel_ids or (run_id is not None and channel_ids!={str(run_id)}):return False
     for name,expected in [('delivery_result','HOLD'),('watch_delivery_result','BLOCKED'),('review_delivery_result','BLOCKED')]:
         row=data[name+'.json']
-        if (row.get('run_id')!='46145202937' or row.get('asof',asof)!=asof or row.get('status')!=expected or
+        if (row.get('asof',asof)!=asof or row.get('status')!=expected or
             (name=='delivery_result' and row.get('asof')!=asof) or
             (name!='delivery_result' and (row.get('stage')!='PREFLIGHT' or row.get('selected')!=[] or row.get('selected_count')!=0)) or
             row.get('telegram_photos_sent')!=0 or row.get('photos',[])!=[] or
             row.get('message_ids',[])!=[] or row.get('reservation_path') or row.get('sent_receipt_path')):
             return False
+    return True
+
+
+def prior_jobs(client,run):
+    listing=client.call('actions/runs/'+str(run['id'])+'/jobs?per_page=100')
+    jobs=listing.get('jobs')
+    if not isinstance(jobs,list) or listing.get('total_count',len(jobs))!=len(jobs):raise ValueError('GUARD_PRIOR_JOB_HISTORY_INCOMPLETE')
+    if sorted(j.get('name') for j in jobs)!=['admit','top5'] or any(j.get('status')!='completed' for j in jobs):
+        raise ValueError('GUARD_PRIOR_JOB_STATE_UNVERIFIED')
+    return jobs
+
+
+def verified_pre_delivery_failure(data,asof,run,jobs):
+    """Allow only source-stage failures or the validated zero-send financial HOLD.
+
+    Legacy source failures lack a TOP5 delivery file. The actual skipped TOP5
+    delivery step and blocked auxiliary channel files must prove no request ran.
+    A generic ERROR, partial delivery or missing evidence never qualifies.
+    """
+    receipt=data.get('receipt.json',{});outcome=data.get('execution_outcome.json',{})
+    if receipt.get('asof',receipt.get('session_policy',{}).get('asof'))!=asof:return False
+    channels=('delivery_result.json','watch_delivery_result.json','review_delivery_result.json')
+    if all(n in data for n in channels) and 'financial_selection_research.json' in data:
+        if verified_hold_no_send(data,asof,run['id']):return True
+    if (receipt.get('stage')!='DATA_COLLECTION' or receipt.get('status') not in ('HOLD_ERROR','SOURCE_DATA_ERROR')
+        or receipt.get('telegram_photos_sent')!=0 or receipt.get('candidates')!=[]
+        or not str(receipt.get('error','')).startswith(('ValueError: TODAY_60_SESSION_SOURCE_INCOMPLETE',
+            'ValueError: SOURCE_DATA_ERROR','ValueError: PARTIAL_MARKET_','ValueError: KRX_'))):return False
+    top5=next(j for j in jobs if j['name']=='top5')
+    send=next((s for s in top5.get('steps',[]) if s.get('name')=='Validate delivery on every run; send only on scheduled main'),{})
+    if send.get('conclusion')!='skipped':return False
+    for name in channels:
+        row=data.get(name)
+        if row is None:
+            if name!='delivery_result.json':return False
+            continue
+        if (row.get('run_id')!=str(run['id']) or row.get('asof',asof)!=asof
+            or row.get('status') not in ('BLOCKED','NOT_ATTEMPTED_SOURCE_ERROR')
+            or row.get('stage') not in ('PREFLIGHT','SOURCE_PREFLIGHT')
+            or row.get('telegram_photos_sent')!=0 or row.get('photos',[])!=[]
+            or row.get('selected',[])!=[] or row.get('selected_count',0)!=0
+            or row.get('reservation_path') or row.get('sent_receipt_path') or row.get('message_ids',[])!=[]):return False
+    if outcome.get('total_telegram_photos_sent',0)!=0 or outcome.get('telegram_photos_sent',0)!=0:return False
     return True
 
 
@@ -124,10 +172,11 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
         if not approved_manual_delivery(env,plan['asof'],plan['entry_valid_until'],clock):raise ValueError('GUARD_MANUAL_NOT_AUTHORIZED')
     workflow=client.call('actions/workflows/'+WORKFLOW)
     if workflow.get('state')!='active':raise ValueError('GUARD_WORKFLOW_NOT_ACTIVE')
-    run_list=client.call('actions/workflows/'+WORKFLOW+'/runs?per_page=100');runs=run_list.get('workflow_runs',[])
+    run_list=client.call('actions/workflows/'+WORKFLOW+'/runs?per_page=100');runs=run_list.get('workflow_runs')
+    if not isinstance(runs,list) or type(run_list.get('total_count')) is not int or run_list['total_count']<len(runs):
+        raise ValueError('GUARD_RUN_HISTORY_INCOMPLETE')
     own=str(env.get('GITHUB_RUN_ID',''))
-    running=[r['id'] for r in runs if str(r['id'])!=own and r.get('head_branch','main')=='main' and r['status'] in ACTIVE
-        and (recover or int(r['id'])<int(own or '0'))]
+    running=[r['id'] for r in runs if str(r['id'])!=own and r.get('head_branch','main')=='main' and r['status'] in ACTIVE]
     if running:return dict(result,status='SKIP_RUNNING',source_run_ids=running)
     for family in ('c3_top5_daily','c3_watch5_daily','c3_review_daily'):
         for day in (plan['asof'],datetime.strptime(plan['asof'],'%Y%m%d').strftime('%Y-%m-%d')):
@@ -139,13 +188,14 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
     since=datetime.strptime(plan['asof']+'210000','%Y%m%d%H%M%S').replace(tzinfo=KST)
     relevant=[r for r in runs if str(r['id'])!=own and r.get('head_branch','main')=='main' and
         r.get('event') in ('schedule','workflow_dispatch') and datetime.fromisoformat(r['created_at'].replace('Z','+00:00'))>=since]
-    if len(runs)>=100 and datetime.fromisoformat(runs[-1]['created_at'].replace('Z','+00:00'))>=since:
+    if run_list['total_count']>len(runs) and (not runs or datetime.fromisoformat(runs[-1]['created_at'].replace('Z','+00:00'))>=since):
         raise ValueError('GUARD_RUN_HISTORY_INCOMPLETE')
-    # One explicitly approved incident, never a generic HOLD/ERROR bypass.
-    incident=(not recover and event=='workflow_dispatch' and plan['asof']=='20261127'
+    # Direct owner dispatch only. No automatic retries and no incident dates/IDs.
+    manual_recovery=(not recover and event=='workflow_dispatch'
         and env.get('GITHUB_ACTOR')=='shdmfpsj-beep' and env.get('GITHUB_TRIGGERING_ACTOR')=='shdmfpsj-beep'
         and env.get('GITHUB_RUN_ATTEMPT')=='1' and not env.get('C3_OPERATION_REQUEST_ID')
         and not env.get('C3_MANUAL_ASOF'))
+    proofs=[]
     for run in relevant:
         if run['status']!='completed':
             if not recover and int(run['id'])>int(own or '0'):continue
@@ -153,23 +203,27 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
         # An explicitly dated different target is not today's operation.
         title=run.get('display_title','');dated=re.search(r'C3 TOP5 \+ WATCH5 (\d{8})',title)
         if dated and dated.group(1)!=plan['asof']:continue
-        if run.get('conclusion')!='success':return dict(result,status='BLOCKED_PREVIOUS_FAILED_RUN',source_run_id=run['id'])
-        if incident and (run['id'],run.get('head_sha')) in ((46148869937,'999fd0a697bede1a92090d5f477858f0c755d9fc'),(46149812053,'f33ff0fda28a914df418698aee733a99db0396b2')):
-            admission=archive_outcome(client,run,admission=True)['admission.json']
-            jobs=client.call('actions/runs/'+str(run['id'])+'/jobs?per_page=100').get('jobs',[])
-            if (admission.get('asof')==plan['asof'] and admission.get('execute') is False
-                and admission.get('status')=='BLOCKED_PREVIOUS_HOLD_OR_ERROR'
-                and admission.get('source_run_id')==46145202937
-                and sorted((j['name'],j['conclusion']) for j in jobs)==[('admit','success'),('top5','skipped')]):
-                continue
-            return dict(result,status='BLOCKED_PREVIOUS_SEND_UNCERTAIN',source_run_id=run['id'])
+        if manual_recovery:
+            if run.get('run_attempt',1)!=1:
+                return dict(result,status='BLOCKED_PREVIOUS_ATTEMPTS_UNVERIFIED',source_run_id=run['id'])
+            jobs=prior_jobs(client,run)
+            if next(j for j in jobs if j['name']=='top5').get('conclusion')=='skipped':
+                admission=archive_outcome(client,run,admission=True)
+                row=admission.get('admission.json',{})
+                if (row.get('asof')==plan['asof'] and row.get('execute') is False
+                    and str(row.get('status','')).startswith(('BLOCKED_','SKIP_'))
+                    and next(j for j in jobs if j['name']=='admit').get('conclusion')=='success'):
+                    proofs.append(dict(run_id=run['id'],proof='ADMISSION_ONLY_NO_EXECUTION',archive=admission.get('_archive')))
+                    continue
+                return dict(result,status='BLOCKED_PREVIOUS_SEND_UNCERTAIN',source_run_id=run['id'])
+        if not manual_recovery and run.get('conclusion')!='success':return dict(result,status='BLOCKED_PREVIOUS_FAILED_RUN',source_run_id=run['id'])
         data=load_archive(client,run)
-        state=completed_state(data,plan['asof'])
-        if (incident and run['id']==46145202937 and run.get('head_sha')=='171e4d8ccf12b40c9a9535c2e7ee3b39651448ce'
-            and state=='BLOCKED_PREVIOUS_HOLD_OR_ERROR' and verified_hold_no_send(data,plan['asof'])):
+        if manual_recovery and verified_pre_delivery_failure(data,plan['asof'],run,jobs):
+            proofs.append(dict(run_id=run['id'],proof='VERIFIED_PRE_DELIVERY_FAILURE',archive=data.get('_archive')))
             continue
+        state=completed_state(data,plan['asof'])
         if state not in ('OTHER_DATE','PREVIEW_ONLY'):return dict(result,status=state,source_run_id=run['id'])
-    return dict(result,status='RUN',execute=True)
+    return dict(result,status='RUN',execute=True,recovery_proofs=proofs,history_complete=True)
 
 
 def recover_missing(client,env,event,clock=None,load_archive=archive_outcome):

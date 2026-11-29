@@ -125,7 +125,7 @@ jobs:
           code='\n'.join(line[10:] if line.startswith('          ') else line for line in lines[start:end])
           ast.parse(code,filename='c3_top5_embedded.py')
           Path('scripts').mkdir(exist_ok=True)
-          for module in ('c3_top5_session_policy.py','c3_entry_geometry.py'):
+          for module in ('c3_top5_session_policy.py','c3_entry_geometry.py','c3_source_archive.py','c3_operating_recovery.py','c3_delivery_authorization.py'):
             url='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/scripts/'+module+'?ref='+os.environ['GITHUB_SHA']
             req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
             with urllib.request.urlopen(req,timeout=20) as r:module_code=base64.b64decode(json.load(r)['content']).decode()
@@ -136,6 +136,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Collect KRX sessions and render one classic image per stock
+        id: collect
         shell: bash
         env:
           C3_MANUAL_ASOF: ${{ inputs.asof }}
@@ -155,53 +156,15 @@ jobs:
             'Corporate-action adjustment consistency requires basic checks; independent certification is optional',
             'Entry references are not orders or investment recommendations',
             'A reserved send date is never retried automatically after an uncertain Telegram outcome']}
+          from c3_source_archive import collect_source
           def fetch(day,endpoint):
-            u='https://data-dbg.krx.co.kr/svc/apis/sto/'+endpoint+'?'+urllib.parse.urlencode({'basDd':day})
-            req=urllib.request.Request(u,headers={'AUTH_KEY':os.environ['KRX_AUTH_KEY'],'Accept':'application/json'})
-            # Retry only transient transport failures; never retry invalid or incomplete data.
-            for attempt in range(3):
-              try:
-                with urllib.request.urlopen(req,timeout=25) as res:raw=res.read(12*1024*1024+1)
-                break
-              except (urllib.error.URLError,TimeoutError,ConnectionError) as ex:
-                if attempt==2:raise
-                print('C3_KRX_TRANSIENT_RETRY',day,endpoint,'attempt',attempt+1,type(ex).__name__)
-                time.sleep(2*(attempt+1))
-            if len(raw)>12*1024*1024:raise ValueError('KRX_RESPONSE_TOO_LARGE_'+day+'_'+endpoint)
-            # KRX may temporarily return an empty body or an HTML gateway page with HTTP 200.
-            # Never silently substitute an older session or treat this as CASH.
-            for response_attempt in range(3):
-              try:
-                if not raw.strip():raise ValueError('EMPTY_BODY')
-                z=json.loads(raw)
-                if not isinstance(z,dict):raise ValueError('NON_OBJECT_JSON')
-                a=z.get('OutBlock_1')
-                if not isinstance(a,list):raise ValueError('MISSING_OUTBLOCK')
-                if os.environ.get('C3_KRX_CAPTURE_DIR'):
-                  captured=Path(os.environ['C3_KRX_CAPTURE_DIR']);captured.mkdir(parents=True,exist_ok=True)
-                  name=endpoint+'_'+day+'.json';(captured/name).write_bytes(raw)
-                  (captured/(endpoint+'_'+day+'.meta.json')).write_text(json.dumps({
-                    'file':name,'source_url':u,'asof':day,'endpoint':endpoint,'rows':len(a),
-                    'sha256':hashlib.sha256(raw).hexdigest(),
-                    'observed_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat()}))
-                return a
-              except (json.JSONDecodeError,ValueError) as ex:
-                kind=type(ex).__name__ if isinstance(ex,json.JSONDecodeError) else str(ex)
-                print('C3_KRX_RESPONSE_INVALID',day,endpoint,'attempt',response_attempt+1,
-                  'reason',kind,'bytes',len(raw),'content_type',res.headers.get('Content-Type','unknown')[:80])
-                if response_attempt==2:
-                  raise ValueError('KRX_INVALID_RESPONSE_'+day+'_'+endpoint+'_'+kind) from None
-                time.sleep(2*(response_attempt+1))
-                with urllib.request.urlopen(req,timeout=25) as retry_res:
-                  raw=retry_res.read(12*1024*1024+1)
-                  if len(raw)>12*1024*1024:raise ValueError('KRX_RESPONSE_TOO_LARGE_'+day+'_'+endpoint)
+            return source_payloads.get((day,endpoint),[])
           def num(v):
             try:
               x=float(str(v).replace(',','').strip())
               return x if math.isfinite(x) else None
             except:return None
           try:
-            if not os.environ.get('KRX_AUTH_KEY'):raise ValueError('KRX_KEY_MISSING')
             now=datetime.datetime.now(ZoneInfo('Asia/Seoul'))
             manual_asof=''
             if os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch':
@@ -212,6 +175,10 @@ jobs:
             plan=session_plan(now,manual_asof)
             receipt['session_policy']=plan
             receipt['entry_valid_until']=plan['entry_valid_until']
+            receipt['asof']=plan['asof']
+            source_payloads,provenance=collect_source(plan['asof'],root)
+            receipt['source']=provenance['source']
+            receipt['source_provenance']=provenance
             target=datetime.datetime.strptime(plan['asof'],'%Y%m%d').date()
             print('C3_SESSION_POLICY',json.dumps(plan))
             days=[];data=collections.defaultdict(dict);names={}
@@ -497,8 +464,9 @@ jobs:
                 'entry_gap_pct':x['entry_gap_pct'],'status':x['status']} for x in research_top5],
               'candidates':selected,'selection':'Risk-geometry qualified technical-only; RR reference-only; PIT financial gate unavailable'})
             receipt['stage']='IMAGE_GENERATION'
-            fontpath='/usr/share/fonts/truetype/nanum/NanumGothic.ttf'
-            boldpath='/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf'
+            fontdir=Path(os.environ.get('C3_FONT_DIR','/usr/share/fonts/truetype/nanum'))
+            fontpath=str(fontdir/'NanumGothic.ttf')
+            boldpath=str(fontdir/'NanumGothicBold.ttf')
             def font(size,bold=False):return ImageFont.truetype(boldpath if bold else fontpath,size)
             # One full-height classic C3 card per selected symbol, never a five-panel sheet.
             INK=(42,43,44);SUB=(108,112,115);GOLD=(172,136,72)
@@ -633,6 +601,9 @@ jobs:
             print('TOP5_ERROR',receipt['error'])
           finally:
             (root/'receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
+            if os.environ.get('GITHUB_OUTPUT'):
+              with open(os.environ['GITHUB_OUTPUT'],'a') as stream:
+                stream.write('source_validated='+str(receipt.get('stage')=='TECHNICAL_PREVIEW_COMPLETE').lower()+'\n')
           if receipt['status']=='HOLD_ERROR':raise SystemExit(1)
           PY
       # Research-only enrichment. Runs AFTER legacy delivery logic, cannot authorize
@@ -659,6 +630,8 @@ jobs:
             scripts/c3_delivery_outcome.py
             scripts/c3_delivery_authorization.py
             scripts/c3_schedule_guard.py
+            scripts/c3_operating_recovery.py
+            scripts/c3_source_archive.py
             scripts/c3_top5_eligibility_audit.py
             scripts/c3_top5_financial_selection.py
             scripts/c3_top5_financial_preview.py
@@ -686,13 +659,28 @@ jobs:
             mkdir -p output/c3_top5
             cp -a "$RUNNER_TEMP/c3_top5_preserved/." output/c3_top5/
             test -f output/c3_top5/receipt.json
-            test -f output/c3_top5/entry_geometry_audit.json
+            if [ "${{ steps.collect.outputs.source_validated }}" = "true" ]; then test -f output/c3_top5/entry_geometry_audit.json; fi
             echo 'C3_OUTPUT_RESTORED'
           else
             echo 'C3_OUTPUT_NOT_PRESERVED'
           fi
+      - name: Record source failure without running selection or delivery
+        if: ${{ always() && steps.collect.outcome != 'success' }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from c3_source_archive import source_failure
+          root=Path('output/c3_top5');root.mkdir(parents=True,exist_ok=True)
+          path=root/'receipt.json'
+          receipt=json.loads(path.read_text()) if path.is_file() else {
+            'stage':'DATA_COLLECTION','candidates':[],'telegram_photos_sent':0,
+            'error':'SOURCE_COLLECTION_NOT_STARTED'}
+          result=source_failure(root,receipt,os.environ['GITHUB_RUN_ID'])
+          print('C3_SOURCE_DATA_ERROR',json.dumps(result,ensure_ascii=False))
+          PY
       - name: Restore validated Balanced financial snapshots
-        if: ${{ env.C3_FINANCIAL_MODEL == 'balanced' }}
+        if: ${{ steps.collect.outputs.source_validated == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' }}
         uses: actions/cache/restore@v4
         with:
           path: output/c3_top5/financial_cache
@@ -700,7 +688,7 @@ jobs:
           restore-keys: |
             c3-balanced-main-v1-
       - name: Evaluate dated OpenDART evidence for selected TOP5 (research only)
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         continue-on-error: true
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
@@ -742,13 +730,13 @@ jobs:
             echo 'FINANCIAL_RESEARCH_SKIPPED_NO_RECEIPT'
           fi
       - name: Preserve receipt-keyed Balanced financial snapshots
-        if: ${{ always() && env.C3_FINANCIAL_MODEL == 'balanced' && hashFiles('output/c3_top5/financial_cache/*.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' && hashFiles('output/c3_top5/financial_cache/*.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: output/c3_top5/financial_cache
           key: c3-balanced-main-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Record non-authorizing TOP5 eligibility audit
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         continue-on-error: true
         run: |
           if [ -f output/c3_top5/receipt.json ] && [ -f output/c3_top5/financial_research_gate.json ]; then
@@ -760,7 +748,7 @@ jobs:
             echo 'ELIGIBILITY_AUDIT_SKIPPED_MISSING_EVIDENCE'
           fi
       - name: Research finance-first selection across technical pool
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         continue-on-error: true
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
@@ -780,11 +768,11 @@ jobs:
             echo 'FINANCIAL_SELECTION_SKIPPED_NO_GEOMETRY'
           fi
       - name: Explain finance and entry decisions for every technical candidate
-        if: ${{ always() && hashFiles('output/c3_top5/financial_selection_research.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && hashFiles('output/c3_top5/financial_selection_research.json') != '' }}
         run: |
           PYTHONPATH=scripts python scripts/c3_candidate_decisions.py --root output/c3_top5
       - name: Rank every detected candidate and render every candidate image
-        if: ${{ always() && hashFiles('output/c3_top5/qualified_chart_pool.json') != '' && hashFiles('output/c3_top5/financial_pool_gate.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && hashFiles('output/c3_top5/qualified_chart_pool.json') != '' && hashFiles('output/c3_top5/financial_pool_gate.json') != '' }}
         run: |
           python scripts/c3_all_candidate_report.py \
             --pool output/c3_top5/qualified_chart_pool.json \
@@ -792,7 +780,7 @@ jobs:
             --financial output/c3_top5/financial_pool_gate.json \
             --out output/c3_top5/all_candidate_report
       - name: Build finance-first conditional signal delivery manifest
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         run: |
           python - <<'PY'
           import json,sys
@@ -1060,7 +1048,7 @@ jobs:
           print('C3_ALL_CANDIDATES_DELIVERED',date,len(validated),'mode','TEST' if is_test else 'PRODUCTION')
           PY
       - name: Publish operational outcome without sending
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         run: |
           python - <<'PY'
           import json,os
@@ -1096,19 +1084,19 @@ jobs:
           raise SystemExit(1 if outcome['operational_status']=='ERROR' else 0)
           PY
       - name: Deliver separate WATCH5 observation images
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         continue-on-error: true
         env:
           C3_WATCH_UPSTREAM_SUCCESS: ${{ job.status == 'success' }}
         run: PYTHONPATH=scripts python scripts/c3_watch5_delivery.py
       - name: Deliver separate financially unverified reference images
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         continue-on-error: true
         env:
           C3_REVIEW_UPSTREAM_SUCCESS: ${{ job.status == 'success' }}
         run: PYTHONPATH=scripts python scripts/c3_review_delivery.py
       - name: Reconcile all three delivery channels and preserve failures
-        if: always()
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
         run: PYTHONPATH=scripts python scripts/c3_delivery_outcome.py --root output/c3_top5
       - name: Upload individual classic images and audit receipt
         if: always()
