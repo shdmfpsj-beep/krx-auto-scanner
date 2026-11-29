@@ -4,6 +4,10 @@ on:
     paths:
       - 'scripts/c3_balanced_*.py'
       - 'scripts/c3_entry_geometry.py'
+      - 'scripts/c3_source_archive.py'
+      - 'scripts/test_c3_source_archive.py'
+      - 'scripts/c3_source_recovery_regression.py'
+      - 'scripts/c3_schedule_guard.py'
       - 'scripts/c3_candidate_decisions.py'
       - 'scripts/test_c3_operational_integration.py'
       - 'scripts/test_c3_approval_scope.py'
@@ -142,6 +146,32 @@ jobs:
         if: steps.changes.outputs.execute == 'true'
         run: |
           PYTHONPATH=scripts python scripts/test_c3_operational_integration.py --write-positive-fixture output/c3_positive_fixture
+      - name: Verify source transport and first-error preservation
+        if: steps.changes.outputs.execute == 'true'
+        run: PYTHONPATH=scripts python -m unittest -v test_c3_source_archive test_c3_schedule_guard
+      - name: Verify both actual November 27 artifacts and rerun the full raw market
+        if: steps.changes.outputs.execute == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p output/c3_raw_fixtures
+          gh api repos/${{ github.repository }}/actions/artifacts/15263223371/zip > output/c3_raw_fixtures/success.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/15284258434/zip > output/c3_raw_fixtures/failure.zip
+          PYTHONPATH=scripts python scripts/c3_source_recovery_regression.py \
+            --success output/c3_raw_fixtures/success.zip --failure output/c3_raw_fixtures/failure.zip \
+            --out output/c3_real_raw_regression
+      - name: Observe current KRX API and verify the production archive fallback
+        if: steps.changes.outputs.execute == 'true'
+        env:
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from c3_source_archive import collect_source
+          rows,provenance=collect_source('20261127','output/c3_current_source_probe')
+          assert len(rows)==120 and provenance['verification']['session_count']==60
+          print('C3_CURRENT_SOURCE_PROBE',provenance['source'],provenance.get('original_run_id'),provenance.get('artifact_id'))
+          PY
       - name: Restore receipt-keyed financial snapshots
         if: steps.changes.outputs.execute == 'true' && steps.changes.outputs.archive_only != 'true'
         uses: actions/cache/restore@v4
@@ -233,5 +263,7 @@ jobs:
             output/c3_balanced_validation/
             output/c3_balanced_cache/
             output/c3_positive_fixture/
+            output/c3_real_raw_regression/
+            output/c3_current_source_probe/
           if-no-files-found: warn
           retention-days: 30

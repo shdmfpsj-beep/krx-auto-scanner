@@ -293,18 +293,15 @@ class FixedAsOfReplayTests(unittest.TestCase):
             self.assertEqual(raised.exception.code,2);fetch.assert_not_called()
 
     def test_krx_original_response_capture_has_exact_hash_and_no_auth_header(self):
-        import ast,os,hashlib,time,datetime,urllib.request,urllib.error,urllib.parse
+        import hashlib
         from unittest.mock import MagicMock
-        from c3_balanced_validation import embedded
-        node=next(n for n in ast.parse(embedded('Collect KRX sessions and render one classic image per stock')).body
-                  if isinstance(n,ast.FunctionDef) and n.name=='fetch')
-        scope=dict(os=os,Path=Path,json=json,hashlib=hashlib,datetime=datetime,urllib=urllib,time=time)
-        exec(compile(ast.Module(body=[node],type_ignores=[]),'<unchanged-krx-fetch-with-capture>','exec'),scope)
+        from c3_source_archive import LiveKRX
         raw=b'{"OutBlock_1":[{"BAS_DD":"20261123","ISU_CD":"111111"}]}'
         response=MagicMock();response.__enter__.return_value=response;response.read.return_value=raw
-        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,dict(KRX_AUTH_KEY='NEVER_WRITE_THIS_AUTH_KEY',C3_KRX_CAPTURE_DIR=tmp)), \
-             patch('urllib.request.urlopen',return_value=response):
-            self.assertEqual(len(scope['fetch']('20261123','stk_bydd_trd')),1)
+        response.status=200;response.headers={'Content-Type':'application/json'}
+        with tempfile.TemporaryDirectory() as tmp:
+            provider=LiveKRX('NEVER_WRITE_THIS_AUTH_KEY',tmp,{'requests':[]},opener=lambda *a,**kw:response)
+            self.assertEqual(len(provider.fetch('20261123','stk_bydd_trd')),1)
             payload=Path(tmp)/'stk_bydd_trd_20261123.json';self.assertEqual(payload.read_bytes(),raw)
             meta=json.loads((Path(tmp)/'stk_bydd_trd_20261123.meta.json').read_text())
             self.assertEqual(meta['sha256'],hashlib.sha256(raw).hexdigest());self.assertEqual(meta['rows'],1)

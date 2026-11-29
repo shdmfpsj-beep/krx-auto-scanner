@@ -52,7 +52,7 @@ class Fake:
                 return dict(content=dict(path=key,sha='a'*40))
             if self.denied:return dict(http_status=403,readable=False)
             return dict(content=base64.b64encode(json.dumps(self.markers[key]).encode()).decode()) if key in self.markers else dict(http_status=404)
-        if path.endswith('/runs?per_page=100'):return dict(workflow_runs=self.runs)
+        if path.endswith('/runs?per_page=100'):return dict(workflow_runs=self.runs,total_count=len(self.runs))
         if path.startswith('actions/runs/'):
             return dict(event='schedule',run_attempt=1,head_branch='main',path='.github/workflows/c3_operating_recovery.yml',repository=dict(full_name=REPOSITORY))
         return dict(state='active')
@@ -86,9 +86,17 @@ class ScheduleGuardTests(unittest.TestCase):
             self.assertEqual(recover_missing(client,env(),dict(schedule='47 22 * * 1-5'),CLOCK,client.load)['status'],'SKIP_RUNNING')
             self.assertFalse(client.posts());self.assertFalse(client.markers)
 
-    def test_later_queued_operation_does_not_starve_current_primary(self):
+    def test_any_other_queued_operation_blocks_a_simultaneous_scan(self):
         client=Fake([prior(id=600,status='queued')])
-        self.assertTrue(assess(client,env(),CLOCK,load_archive=client.load)['execute'])
+        self.assertEqual(assess(client,env(),CLOCK,load_archive=client.load)['status'],'SKIP_RUNNING')
+
+    def test_missing_or_truncated_history_cannot_authorize_a_manual_retry(self):
+        class Missing(Fake):
+            def call(self,path,**kw):
+                if path.endswith('/runs?per_page=100'):return dict(workflow_runs=[],total_count=12)
+                return super().call(path,**kw)
+        with self.assertRaisesRegex(ValueError,'HISTORY_INCOMPLETE'):
+            assess(Missing(),env(),CLOCK)
 
     def test_cash_empty_completion_prevents_a_second_full_scan(self):
         client=Fake([prior()])
