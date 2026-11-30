@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from c3_schedule_guard import assess, recover_missing, completed_state, verify_parent, archive_outcome, REPOSITORY
 from c3_delivery_authorization import approved_manual_delivery
 
-CLOCK=datetime(2026,11,26,7,47,tzinfo=ZoneInfo('Asia/Seoul'))
+CLOCK=datetime(2026,11,26,8,27,tzinfo=ZoneInfo('Asia/Seoul'))
 
 
 def env(**changes):
@@ -53,6 +53,9 @@ class Fake:
             if self.denied:return dict(http_status=403,readable=False)
             return dict(content=base64.b64encode(json.dumps(self.markers[key]).encode()).decode()) if key in self.markers else dict(http_status=404)
         if path.endswith('/runs?per_page=100'):return dict(workflow_runs=self.runs,total_count=len(self.runs))
+        if path.endswith('/jobs?per_page=100'):
+            return dict(total_count=2,jobs=[dict(name='admit',status='completed',conclusion='success'),
+                dict(name='top5',status='completed',conclusion='failure',steps=[])])
         if path.startswith('actions/runs/'):
             return dict(event='schedule',run_attempt=1,head_branch='main',path='.github/workflows/c3_operating_recovery.yml',repository=dict(full_name=REPOSITORY))
         return dict(state='active')
@@ -71,19 +74,19 @@ class ScheduleGuardTests(unittest.TestCase):
         self.assertEqual(result['status'],'PREVIEW_ONLY');self.assertTrue(result['execute']);self.assertFalse(client.calls)
 
     def test_missing_primary_creates_one_dispatch_reservation_then_posts_once(self):
-        client=Fake();event=dict(schedule='47 22 * * 1-5')
+        client=Fake();event=dict(schedule='27 23 * * 0-4')
         r=recover_missing(client,env(),event,CLOCK,client.load)
         self.assertEqual(r['status'],'DISPATCH_ACCEPTED');self.assertEqual(len(client.posts()),1)
         self.assertEqual(client.posts()[0][2]['inputs']['asof'],'20261125');self.assertTrue(client.posts()[0][2]['inputs']['live_delivery'])
         self.assertIn('receipts/c3_dispatch_daily/20261125.json',client.markers)
-        again=recover_missing(client,env(),dict(schedule='27 23 * * 1-5'),CLOCK,client.load)
+        again=recover_missing(client,env(),dict(schedule='57 23 * * 0-4'),CLOCK,client.load)
         self.assertEqual(again['status'],'SKIP_EXISTING_OR_UNCERTAIN_DISPATCH');self.assertEqual(len(client.posts()),1)
 
     def test_running_primary_prevents_backup_and_new_daily_scan(self):
         for status in ('queued','in_progress','pending'):
             client=Fake([prior(status=status)])
             self.assertEqual(assess(client,env(),CLOCK,load_archive=client.load)['status'],'SKIP_RUNNING')
-            self.assertEqual(recover_missing(client,env(),dict(schedule='47 22 * * 1-5'),CLOCK,client.load)['status'],'SKIP_RUNNING')
+            self.assertEqual(recover_missing(client,env(),dict(schedule='27 23 * * 0-4'),CLOCK,client.load)['status'],'SKIP_RUNNING')
             self.assertFalse(client.posts());self.assertFalse(client.markers)
 
     def test_any_other_queued_operation_blocks_a_simultaneous_scan(self):
@@ -101,7 +104,7 @@ class ScheduleGuardTests(unittest.TestCase):
     def test_cash_empty_completion_prevents_a_second_full_scan(self):
         client=Fake([prior()])
         self.assertEqual(assess(client,env(),CLOCK,load_archive=client.load)['status'],'SKIP_COMPLETED')
-        self.assertEqual(recover_missing(client,env(),dict(schedule='27 23 * * 1-5'),CLOCK,client.load)['status'],'SKIP_COMPLETED')
+        self.assertEqual(recover_missing(client,env(),dict(schedule='57 23 * * 0-4'),CLOCK,client.load)['status'],'SKIP_COMPLETED')
         self.assertFalse(client.posts())
 
     def test_completed_sent_evidence_blocks_delayed_primary(self):
@@ -113,7 +116,7 @@ class ScheduleGuardTests(unittest.TestCase):
     def test_partial_uncertain_hold_error_and_failed_run_never_retry(self):
         for data in (bundle('HOLD_FINANCIAL_UNVERIFIED','HOLD'),bundle('ERROR','ERROR'),bundle('TOP5_READY','PARTIAL_ERROR',1)):
             client=Fake([prior()],data)
-            r=recover_missing(client,env(),dict(schedule='47 22 * * 1-5'),CLOCK,client.load)
+            r=recover_missing(client,env(),dict(schedule='27 23 * * 0-4'),CLOCK,client.load)
             self.assertTrue(r['status'].startswith('BLOCKED_'));self.assertFalse(client.posts())
         client=Fake([prior(conclusion='failure')])
         self.assertEqual(assess(client,env(),CLOCK,load_archive=client.load)['status'],'BLOCKED_PREVIOUS_FAILED_RUN')
@@ -138,25 +141,25 @@ class ScheduleGuardTests(unittest.TestCase):
 
     def test_uncertain_dispatch_is_not_posted_again_by_final_recovery(self):
         client=Fake();client.fail_post=True
-        with self.assertRaises(TimeoutError):recover_missing(client,env(),dict(schedule='47 22 * * 1-5'),CLOCK,client.load)
+        with self.assertRaises(TimeoutError):recover_missing(client,env(),dict(schedule='27 23 * * 0-4'),CLOCK,client.load)
         client.fail_post=False
-        result=recover_missing(client,env(),dict(schedule='27 23 * * 1-5'),CLOCK,client.load)
+        result=recover_missing(client,env(),dict(schedule='57 23 * * 0-4'),CLOCK,client.load)
         self.assertEqual(result['status'],'SKIP_EXISTING_OR_UNCERTAIN_DISPATCH');self.assertEqual(len(client.posts()),1)
 
     def test_failed_create_only_dispatch_reservation_prevents_post(self):
         client=Fake();client.conflict=True
-        self.assertEqual(recover_missing(client,env(),dict(schedule='47 22 * * 1-5'),CLOCK,client.load)['status'],'SKIP_EXISTING_OR_UNCERTAIN_DISPATCH')
+        self.assertEqual(recover_missing(client,env(),dict(schedule='27 23 * * 0-4'),CLOCK,client.load)['status'],'SKIP_EXISTING_OR_UNCERTAIN_DISPATCH')
         self.assertFalse(client.posts())
 
     def test_recovery_requires_approved_cron_schedule_main_and_first_attempt(self):
         for changes in (dict(GITHUB_REF_NAME='feature'),dict(GITHUB_EVENT_NAME='pull_request'),dict(GITHUB_RUN_ATTEMPT='2')):
             client=Fake();context=env();context.update(changes)
-            with self.assertRaises(ValueError):recover_missing(client,context,dict(schedule='47 22 * * 1-5'),CLOCK,client.load)
+            with self.assertRaises(ValueError):recover_missing(client,context,dict(schedule='27 23 * * 0-4'),CLOCK,client.load)
             self.assertFalse(client.posts())
         with self.assertRaises(ValueError):recover_missing(Fake(),env(),dict(schedule='0 23 * * 1-5'),CLOCK)
 
     def test_parent_is_verified_against_real_schedule_origin_and_separate_marker(self):
-        client=Fake();recover_missing(client,env(),dict(schedule='47 22 * * 1-5'),CLOCK,client.load)
+        client=Fake();recover_missing(client,env(),dict(schedule='27 23 * * 0-4'),CLOCK,client.load)
         context=dict(GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REF_NAME='main',GITHUB_REPOSITORY=REPOSITORY,
             C3_FINANCIAL_MODEL='balanced',C3_APPROVAL_POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2',C3_MANUAL_ASOF='20261125',
             C3_MANUAL_LIVE_DELIVERY='true',C3_OPERATION_REQUEST_ID='scheduled-recovery-20261125-500')

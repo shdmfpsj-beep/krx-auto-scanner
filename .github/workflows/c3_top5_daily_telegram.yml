@@ -1,6 +1,9 @@
 name: C3 TOP5 classic per-stock Telegram (user trades)
 run-name: C3 TOP5 + WATCH5 ${{ inputs.asof || 'latest' }} · ${{ inputs.operation_request_id || github.event_name }}
 on:
+  schedule:
+    # 08:00 KST Monday-Friday. GitHub may delay a scheduled event.
+    - cron: '0 23 * * 0-4'
   push:
     branches: [main]
     paths: ['scripts/c3_top5_session_policy.py']
@@ -38,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   admit:
-    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'C3 operational verification 20261121')
+    # Existing session-policy deployment trigger is a strictly NO SEND preview.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -77,11 +80,10 @@ jobs:
           retention-days: 30
   top5:
     needs: admit
-    # One explicitly marked deployment verifies live data without enabling send.
-    # Other pushes never execute this job; the existing schedule is unchanged.
-    if: needs.admit.outputs.execute == 'true' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'C3 operational verification 20261121'))
+    # Pushes matching the session-policy path can verify main, never send.
+    if: needs.admit.outputs.execute == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -722,8 +724,10 @@ jobs:
           restore-keys: |
             c3-balanced-main-v1-
       - name: Evaluate dated OpenDART evidence for selected TOP5 (research only)
+        id: finance
         if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
+        timeout-minutes: 25
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: |
@@ -760,9 +764,21 @@ jobs:
               --out output/c3_top5/financial_pool_gate.json \
               --model "$C3_FINANCIAL_MODEL" --cache output/c3_top5/financial_cache
             cp output/c3_top5/financial_pool_gate.json output/c3_top5/financial_research_gate.json
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo 'FINANCIAL_RESEARCH_SKIPPED_NO_RECEIPT'
           fi
+      - name: Preserve an incomplete financial stage and stop before selection or sends
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready != 'true' }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os
+          from c3_delivery_outcome import pre_delivery_failure
+          result=pre_delivery_failure('output/c3_top5','FINANCIAL_COLLECTION',
+              'FINANCIAL_COLLECTION_DID_NOT_COMPLETE',os.environ['GITHUB_RUN_ID'])
+          print('C3_FINANCIAL_COLLECTION_INCOMPLETE',json.dumps(result,ensure_ascii=False))
+          raise SystemExit(1)
+          PY
       - name: Preserve receipt-keyed Balanced financial snapshots
         if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' && hashFiles('output/c3_top5/financial_cache/*.json') != '' }}
         uses: actions/cache/save@v4
@@ -770,7 +786,7 @@ jobs:
           path: output/c3_top5/financial_cache
           key: c3-balanced-main-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Record non-authorizing TOP5 eligibility audit
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' }}
         continue-on-error: true
         run: |
           if [ -f output/c3_top5/receipt.json ] && [ -f output/c3_top5/financial_research_gate.json ]; then
@@ -782,7 +798,7 @@ jobs:
             echo 'ELIGIBILITY_AUDIT_SKIPPED_MISSING_EVIDENCE'
           fi
       - name: Research finance-first selection across technical pool
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
@@ -802,11 +818,11 @@ jobs:
             echo 'FINANCIAL_SELECTION_SKIPPED_NO_GEOMETRY'
           fi
       - name: Explain finance and entry decisions for every technical candidate
-        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && hashFiles('output/c3_top5/financial_selection_research.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' && hashFiles('output/c3_top5/financial_selection_research.json') != '' }}
         run: |
           PYTHONPATH=scripts python scripts/c3_candidate_decisions.py --root output/c3_top5
       - name: Rank every detected candidate and render every candidate image
-        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && hashFiles('output/c3_top5/qualified_chart_pool.json') != '' && hashFiles('output/c3_top5/financial_pool_gate.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' && hashFiles('output/c3_top5/qualified_chart_pool.json') != '' && hashFiles('output/c3_top5/financial_pool_gate.json') != '' }}
         run: |
           python scripts/c3_all_candidate_report.py \
             --pool output/c3_top5/qualified_chart_pool.json \
@@ -814,7 +830,7 @@ jobs:
             --financial output/c3_top5/financial_pool_gate.json \
             --out output/c3_top5/all_candidate_report
       - name: Build finance-first conditional signal delivery manifest
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' }}
         run: |
           python - <<'PY'
           import json,sys
@@ -893,6 +909,7 @@ jobs:
             'selected_count':len(result['selected']),'telegram_photos_sent':0},ensure_ascii=False))
           PY
       - name: Validate delivery on every run; send only on scheduled main
+        if: ${{ steps.finance.outputs.ready == 'true' && hashFiles('output/c3_top5/finance_first_delivery_manifest.json') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           C3_TEST_SEND_TELEGRAM: ${{ inputs.test_send_telegram }}
@@ -1086,7 +1103,7 @@ jobs:
           print('C3_ALL_CANDIDATES_DELIVERED',date,len(validated),'mode','TEST' if is_test else 'PRODUCTION')
           PY
       - name: Publish operational outcome without sending
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' }}
         run: |
           python - <<'PY'
           import json,os
@@ -1122,13 +1139,13 @@ jobs:
           raise SystemExit(1 if outcome['operational_status']=='ERROR' else 0)
           PY
       - name: Deliver separate WATCH5 observation images
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           C3_WATCH_UPSTREAM_SUCCESS: ${{ job.status == 'success' }}
         run: PYTHONPATH=scripts python scripts/c3_watch5_delivery.py
       - name: Deliver separate financially unverified reference images
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && steps.finance.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           C3_REVIEW_UPSTREAM_SUCCESS: ${{ job.status == 'success' }}

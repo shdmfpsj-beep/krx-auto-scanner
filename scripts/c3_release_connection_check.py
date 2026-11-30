@@ -14,7 +14,7 @@ TEST_TEXT = '[강현AI PRO · C3 TOP5]\n최종 운영 연결 시험\nTEST — �
 PROTECTED = {
     'reports/c3_paper/paper_ledger.json': 'c6f7cae01241f50e21443b66957115aed4ae711409e7ee67bf8a621a66ee9270',
     'receipts/c3_top5_daily/20261119.json': '9fb797c04cb374d9e3c76607daffc5e7b1df20a94c73f5bdf3fdc9e54f972792',
-    'scripts/c3_top5_session_policy.py': '5b90931ef2767af4f1be0105e4b6c4ac9735943859bcec110bcd1cad76f54fc6',
+    'scripts/c3_top5_session_policy.py': '9c39d6fa0a178c32a5222a2ce0e34396a11d663cec050db90ba0b20dc9f90b36',
     'scripts/c3_entry_geometry.py': 'bd527819f2958faa1d59f08f79c384712a0f2bc981e34802600c5934fc066ea2',
 }
 
@@ -26,14 +26,18 @@ def production_checks(root):
             raise ValueError('PROTECTED_FILE_CHANGED')
     workflow = (root / '.github/workflows/c3_top5_daily_telegram.yml').read_text()
     for required in ('default: balanced', "inputs.financial_model || 'balanced'",
-                     'timeout-minutes: 35',
+                     'timeout-minutes: 45',
                      'group: c3-top5-daily-classic-per-stock', 'cancel-in-progress: false',
                      "on_main=os.environ.get('GITHUB_REF_NAME')=='main'",
                      "is_production=(event=='schedule' and on_main)"):
         if required not in workflow:
             raise ValueError('PRODUCTION_BOUNDARY_CHANGED')
-    cron='0 23 * * 1-5'
-    if "cron: '17 22 * * 1-5'" in workflow:
+    cron='0 23 * * 0-4'
+    if "cron: '0 23 * * 0-4'" in workflow:
+        recovery=(root/'.github/workflows/c3_operating_recovery.yml').read_text()
+        if any("cron: '"+c+"'" not in recovery for c in ('27 23 * * 0-4','57 23 * * 0-4')):
+            raise ValueError('APPROVED_RECOVERY_SCHEDULE_MISSING')
+    elif "cron: '17 22 * * 1-5'" in workflow:
         recovery=(root/'.github/workflows/c3_operating_recovery.yml').read_text()
         if any("cron: '"+c+"'" not in recovery for c in ('47 22 * * 1-5','27 23 * * 1-5')):
             raise ValueError('APPROVED_RECOVERY_SCHEDULE_MISSING')
