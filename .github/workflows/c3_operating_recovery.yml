@@ -1,5 +1,9 @@
 name: C3 operating incident verification and approved manual dispatch
 on:
+  schedule:
+    # Check only for a missing 08:00 KST event; never retry a failed send.
+    - cron: '27 23 * * 0-4'
+    - cron: '57 23 * * 0-4'
   pull_request:
     paths:
       - 'scripts/c3_delivery_authorization.py'
@@ -9,6 +13,8 @@ on:
       - 'scripts/c3_schedule_guard.py'
       - 'scripts/test_c3_schedule_guard.py'
       - 'scripts/test_c3_operating_recovery.py'
+      - 'scripts/c3_top5_session_policy.py'
+      - 'scripts/test_c3_top5_session_policy.py'
       - 'scripts/c3_required_financial_validation.py'
       - 'scripts/c3_dart_note_reconciliation.py'
       - 'scripts/test_c3_dart_note_reconciliation.py'
@@ -24,6 +30,8 @@ on:
       - 'scripts/c3_schedule_guard.py'
       - 'scripts/test_c3_schedule_guard.py'
       - 'scripts/test_c3_operating_recovery.py'
+      - 'scripts/c3_top5_session_policy.py'
+      - 'scripts/test_c3_top5_session_policy.py'
       - '.github/workflows/c3_operating_recovery.yml'
 permissions:
   contents: read
@@ -32,6 +40,38 @@ concurrency:
   group: c3-operating-incident-20261125
   cancel-in-progress: false
 jobs:
+  missing_event:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /scripts/c3_schedule_guard.py
+            /scripts/c3_operating_recovery.py
+            /scripts/c3_delivery_authorization.py
+            /scripts/c3_top5_session_policy.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the existing reference calendar
+        run: python -m pip install pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+      - name: Admit one missing daily event without retrying any prior failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=scripts python scripts/c3_schedule_guard.py --recover
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c3-missing-event-admission
+          path: output/c3_schedule_guard/
+          retention-days: 30
   verify:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -48,6 +88,7 @@ jobs:
             /.github/workflows/c3_financial_policy_review.yml
             /receipts/c3_top5_daily/
             /reports/c3_paper/paper_ledger.json
+            /release_checks/operating_recovery/
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -92,7 +133,7 @@ jobs:
       - name: Run all existing regressions and recovery authorization tests without sends
         run: |
           set -o pipefail
-          PYTHONPATH=scripts python -m unittest -v test_c3_schedule_guard test_c3_independent_operation test_c3_financial_policy_comparison test_c3_official_attachment_review test_c3_technical_preflight test_c3_operating_recovery test_c3_watch5_delivery test_c3_release_connection_check test_c3_approval_scope test_c3_dart_normalization test_c3_dart_note_reconciliation test_c3_operational_integration test_c3_balanced_financials test_c3_dart_document_evidence test_c3_top5_dart_bridge test_c3_top5_financial_selection test_c3_top5_pipeline test_dart_financial_screen test_dart_interim_periods test_c3_top5_session_policy test_c3_top5_eligibility_audit test_c3_top5_independent_price_evidence 2>&1 | tee output/c3_operating_recovery/regression.log
+          PYTHONPATH=scripts python -m unittest -v test_c3_admission_recovery test_c3_schedule_guard test_c3_independent_operation test_c3_financial_policy_comparison test_c3_official_attachment_review test_c3_technical_preflight test_c3_operating_recovery test_c3_watch5_delivery test_c3_release_connection_check test_c3_approval_scope test_c3_dart_normalization test_c3_dart_note_reconciliation test_c3_operational_integration test_c3_balanced_financials test_c3_dart_document_evidence test_c3_top5_dart_bridge test_c3_top5_financial_selection test_c3_top5_pipeline test_dart_financial_screen test_dart_interim_periods test_c3_top5_session_policy test_c3_top5_eligibility_audit test_c3_top5_independent_price_evidence 2>&1 | tee output/c3_operating_recovery/regression.log
       - name: Verify existing actual source and replay production without financial recollection or sends
         env:
           GH_TOKEN: ${{ github.token }}

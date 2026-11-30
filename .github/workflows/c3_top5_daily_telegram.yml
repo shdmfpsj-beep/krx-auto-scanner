@@ -1,6 +1,9 @@
 name: C3 TOP5 classic per-stock Telegram (user trades)
 run-name: C3 TOP5 + WATCH5 ${{ inputs.asof || 'latest' }} · ${{ inputs.operation_request_id || github.event_name }}
 on:
+  schedule:
+    # 08:00 KST Monday-Friday. GitHub may delay a scheduled event.
+    - cron: '0 23 * * 0-4'
   push:
     branches: [main]
     paths: ['scripts/c3_top5_session_policy.py']
@@ -81,7 +84,7 @@ jobs:
     # Other pushes never execute this job; the existing schedule is unchanged.
     if: needs.admit.outputs.execute == 'true' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'C3 operational verification 20261121'))
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -724,6 +727,7 @@ jobs:
       - name: Evaluate dated OpenDART evidence for selected TOP5 (research only)
         if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
+        timeout-minutes: 25
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: |

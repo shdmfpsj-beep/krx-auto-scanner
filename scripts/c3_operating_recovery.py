@@ -86,7 +86,7 @@ def release_independent(client, env, event, report, clock=None):
         raise ValueError('RECOVERY_RECEIPT_STATE_UNVERIFIED')
     if any(r['exists'] for r in report['receipt_observations'].values()):
         return dict(status='BLOCKED_EXISTING_RESERVATION_REVIEW_REQUIRED',automatic_retry=False)
-    if session_plan(clock)['asof']!='20261125':
+    if (local.date().isoformat()=='2026-11-25' and local.hour<21) or session_plan(clock)['asof']!='20261125':
         return dict(status='DEFERRED_TO_EXISTING_SCHEDULE',asof='20261125',
             reason='EXISTING_2100_KST_SOURCE_CUTOFF_NOT_REACHED',source_collected=False,
             next_schedule_kst='2026-11-26T08:00:00+09:00',automatic_retry=False)
@@ -161,7 +161,8 @@ def main():
     try:
         event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text()) if args.dispatch else {}
         independent=event.get('head_commit',{}).get('message','').startswith((INDEPENDENT_RELEASE_PREFIX,MORNING_RECOVERY_PREFIX))
-        client=GitHub(os.environ['GH_TOKEN']);result['diagnostics']=diagnose(client,'20261125' if independent else RECOVERY_ASOF)
+        target=('20261125' if independent else RECOVERY_ASOF) if args.dispatch else session_plan(datetime.now(timezone.utc))['asof']
+        client=GitHub(os.environ['GH_TOKEN']);result['diagnostics']=diagnose(client,target)
         result['status']='DIAGNOSED'
         if args.dispatch:
             result['recovery']=(release_independent(client,os.environ,event,result['diagnostics']) if independent

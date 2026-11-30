@@ -1,0 +1,79 @@
+name: C3 admission recovery and exact 20261130 source validation (NO SEND)
+on:
+  pull_request:
+    paths:
+      - 'scripts/c3_schedule_guard.py'
+      - 'scripts/c3_top5_session_policy.py'
+      - 'scripts/c3_operating_source_validation.py'
+      - 'scripts/test_c3_admission_recovery.py'
+      - '.github/workflows/c3_top5_daily_telegram.yml'
+      - '.github/workflows/c3_operating_recovery.yml'
+      - '.github/workflows/c3_admission_recovery_validation.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: c3-admission-recovery-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: |
+            /*
+            !/scripts/import*
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the unchanged calendar and image runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-nanum >/dev/null
+          python -m pip install pillow pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+      - name: Verify the actual failed admission artifact rather than a reported error
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p output/incident
+          gh api repos/${{ github.repository }}/actions/artifacts/15361518750/zip > output/incident/admission.zip
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path
+          original=Path('output/incident/admission.zip')
+          fixture=json.loads(Path('release_checks/operating_recovery/Admission_46388807030.json').read_text())
+          assert hashlib.sha256(original.read_bytes()).hexdigest()==fixture['artifact']['sha256']
+          with zipfile.ZipFile(original) as z: assert json.loads(z.read('admission.json'))==fixture['admission']
+          PY
+      - name: Reproduce the admission incident and preserve all authorization regressions
+        run: |
+          PYTHONPATH=scripts python -m unittest -v test_c3_top5_session_policy test_c3_schedule_guard test_c3_admission_recovery test_c3_operating_recovery > output/incident/regression.log 2>&1
+      - name: Retrieve verified receipt-keyed official observations, never prior verdicts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15356099208/zip > output/financial_seed.zip
+      - name: Collect exact 60-session KRX originals and run operating NG plus finance and PNG DRY_RUN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+          C3_APPROVAL_POLICY: INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2
+        run: |
+          PYTHONPATH=scripts python scripts/c3_operating_source_validation.py \
+            --asof 20261130 --out output/current_session_validation \
+            --financial-seed output/financial_seed.zip \
+            --financial-seed-sha256 c6702003a47c412f86bcd7db07c555a33a8707f3e185c245a9f42f6db8bd79f3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c3-admission-recovery-real-session
+          path: |
+            output/incident/
+            output/current_session_validation/
+          retention-days: 30

@@ -1,0 +1,108 @@
+{
+  "run": {
+    "id": 46388807030,
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "head_sha": "c53f849af909eca040b689ab2dabf4790dac7902",
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-11-30T09:15:28Z",
+    "actor": {
+      "login": "shdmfpsj-beep"
+    },
+    "triggering_actor": {
+      "login": "shdmfpsj-beep"
+    },
+    "display_title": "C3 TOP5 + WATCH5 latest · workflow_dispatch"
+  },
+  "jobs": [
+    {
+      "id": 141745794185,
+      "name": "admit",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 46388807030,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Install the existing reference-calendar runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Admit only a missing, current, unreserved daily operation",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 5
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        }
+      ]
+    },
+    {
+      "id": 141745973547,
+      "name": "top5",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 46388807030,
+      "logs_url": null,
+      "steps": null
+    }
+  ],
+  "admission": {
+    "status": "ERROR_STATE_UNVERIFIED",
+    "execute": false,
+    "automatic_retry": false,
+    "exception_type": "ValueError",
+    "reason": "GUARD_SIGNAL_EXPIRED"
+  },
+  "artifact": {
+    "run_id": 46388807030,
+    "artifact_id": 15361518750,
+    "sha256": "0b9c36b5023d8c47db39b6939637a59dde65bbad0884e1d9e71f8dd99af30aa7",
+    "verified": true
+  }
+}
+

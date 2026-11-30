@@ -76,7 +76,7 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None,financial_eviden
     before=hashes(protected);source_before=hashlib.sha256(Path(archive).read_bytes()).hexdigest()
     result=dict(asof=asof,status='RUNNING',stage='SOURCE',telegram_photos_sent=0,first_error=None,
         financial_mode='LIVE_OFFICIAL_API_DISCLOSURE_DATES_FILTERED' if live_financial else 'VERIFIED_RECORDED_OFFICIAL_RESPONSES_NEW_SCOPE' if financial_evidence else 'ARCHIVED_RESPONSES_ONLY',
-        original_artifact_sha256=sha,original_run_id=46210899970,original_artifact_id=15289633852,
+        original_artifact_sha256=sha,original_run_id=None,original_artifact_id=None,
         actual_profitability_verified=False)
     write(out/'execution_result.json',result)
     try:
@@ -132,7 +132,7 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None,financial_eviden
                 result['financial_seed_artifact_sha256']=financial_sha
             c=subprocess.run([sys.executable,str(REPO/'scripts/c3_top5_dart_bridge.py'),
                 '--receipt',str(root/'financial_pool_input.json'),'--out',str(root/'financial_pool_gate.json'),
-                '--model','balanced','--cache',str(root/'financial_cache')],env=env,capture_output=True,text=True,timeout=900)
+                '--model','balanced','--cache',str(root/'financial_cache')],env=env,capture_output=True,text=True,timeout=1500)
             (out/'financial_collection.log').write_text(c.stdout+c.stderr)
             if c.returncode:raise ValueError('NG_LIVE_FINANCIAL_COLLECTION_FAILED')
             financial=json.loads((root/'financial_pool_gate.json').read_text())
