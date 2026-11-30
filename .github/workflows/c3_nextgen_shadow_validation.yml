@@ -60,7 +60,7 @@ jobs:
             --archive output/ng_source.zip \
             --sha256 0a26237a2553c96920705a2f30e20c7d8772c393ae39e782107e560e84869b51 \
             --asof 20261127 --artifact-id 15289633852 --run-id 46210899970 \
-            --out output/ng_full_market
+            --out output/ng_full_market --allow-financial-hold
       - name: Assert actual market coverage and safe completion, including a valid empty result
         run: |
           python - <<'PY'

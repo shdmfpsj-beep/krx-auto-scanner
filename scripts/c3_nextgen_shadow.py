@@ -152,7 +152,8 @@ def write_csv(path, rows):
                              for k, v in row.items()})
 
 
-def run(archive, expected_sha, asof, output, artifact_id=None, run_id=None, font_dir=None, make_images=True):
+def run(archive, expected_sha, asof, output, artifact_id=None, run_id=None, font_dir=None, make_images=True,
+        allow_financial_hold=False):
     started = time.monotonic()
     archive = Path(archive).resolve(); output = require_isolated_output(output, archive)
     font_dir = Path(font_dir).resolve() if font_dir else None
@@ -217,8 +218,11 @@ def run(archive, expected_sha, asof, output, artifact_id=None, run_id=None, font
             source='RECOMPUTED_RAW_AND_RECORDED_FINANCIAL_RESPONSES', actual_telegram_sent=0))
         proposal = proposals(analyses, financial, legacy_selection, asof, pool['entry_valid_until'], blocked)
         write(output/'shadow_selection.json', proposal)
-        if proposal['selection']['operational_status'] not in ('TOP5_READY', 'CASH_NO_ELIGIBLE'):
+        diagnostic_hold=(allow_financial_hold and proposal['selection']['operational_status']=='HOLD_FINANCIAL_UNVERIFIED')
+        if proposal['selection']['operational_status'] not in ('TOP5_READY', 'CASH_NO_ELIGIBLE') and not diagnostic_hold:
             raise ValueError('NG_FINANCIAL_OR_APPROVAL_'+proposal['selection']['operational_status'])
+        state['financial_hold_retained_as_diagnostic_only']=diagnostic_hold
+        state['operational_status']=proposal['selection']['operational_status']
         verdicts = proposal['financial_verdicts']
         compare = []; prices = []; by_new = {a['code']: a for a in analyses}
         for market, code, name in latest:
@@ -350,10 +354,11 @@ def main():
     parser.add_argument('--run-id', type=int)
     parser.add_argument('--font-dir', type=Path)
     parser.add_argument('--no-images', action='store_true')
+    parser.add_argument('--allow-financial-hold', action='store_true',help='Finish comparison only; preserve HOLD, never approve or send')
     args = parser.parse_args()
     integration_mode('SHADOW')
     result = run(args.archive, args.sha256, args.asof, args.out, args.artifact_id,
-                 args.run_id, args.font_dir, not args.no_images)
+                 args.run_id, args.font_dir, not args.no_images,args.allow_financial_hold)
     print(json.dumps(result, ensure_ascii=False))
     raise SystemExit(0 if result['status'] == 'COMPLETED' else 1)
 
