@@ -109,6 +109,13 @@ class OperatingBoundaryV2Tests(unittest.TestCase):
         g=source();checked=attach_and_verify(g,g)
         self.assertTrue(approval_scope(checked['candidates'][0])['verified'])
         self.assertFalse(approval_scope(checked['candidates'][0])['required'])
+    def test_source_archive_identifier_cannot_change_the_selected_price_hypothesis(self):
+        g=source();row=g['candidates'][0];observed=[]
+        for source_id in ('ARCHIVE_A','ARCHIVE_B','REPACKAGED_IDENTICAL_RAW_DATA'):
+            a=analyze_symbol(row['bars'],'KOSPI','111111','합성',-.2,source_id)
+            p=a['representative_plan']
+            observed.append((p['pattern'],p['hypothesis'],p['support'],p['geometry'],p['targets'],p['state']))
+        self.assertTrue(all(p==observed[0] for p in observed))
     def test_reversal_initial_pattern_cannot_survive_a_later_pullback_as_early_entry(self):
         g=source();a=analyze_symbol(g['candidates'][0]['bars'],'KOSPI','111111','합성',-.2,'FIXTURE_ONLY')
         found=False
@@ -158,6 +165,19 @@ class OperatingBoundaryV2Tests(unittest.TestCase):
         s=select(dict(schema=SCHEMA,asof='20261120',candidates=charts),f)
         self.assertEqual(s['operational_status'],'TOP5_READY')
         self.assertEqual(s['selected_count'],2)
+    def budget_result(self,verdict):
+        from test_c3_top5_financial_selection import candidate as executable
+        charts=[dict(executable(str(111100+i)),nextgen_schema=SCHEMA,nextgen_recomputed=True,pattern='P3') for i in range(31)]
+        f=financial(*(fact(r['code'],verdict=verdict) for r in charts[:30]));f['aggregate_policy']=INDEPENDENT_POLICY
+        return select(dict(schema=SCHEMA,asof='20261120',candidates=charts),f)
+    def test_budget_deferred_entry_prevents_empty_result_becoming_cash(self):
+        result=self.budget_result('REVIEW_REQUIRED')
+        self.assertEqual(result['operational_status'],'HOLD_DATA_INCOMPLETE')
+        self.assertFalse(result['selected'])
+    def test_budget_deferred_issuer_does_not_revoke_other_independent_passes(self):
+        result=self.budget_result('QUALIFIED')
+        self.assertEqual(result['operational_status'],'TOP5_READY')
+        self.assertEqual(result['selected_count'],5)
     def test_invalid_new_plan_cannot_change_a_previously_supplied_plan(self):
         from c3_nextgen_adapter import scan_reference
         g=source();a=analyze_symbol(g['candidates'][0]['bars'],'KOSPI','111111','합성',-.2,'FIXTURE_ONLY')

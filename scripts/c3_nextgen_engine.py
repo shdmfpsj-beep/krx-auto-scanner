@@ -132,7 +132,10 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
     # Pattern order is fixed before looking at stop distance; same pattern uses
     # its newest observed hypothesis, never the one with the smallest risk.
     fresh = [p for p in plans if p.get('trigger', -1) >= len(bars)-26]
-    fresh.sort(key=lambda p: (PATTERN_ORDER[p['pattern']], -p['trigger'], p.get('plan_id', '')))
+    roles={'PROTECTED_HL':0,'BOS_RETEST':1,'PIVOT_CLUSTER':2,'RECENT_PIVOT':3,'COMPRESSION_BOX':4}
+    fresh.sort(key=lambda p: (PATTERN_ORDER[p['pattern']], -p['trigger'],
+        0 if p['hypothesis']=='CONFIRMED_LOCAL_SUPPORT_TEST_RECOVERY' else 1,
+        roles.get(p['support']['role'],9),-p['support']['known'],p['support']['id']))
     latest_per_pattern = {}
     for p in fresh:
         latest_per_pattern.setdefault(p['pattern'], p)

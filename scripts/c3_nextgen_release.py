@@ -11,7 +11,7 @@ import zipfile
 
 from c3_source_archive import archive_payloads
 from c3_nextgen_shadow import normalize_payloads, legacy_rescan, replay_financial, write_csv, hashes
-from c3_nextgen_operating import prepare, attach_and_verify, SCHEMA
+from c3_nextgen_operating import prepare, attach_and_verify, SCHEMA, build
 from c3_balanced_validation import recent_signals
 from c3_top5_financial_selection import (financial_review_candidates, REVIEW_SCOPE,
     INDEPENDENT_POLICY, select, validate_selection_approval)
@@ -91,6 +91,25 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None,financial_eviden
             if not target.exists():target.write_bytes(binary)
         result['stage']='TECHNICAL'
         summary=prepare(root,'NEXTGEN')
+        # A source container identifies provenance; it must not rank hypotheses.
+        # Compare every real series under a second identity, without API calls.
+        _,alternate,_=build(series,sha,receipt['entry_valid_until'])
+        def price_view(a):
+            p=a.get('representative_plan')
+            return dict(metrics=a['metrics'],structure=a['structure']['latest'],
+                formal=a['formal_scope_candidate'],watch=a['structure_watch_candidate'],
+                plan={k:p[k] for k in ('pattern','hypothesis','support','geometry','targets','state','reasons','valid')}
+                if p else None)
+        primary={}
+        with (root/'nextgen_full_market.jsonl').open() as f:
+            for line in f:
+                a=json.loads(line);primary[a['code']]=price_view(a)
+        differences=[a['code'] for a in alternate if primary.get(a['code'])!=price_view(a)]
+        identity_proof=dict(status='PASS' if not differences else 'FAIL',symbols_checked=len(alternate),
+            differences=differences,raw_prices_unchanged=True,network_calls=0)
+        write(out/'source_identity_invariance.json',identity_proof)
+        if differences:raise ValueError('NG_SOURCE_IDENTIFIER_CHANGED_PRICE_SELECTION')
+        result['source_identity_price_invariant']=True
         pool=json.loads((root/'qualified_chart_pool.json').read_text())
         geometry=json.loads((root/'entry_geometry_audit.json').read_text())
         blocked=recent_signals(asof,days,REPO/'receipts/c3_top5_daily',REPO/'reports/c3_paper/paper_ledger.json')

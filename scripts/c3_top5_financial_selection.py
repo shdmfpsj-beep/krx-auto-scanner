@@ -345,14 +345,17 @@ def select_independently(geometry, financial):
                 except (ValueError,TypeError):dated_sources_valid=False
     system_error=bool(observed.get('shared_system_error') or unexplained or not dated_sources_valid)
     data_hold=bool(observed.get('technical_scope_unverified_codes'))
-    if geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2' and observed.get('financial_interest_budget_deferred_count',0):
-        data_hold=True
+    ng_budget_pending=(geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2'
+        and bool(observed.get('financial_budget_deferred_count',0)))
     subset={**geometry,'candidates':[c for c in geometry.get('candidates',[]) if c['code'] in approved]}
     effective={**financial,'aggregate_policy':'ISOLATED_ISSUER_FAILURES_V1',
         'researched':[r for r in financial.get('researched',[]) if r['ticker'] in approved],
         'excluded':[r for r in financial.get('excluded',[]) if r['ticker'] in approved],
         'status':'FINANCIAL_RESEARCH_GATE_PASSED' if approved else 'NO_CANDIDATES'}
     result=select(subset,effective)
+    # An unreviewed executable entry prevents an empty-pool CASH conclusion.
+    # It does not revoke independently verified PASS issuers already selected.
+    if ng_budget_pending and not result.get('selected'):data_hold=True
     if system_error or data_hold:
         result.update(operational_status='ERROR' if system_error else 'HOLD_DATA_INCOMPLETE',
             status='ERROR_FINANCIAL_EVIDENCE' if system_error else 'REVIEW_REQUIRED',

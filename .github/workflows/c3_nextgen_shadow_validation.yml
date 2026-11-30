@@ -54,7 +54,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/${{ github.repository }}/actions/artifacts/15289633852/zip > output/ng_source.zip
-          gh api repos/${{ github.repository }}/actions/artifacts/15349262652/zip > output/ng_financial_seed.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/15356099208/zip > output/ng_financial_seed.zip
       - name: Recompute both engines on the whole verified market without any live API or send
         run: |
           PYTHONPATH=scripts python scripts/c3_nextgen_shadow.py \
@@ -78,16 +78,14 @@ jobs:
           assert result['telegram_photos_sent']==0 and not result['operating_records_changed']
           assert not result['live_algorithm_activated'] and result['source_archive_unchanged']
           PY
-      - name: Rehearse the operating adapter on the full market and fresh official financial evidence (NO SEND)
-        env:
-          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+      - name: Rehearse the operating adapter with verified new-scope official financial responses (NO SEND)
         run: |
           PYTHONPATH=scripts python scripts/c3_nextgen_release.py \
             --archive output/ng_source.zip \
             --sha256 0a26237a2553c96920705a2f30e20c7d8772c393ae39e782107e560e84869b51 \
-            --asof 20261127 --out output/ng_release --live-financial \
+            --asof 20261127 --out output/ng_release \
             --financial-evidence-zip output/ng_financial_seed.zip \
-            --financial-evidence-sha256 f15deff5ad1a0509bd5e0112a2f33f77701fd524ed7d73baa0ad6ac0763601a8
+            --financial-evidence-sha256 c6702003a47c412f86bcd7db07c555a33a8707f3e185c245a9f42f6db8bd79f3
       - name: Retain actual results, causal details, PNGs, first errors and test evidence
         if: always()
         uses: actions/upload-artifact@v4
