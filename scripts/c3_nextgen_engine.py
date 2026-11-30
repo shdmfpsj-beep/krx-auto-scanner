@@ -152,7 +152,7 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
     bos = [e for e in structure['events'] if e['name'] == 'BOS_UP']
     anchor = next((e for e in bos if e['epoch'] == latest['epoch']), None)
     avwap = None
-    if anchor:
+    if anchor and latest['origin_verified']:
         avwap = dict(anchor=dates[anchor['t']], anchor_rule='FIRST_CONFIRMED_UP_BOS_IN_OBSERVED_EPOCH',
                       hlc3_approximation=anchored_average(bars, anchor['t'], anchor['t'], len(bars)-1),
                       reported_turnover_ratio=anchored_average(bars, anchor['t'], anchor['t'], len(bars)-1,
@@ -165,6 +165,7 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
                 strength_vector={k: metrics[k] for k in ('rs', 'r20', 'ma5', 'ma20', 'ma60', 'value20')},
                 structure=structure, pullback=patterns['latest'], pullback_trace=patterns['pullback_trace'],
                 compression=patterns['compression'], avwap=avwap, plans=plans,
+                avwap_unavailable_reason=None if avwap else 'OBSERVED_EPOCH_ANCHOR_NOT_VERIFIED_IN_60_SESSIONS',
                 confirmed_support_candidates=latest_supports,
                 confirmed_resistance_candidates=latest_resistances,
                 representative_plan=representative, new_structure_candidate=ready,

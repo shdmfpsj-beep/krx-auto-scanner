@@ -182,7 +182,8 @@ def scan_reference(original_plan, analysis):
     new_stop = plan['geometry']['stop'] if plan else None
     return dict(original_plan=deepcopy(original_plan), new_asof=analysis['asof'],
                 scan_reference_stop=new_stop,
-                proposed_raise_stop=new_stop if new_stop is not None and new_stop > initial else None,
+                proposed_raise_stop=new_stop if plan and plan.get('valid') and new_stop is not None
+                and new_stop > initial and new_stop < analysis['metrics']['close'] else None,
                 lower_reference_adopted=False, original_changed=False,
                 actual_holding_inferred=False, automatic_portfolio_management=False,
                 reason='SEPARATE_SCAN_REFERENCE_INITIAL_PLAN_REMAINS_AUTHORITATIVE')

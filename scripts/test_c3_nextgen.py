@@ -111,6 +111,25 @@ class CausalEngineTests(unittest.TestCase):
         self.assertTrue(all(not t['first_verified'] for t in traces))
         self.assertEqual(traces[-1]['origin'], 'LEFT_CENSORED')
 
+    def test_window_censored_uptrend_does_not_get_replacement_avwap_anchor(self):
+        turns = [90,95,92,100,96,106,102,110,106,114,111,118,115,120,117,123]
+        values = [100*(a+(b-a)*j/4) for a,b in zip(turns,turns[1:]) for j in range(4)]
+        rows = source_rows()
+        for row, c in zip(rows, values):
+            row.update(open=c-20, high=c+100, low=c-100, close=c, value=c*1e6)
+        result = analyze_symbol(rows, 'KOSPI', '111111', '합성', 0, 'source')
+        self.assertEqual(result['structure']['latest']['direction'], 'UPTREND')
+        self.assertFalse(result['structure']['latest']['origin_verified'])
+        self.assertIsNone(result['avwap'])
+
+    def test_wick_above_resistance_is_not_a_close_break(self):
+        bars = [logic.Bar(**x) for x in self.fixture['major_structure_turns'][:39]]
+        old = bars[-1]
+        bars[-1] = logic.Bar(old.o, 1000, old.l, old.c, old.v, old.value)
+        result = market_structure(bars)['trace'][-1]
+        self.assertNotIn('BOS_UP', result['events'])
+        self.assertEqual(result['direction'], 'DOWNTREND')
+
     def test_compression_requires_next_close_direction_and_can_break_down(self):
         bars = [logic.Bar(**x) for x in self.fixture['compression']]
         box = logic.compression_box(bars, 10)
@@ -185,6 +204,19 @@ class IntegrationBoundaryTests(unittest.TestCase):
         self.assertEqual(result['selection']['operational_status'], 'ERROR')
         self.assertFalse(result['top5']); self.assertFalse(result['watch5']); self.assertFalse(result['references'])
 
+    def test_proven_issuer_local_transport_error_keeps_other_pass(self):
+        good = fact(source_observations=[dict(state='FETCH', endpoint='fnlttSinglAcntAll', api_status='000')])
+        bad = fact('222222', 'ERROR', error='TimeoutError', source_observations=[
+            dict(state='ERROR', endpoint='fnlttSinglAcntAll', http_status=504)])
+        result = self.proposed([analysis(), analysis('222222')], financial(good, bad))
+        self.assertEqual([r['code'] for r in result['top5']], ['111111'])
+        self.assertEqual(result['financial_verdicts']['222222'], 'ERROR')
+
+    def test_unexplained_issuer_error_is_not_relabelled_cash(self):
+        result = self.proposed(f=financial(fact(verdict='ERROR', error='UNKNOWN_IDENTITY_FAILURE')))
+        self.assertEqual(result['selection']['operational_status'], 'ERROR')
+        self.assertFalse(result['top5'])
+
     def test_missing_required_review_budget_prevents_cash_claim(self):
         result = self.proposed(previous=baseline(financial_interest_budget_deferred_count=1))
         self.assertEqual(result['selection']['operational_status'], 'HOLD_FINANCIAL_UNVERIFIED')
@@ -209,6 +241,12 @@ class IntegrationBoundaryTests(unittest.TestCase):
     def test_original_plan_of_another_symbol_is_rejected(self):
         original = analysis('222222')['representative_plan']['original_plan']
         with self.assertRaisesRegex(ValueError, 'ISSUER_MISMATCH'): scan_reference(original, analysis())
+
+    def test_invalid_new_plan_cannot_propose_a_stop_raise(self):
+        a = analysis(); original = deepcopy(a['representative_plan']['original_plan'])
+        original['initial_structural_stop'] = 9300
+        a['representative_plan']['valid'] = False
+        self.assertIsNone(scan_reference(original, a)['proposed_raise_stop'])
 
     def test_watch_and_reference_channels_do_not_overlap(self):
         rows = [analysis(), analysis('222222', 'WATCH', 10400), analysis('333333')]
@@ -260,6 +298,14 @@ class IntegrationBoundaryTests(unittest.TestCase):
             self.assertEqual(result['first_error'], 'SOURCE_ARCHIVE_SHA256_MISMATCH')
             self.assertFalse(result['technical_started']); legacy.assert_not_called(); image.assert_not_called()
             self.assertFalse((root/'output/financial_pool_gate.json').exists())
+
+    def test_zip_and_new_output_can_share_a_parent_like_actions_workspace(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp); archive = root/'source.zip'; archive.write_bytes(b'invalid archive')
+            result = run(archive, '0'*64, ASOF, root/'ng_full_market')
+            self.assertEqual(result['status'], 'SOURCE_DATA_ERROR')
+            self.assertEqual(result['first_error'], 'SOURCE_ARCHIVE_SHA256_MISMATCH')
+            self.assertEqual(archive.read_bytes(), b'invalid archive')
 
     def test_dry_run_rejects_duplicate_objects_and_modified_images(self):
         with TemporaryDirectory() as tmp:

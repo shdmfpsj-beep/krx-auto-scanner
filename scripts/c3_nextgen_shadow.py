@@ -154,7 +154,7 @@ def write_csv(path, rows):
 
 def run(archive, expected_sha, asof, output, artifact_id=None, run_id=None, font_dir=None, make_images=True):
     started = time.monotonic()
-    archive = Path(archive).resolve(); output = require_isolated_output(output, archive.parent)
+    archive = Path(archive).resolve(); output = require_isolated_output(output, archive)
     font_dir = Path(font_dir).resolve() if font_dir else None
     if output.exists():
         raise ValueError('NG_NEW_OUTPUT_DIRECTORY_REQUIRED')
