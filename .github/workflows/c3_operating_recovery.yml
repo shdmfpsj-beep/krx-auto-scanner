@@ -103,15 +103,15 @@ jobs:
           tar -xzf /tmp/c3-actionlint.tar.gz -C /tmp actionlint
           /tmp/actionlint --version > output/c3_operating_recovery/actionlint_version.txt
           /tmp/actionlint -shellcheck= -pyflakes= .github/workflows/c3_top5_daily_telegram.yml .github/workflows/c3_operating_recovery.yml .github/workflows/c3_top5_dart_bridge_tests.yml 2>&1 | tee output/c3_operating_recovery/actionlint.log
-      - name: Read actual workflow state, schedule history, permissions and reservations
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: PYTHONPATH=scripts python scripts/c3_operating_recovery.py
       - name: Install existing chart and calendar runtime
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y fonts-nanum >/dev/null
           python -m pip install pillow pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+      - name: Read actual workflow state, schedule history, permissions and reservations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=scripts python scripts/c3_operating_recovery.py
       - name: Inspect guarded recovery against real current-day records without dispatch or sends
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

@@ -54,6 +54,32 @@ jobs:
       - name: Reproduce the admission incident and preserve all authorization regressions
         run: |
           PYTHONPATH=scripts python -m unittest -v test_c3_top5_session_policy test_c3_schedule_guard test_c3_admission_recovery test_c3_operating_recovery > output/incident/regression.log 2>&1
+      - name: Check patched owner admission against actual current main history using GET only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from c3_operating_recovery import GitHub
+          from c3_schedule_guard import assess
+          class ReadOnly(GitHub):
+              def call(self,path,method='GET',**kw):
+                  assert method=='GET'
+                  return super().call(path,method=method,**kw)
+          actual_event=os.environ['GITHUB_EVENT_NAME']
+          context=dict(os.environ,GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REF_NAME='main',
+              GITHUB_ACTOR='shdmfpsj-beep',GITHUB_TRIGGERING_ACTOR='shdmfpsj-beep',
+              GITHUB_RUN_ATTEMPT='1',C3_MANUAL_ASOF='',C3_OPERATION_REQUEST_ID='',
+              C3_MANUAL_LIVE_DELIVERY='true',C3_FINANCIAL_MODEL='balanced',
+              C3_APPROVAL_POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2')
+          result=assess(ReadOnly(os.environ['GH_TOKEN']),context)
+          evidence=dict(mode='HYPOTHETICAL_OWNER_ADMISSION_GET_ONLY',actual_event=actual_event,
+              actual_operating_dispatch=False,telegram_requests=0,reservations_created=0,result=result)
+          Path('output/incident/actual_history_readonly.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2))
+          assert result['status'] in ('RUN','SKIP_RUNNING','SKIP_COMPLETED','SKIP_EXISTING_DELIVERY_RESERVATION')
+          print(json.dumps(evidence,ensure_ascii=False))
+          PY
       - name: Retrieve verified receipt-keyed official observations, never prior verdicts
         env:
           GH_TOKEN: ${{ github.token }}
