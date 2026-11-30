@@ -35,6 +35,15 @@ class IncidentClient(Fake):
 
 
 class AdmissionRecoveryTests(unittest.TestCase):
+    def test_main_policy_deployment_preview_cannot_authorize_live_delivery(self):
+        from c3_delivery_authorization import approved_manual_delivery
+        client=Fake();context=env();context.update(GITHUB_EVENT_NAME='push',C3_MANUAL_LIVE_DELIVERY='false')
+        result=assess(client,context,NOW,load_archive=client.load)
+        self.assertEqual(result['status'],'PREVIEW_ONLY');self.assertTrue(result['execute'])
+        self.assertFalse(approved_manual_delivery(context,result['asof'],result['entry_valid_until'],NOW))
+        self.assertFalse(client.calls)
+        with self.assertRaises(ValueError):assess(client,dict(context,C3_MANUAL_LIVE_DELIVERY='true'),NOW)
+        with self.assertRaises(ValueError):assess(client,dict(context,GITHUB_REF_NAME='feature'),NOW)
     def test_actual_owner_guard_failure_proves_skipped_scanner_without_faking_a_cash(self):
         client=IncidentClient()
         result=assess(client,owner(),NOW,load_archive=client.load)
@@ -43,8 +52,15 @@ class AdmissionRecoveryTests(unittest.TestCase):
         self.assertEqual(result['status'],'RUN');self.assertTrue(result['execute'])
         self.assertEqual(result['recovery_proofs'][0]['proof'],'VERIFIED_ADMISSION_FAILURE_NO_EXECUTION')
         self.assertFalse(client.posts());self.assertFalse(client.markers)
-    def test_actual_failure_is_never_an_automatic_retry(self):
+    def test_actual_admission_only_failure_does_not_count_as_a_started_operation(self):
         client=IncidentClient()
+        result=assess(client,env(),datetime.fromisoformat('2026-12-01T08:00:00+09:00'),load_archive=client.load)
+        self.assertTrue(result['execute']);self.assertEqual(result['status'],'RUN')
+        self.assertFalse(result['automatic_retry'])
+        self.assertEqual(result['recovery_proofs'][0]['proof'],'VERIFIED_ADMISSION_FAILURE_NO_EXECUTION')
+    def test_started_scanner_failure_still_cannot_be_automatically_retried(self):
+        fixture=copy.deepcopy(INCIDENT);fixture['jobs'][1].update(conclusion='failure',steps=[dict(name='collect',conclusion='failure')])
+        client=IncidentClient(fixture)
         result=assess(client,env(),datetime.fromisoformat('2026-12-01T08:00:00+09:00'),load_archive=client.load)
         self.assertFalse(result['execute']);self.assertEqual(result['status'],'BLOCKED_PREVIOUS_FAILED_RUN')
     def test_previous_session_reservation_does_not_block_a_new_session(self):

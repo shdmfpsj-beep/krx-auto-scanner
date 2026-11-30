@@ -53,6 +53,9 @@ class Fake:
             if self.denied:return dict(http_status=403,readable=False)
             return dict(content=base64.b64encode(json.dumps(self.markers[key]).encode()).decode()) if key in self.markers else dict(http_status=404)
         if path.endswith('/runs?per_page=100'):return dict(workflow_runs=self.runs,total_count=len(self.runs))
+        if path.endswith('/jobs?per_page=100'):
+            return dict(total_count=2,jobs=[dict(name='admit',status='completed',conclusion='success'),
+                dict(name='top5',status='completed',conclusion='failure',steps=[])])
         if path.startswith('actions/runs/'):
             return dict(event='schedule',run_attempt=1,head_branch='main',path='.github/workflows/c3_operating_recovery.yml',repository=dict(full_name=REPOSITORY))
         return dict(state='active')

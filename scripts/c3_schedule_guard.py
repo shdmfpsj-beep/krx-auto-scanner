@@ -104,7 +104,7 @@ def verified_admission_only(data,asof,run,jobs):
     archive=data.get('_archive',{})
     top5=next(j for j in jobs if j['name']=='top5')
     admit=next(j for j in jobs if j['name']=='admit')
-    if (top5.get('conclusion')!='skipped' or top5.get('steps') not in (None,[])
+    if (run.get('run_attempt',1)!=1 or top5.get('conclusion')!='skipped' or top5.get('steps') not in (None,[])
         or row.get('execute') is not False or archive.get('verified') is not True
         or archive.get('run_id')!=run['id']):return None
     if (row.get('asof')==asof and admit.get('conclusion')=='success'
@@ -193,7 +193,8 @@ def verified_pre_delivery_failure(data,asof,run,jobs):
 def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
     clock=clock or datetime.now(timezone.utc)
     event=env.get('GITHUB_EVENT_NAME')
-    preview=not recover and event=='workflow_dispatch' and str(env.get('C3_MANUAL_LIVE_DELIVERY','')).lower()!='true'
+    preview=(not recover and str(env.get('C3_MANUAL_LIVE_DELIVERY','')).lower()!='true'
+        and (event=='workflow_dispatch' or (event=='push' and env.get('GITHUB_REF_NAME')=='main')))
     if (not preview and env.get('GITHUB_REF_NAME')!='main') or env.get('GITHUB_REPOSITORY')!=REPOSITORY:
         raise ValueError('GUARD_MAIN_CONTEXT_REQUIRED')
     if recover and (event!='schedule' or env.get('GITHUB_RUN_ATTEMPT')!='1'):
@@ -244,7 +245,7 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
         # An explicitly dated different target is not today's operation.
         title=run.get('display_title','');dated=re.search(r'C3 TOP5 \+ WATCH5 (\d{8})',title)
         if dated and dated.group(1)!=plan['asof']:continue
-        if manual_recovery:
+        if manual_recovery or run.get('conclusion')!='success':
             if run.get('run_attempt',1)!=1:
                 return dict(result,status='BLOCKED_PREVIOUS_ATTEMPTS_UNVERIFIED',source_run_id=run['id'])
             jobs=prior_jobs(client,run)

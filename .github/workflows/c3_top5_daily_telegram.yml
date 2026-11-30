@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   admit:
-    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'C3 operational verification 20261121')
+    # Existing session-policy deployment trigger is a strictly NO SEND preview.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -80,9 +80,8 @@ jobs:
           retention-days: 30
   top5:
     needs: admit
-    # One explicitly marked deployment verifies live data without enabling send.
-    # Other pushes never execute this job; the existing schedule is unchanged.
-    if: needs.admit.outputs.execute == 'true' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'C3 operational verification 20261121'))
+    # Pushes matching the session-policy path can verify main, never send.
+    if: needs.admit.outputs.execute == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
