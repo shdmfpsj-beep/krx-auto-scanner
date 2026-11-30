@@ -49,6 +49,10 @@ NEXTGEN 계산·KRX 수집·Telegram 요청은 이 실행에서 시작되지 않
 독립 검증 도구의 재무 subprocess 900초 제한은 1500초로 늘린다.
 기존 receipt-keyed 스냅샷을 검증 재사용하고 회사·공시 목록은 새로 확인한다.
 미확인 재무를 PASS로 바꾸지 않는다. 부분 결과와 첫 오류를 보존한다.
+재무 단계가 시간 제한이나 예외로 끝나 필수 결과 파일을 만들지 못하면
+FINANCIAL_COLLECTION_DID_NOT_COMPLETE와 채널별 미시도 기록을 보존한다.
+선정·이미지·전송은 중단하고 누락 파일을 다시 읽어 최초 원인을 덮어쓰지 않는다.
+실제 send 단계 SKIPPED와 모든 채널 미발송을 증명한 owner 복구만 허용한다.
 
 새 검증 workflow는 실제 admission ZIP을 다운로드해 고정 SHA와 대조하고,
 실제 20261130 KRX 원본 60거래일에서 기존 NEXTGEN 준비·재무·PNG 및

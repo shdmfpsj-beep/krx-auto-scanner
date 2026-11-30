@@ -166,6 +166,19 @@ def verified_pre_delivery_failure(data,asof,run,jobs):
     receipt=data.get('receipt.json',{});outcome=data.get('execution_outcome.json',{})
     if receipt.get('asof',receipt.get('session_policy',{}).get('asof'))!=asof:return False
     channels=('delivery_result.json','watch_delivery_result.json','review_delivery_result.json')
+    if (outcome.get('failure_stage')=='FINANCIAL_COLLECTION' and outcome.get('asof')==asof
+        and outcome.get('first_error')=='FINANCIAL_COLLECTION_DID_NOT_COMPLETE'
+        and outcome.get('downstream_stopped') is True and outcome.get('selection_completed') is False
+        and outcome.get('telegram_photos_sent')==outcome.get('total_telegram_photos_sent')==0):
+        top5=next(j for j in jobs if j['name']=='top5')
+        send=next((s for s in top5.get('steps',[]) if s.get('name')=='Validate delivery on every run; send only on scheduled main'),{})
+        finance=next((s for s in top5.get('steps',[]) if s.get('name')=='Evaluate dated OpenDART evidence for selected TOP5 (research only)'),{})
+        if send.get('conclusion')!='skipped' or finance.get('conclusion') not in ('failure','cancelled'):return False
+        return all((row:=data.get(name,{})).get('asof')==asof and row.get('run_id')==str(run['id'])
+            and row.get('status')=='NOT_ATTEMPTED_FINANCIAL_ERROR' and row.get('stage')=='FINANCIAL_PREFLIGHT'
+            and row.get('telegram_photos_sent')==0 and row.get('selected')==[] and row.get('photos')==[]
+            and not row.get('reservation_path') and not row.get('sent_receipt_path') and not row.get('message_ids')
+            for name in channels)
     if all(n in data for n in channels) and 'financial_selection_research.json' in data:
         if verified_hold_no_send(data,asof,run['id']):return True
     if (receipt.get('stage')!='DATA_COLLECTION' or receipt.get('status') not in ('HOLD_ERROR','SOURCE_DATA_ERROR')

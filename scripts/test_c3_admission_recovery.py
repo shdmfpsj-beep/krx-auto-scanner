@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from c3_schedule_guard import assess, completed_state, verified_admission_only
 from test_c3_schedule_guard import Fake, env, prior, bundle
 
@@ -35,6 +37,29 @@ class IncidentClient(Fake):
 
 
 class AdmissionRecoveryTests(unittest.TestCase):
+    def test_financial_timeout_preserves_first_error_without_missing_selection_reads(self):
+        from c3_delivery_outcome import pre_delivery_failure,finalize
+        from c3_schedule_guard import verified_pre_delivery_failure
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'receipt.json').write_text(json.dumps(dict(asof='20261130')))
+            result=pre_delivery_failure(root,'FINANCIAL_COLLECTION','FINANCIAL_COLLECTION_DID_NOT_COMPLETE','700')
+            before=(root/'execution_outcome.json').read_bytes()
+            self.assertEqual(finalize(root),result)
+            self.assertEqual((root/'execution_outcome.json').read_bytes(),before)
+            self.assertFalse((root/'financial_selection_research.json').exists())
+            self.assertEqual(result['operational_status'],'HOLD_DATA_INCOMPLETE')
+            data={p.name:json.loads(p.read_text()) for p in root.glob('*.json')}
+            jobs=[dict(name='admit',conclusion='success'),dict(name='top5',conclusion='failure',steps=[
+                dict(name='Evaluate dated OpenDART evidence for selected TOP5 (research only)',conclusion='failure'),
+                dict(name='Validate delivery on every run; send only on scheduled main',conclusion='skipped')])]
+            self.assertTrue(verified_pre_delivery_failure(data,'20261130',dict(id=700),jobs))
+            jobs[1]['steps'][1]['conclusion']='success'
+            self.assertFalse(verified_pre_delivery_failure(data,'20261130',dict(id=700),jobs))
+            bad=data['review_delivery_result.json'];bad['photos']=[dict(telegram_message_id=9)]
+            (root/'review_delivery_result.json').write_text(json.dumps(bad))
+            with patch('builtins.print'):failed=finalize(root)
+            self.assertEqual(failed['operational_status'],'ERROR')
+            self.assertEqual(failed['first_error'],'FINANCIAL_COLLECTION_DID_NOT_COMPLETE')
     def test_main_policy_deployment_preview_cannot_authorize_live_delivery(self):
         from c3_delivery_authorization import approved_manual_delivery
         client=Fake();context=env();context.update(GITHUB_EVENT_NAME='push',C3_MANUAL_LIVE_DELIVERY='false')
