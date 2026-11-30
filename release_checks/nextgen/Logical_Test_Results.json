@@ -1,0 +1,1024 @@
+{
+  "scope": "SYNTHETIC_DESIGN_LOGIC_ONLY",
+  "production_engine_implemented": false,
+  "real_symbols_analyzed": 0,
+  "backtests": 0,
+  "trades_simulated": 0,
+  "tests": [
+    {
+      "id": "L01",
+      "name": "정상 첫 눌림목과 회복",
+      "scope": "사건 상태 및 가상 OHLCV",
+      "status": "PASS",
+      "expected": "IMPULSE→SUPPORT_TEST→RECOVERY→CONTINUATION, count=1",
+      "actual": [
+        {
+          "state": "IMPULSE",
+          "observed_count": 0,
+          "first_verified": false,
+          "origin": "OBSERVED_RESET"
+        },
+        {
+          "state": "SUPPORT_TEST",
+          "observed_count": 1,
+          "first_verified": true,
+          "origin": "OBSERVED_RESET"
+        },
+        {
+          "state": "SUPPORT_TEST",
+          "observed_count": 1,
+          "first_verified": true,
+          "origin": "OBSERVED_RESET"
+        },
+        {
+          "state": "SUPPORT_TEST",
+          "observed_count": 1,
+          "first_verified": true,
+          "origin": "OBSERVED_RESET"
+        },
+        {
+          "state": "RECOVERY",
+          "observed_count": 1,
+          "first_verified": true,
+          "origin": "OBSERVED_RESET"
+        },
+        {
+          "state": "CONTINUATION",
+          "observed_count": 1,
+          "first_verified": true,
+          "origin": "OBSERVED_RESET"
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "L02",
+      "name": "보호저점 아래 종가",
+      "scope": "구조 이탈 우선순위",
+      "status": "PASS",
+      "expected": "INVALIDATED",
+      "actual": {
+        "state": "INVALIDATED",
+        "observed_count": 1,
+        "first_verified": true,
+        "origin": "OBSERVED_RESET"
+      },
+      "error": null
+    },
+    {
+      "id": "L03",
+      "name": "한 번 회복 후 재시험은 같은 조정",
+      "scope": "카운터",
+      "status": "PASS",
+      "expected": "count=1",
+      "actual": {
+        "state": "SUPPORT_TEST",
+        "observed_count": 1,
+        "first_verified": true,
+        "origin": "OBSERVED_RESET"
+      },
+      "error": null
+    },
+    {
+      "id": "L04",
+      "name": "추세 연장 뒤 두 번째 조정",
+      "scope": "별도 유효 패턴을 일괄 탈락시키지 않음",
+      "status": "PASS",
+      "expected": "count=2, first_verified=false",
+      "actual": {
+        "state": "SUPPORT_TEST",
+        "observed_count": 2,
+        "first_verified": false,
+        "origin": "OBSERVED_RESET"
+      },
+      "error": null
+    },
+    {
+      "id": "L05",
+      "name": "관측창 이전 추세 시작",
+      "scope": "왼쪽 관측 누락",
+      "status": "PASS",
+      "expected": "RECOVERY but first_verified=false",
+      "actual": {
+        "state": "RECOVERY",
+        "observed_count": 1,
+        "first_verified": false,
+        "origin": "LEFT_CENSORED"
+      },
+      "error": null
+    },
+    {
+      "id": "L06",
+      "name": "관측된 구조 종료 없는 초기화 차단",
+      "scope": "카운터 초기화",
+      "status": "PASS",
+      "expected": "RESET_WITHOUT_OBSERVED_STRUCTURE_END",
+      "actual": "RESET_WITHOUT_OBSERVED_STRUCTURE_END",
+      "error": null
+    },
+    {
+      "id": "L07",
+      "name": "장기 미회복 조정",
+      "scope": "타임아웃",
+      "status": "PASS",
+      "expected": "LATE_STAGE without count reset",
+      "actual": {
+        "state": "LATE_STAGE",
+        "observed_count": 1,
+        "first_verified": true,
+        "origin": "OBSERVED_RESET"
+      },
+      "error": null
+    },
+    {
+      "id": "L08",
+      "name": "확정되지 않은 주 구조 피봇 제외",
+      "scope": "3좌·3우",
+      "status": "PASS",
+      "expected": [],
+      "actual": [],
+      "error": null
+    },
+    {
+      "id": "L09",
+      "name": "주 구조 피봇 확정 시각",
+      "scope": "실제 인지일",
+      "status": "PASS",
+      "expected": "H at k=3 known=6",
+      "actual": {
+        "id": "33:H:3",
+        "kind": "H",
+        "center": 3,
+        "known": 6,
+        "price": 110
+      },
+      "error": null
+    },
+    {
+      "id": "L10",
+      "name": "내부 피봇과 주 구조 피봇 지연 구분",
+      "scope": "2/2와3/3",
+      "status": "PASS",
+      "expected": 5,
+      "actual": 5,
+      "error": null
+    },
+    {
+      "id": "L11",
+      "name": "피봇 고가 동률",
+      "scope": "엄격 부등호",
+      "status": "PASS",
+      "expected": [],
+      "actual": [],
+      "error": null
+    },
+    {
+      "id": "L12",
+      "name": "미래 봉 추가가 과거 피봇 확정을 변경하지 않음",
+      "scope": "과거 이벤트 불변",
+      "status": "PASS",
+      "expected": [
+        {
+          "id": "33:H:3",
+          "kind": "H",
+          "center": 3,
+          "known": 6,
+          "price": 110
+        }
+      ],
+      "actual": [
+        {
+          "id": "33:H:3",
+          "kind": "H",
+          "center": 3,
+          "known": 6,
+          "price": 110
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "L13",
+      "name": "전체 입력과 접두 입력의 같은 시점 결과 동일",
+      "scope": "주 구조 미래 참조 검사",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "error": null
+    },
+    {
+      "id": "L14",
+      "name": "저거래량 정상 조정 유지",
+      "scope": "단계별 거래량",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "error": null
+    },
+    {
+      "id": "L15",
+      "name": "낮은 당일 RVOL과 회복 참여는 공존",
+      "scope": "전역RVOL을 패턴으로 오해하지 않음",
+      "status": "PASS",
+      "expected": "RVOL=.25, recovery expansion true",
+      "actual": {
+        "pullback_volume_ratio": 0.35,
+        "dry_pullback": true,
+        "recovery_volume_ratio": 1.4285714285714286,
+        "recovery_expansion": true,
+        "rvol": 0.25,
+        "actual_institutional_flow_observed": false
+      },
+      "error": null
+    },
+    {
+      "id": "L16",
+      "name": "거래량이 커도 구조 붕괴는 무효",
+      "scope": "거래량과 방향 분리",
+      "status": "PASS",
+      "expected": "INVALIDATED",
+      "actual": "INVALIDATED",
+      "error": null
+    },
+    {
+      "id": "L17",
+      "name": "단계 표본 부족은 미확인",
+      "scope": "결측 처리",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "error": null
+    },
+    {
+      "id": "L18",
+      "name": "압축 그 자체는 상승 방향 없음",
+      "scope": "확정 및 방향",
+      "status": "PASS",
+      "expected": "NO_CONFIRMED_DIRECTION",
+      "actual": "NO_CONFIRMED_DIRECTION",
+      "error": null
+    },
+    {
+      "id": "L19",
+      "name": "압축 상단 위 다음 봉 종가",
+      "scope": "상승 확장",
+      "status": "PASS",
+      "expected": "UP",
+      "actual": "UP",
+      "error": null
+    },
+    {
+      "id": "L20",
+      "name": "압축 하단 아래 다음 봉 종가",
+      "scope": "하락 이탈",
+      "status": "PASS",
+      "expected": "DOWN",
+      "actual": "DOWN",
+      "error": null
+    },
+    {
+      "id": "L21",
+      "name": "압축 기준구역 만료",
+      "scope": "사후 박스 재선정 방지",
+      "status": "PASS",
+      "expected": "EXPIRED",
+      "actual": "EXPIRED",
+      "error": null
+    },
+    {
+      "id": "L22",
+      "name": "장중 상단 돌파 후 내부 종가",
+      "scope": "가짜 돌파",
+      "status": "PASS",
+      "expected": "INSIDE",
+      "actual": "INSIDE",
+      "error": null
+    },
+    {
+      "id": "L23",
+      "name": "높은 가격보다 구조 역할 우선",
+      "scope": "지지 선택",
+      "status": "PASS",
+      "expected": "major",
+      "actual": "major",
+      "error": null
+    },
+    {
+      "id": "L24",
+      "name": "지지 후보가 오늘 새로 확정된 경우",
+      "scope": "t-1 지식 집합",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "error": null
+    },
+    {
+      "id": "L25",
+      "name": "가격을 이어 붙여 무제한 군집 확대 금지",
+      "scope": "complete-link",
+      "status": "PASS",
+      "expected": "2 clusters, no chain merge",
+      "actual": [
+        {
+          "ids": [
+            "0",
+            "1"
+          ],
+          "low": 975.0,
+          "high": 1065.0,
+          "known": 20,
+          "members": 2
+        },
+        {
+          "ids": [
+            "2"
+          ],
+          "low": 1055.0,
+          "high": 1105.0,
+          "known": 20,
+          "members": 1
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "L26",
+      "name": "정상 매수범위와 구조손절",
+      "scope": "호가·교집합·위험",
+      "status": "PASS",
+      "expected": "10000..10200, stop=9800, risk=3.9215686%",
+      "actual": {
+        "valid": true,
+        "entry_low": 10000,
+        "entry_high": 10200,
+        "stop": 9800,
+        "risk": 0.0392156862745098,
+        "reasons": [],
+        "raw_stop": 9800.0,
+        "raw_low": 10000,
+        "structural_upper": 10200.0,
+        "risk_cap": 10315.789473684212,
+        "attempted_low": 10000,
+        "attempted_high": 10200,
+        "rr1": 2.0
+      },
+      "error": null
+    },
+    {
+      "id": "L27",
+      "name": "5% 초과로 교집합이 없는 경우",
+      "scope": "손절을 높이지 않음",
+      "status": "PASS",
+      "expected": "stop=9200 and empty",
+      "actual": {
+        "valid": false,
+        "entry_low": null,
+        "entry_high": null,
+        "stop": 9200,
+        "risk": null,
+        "reasons": [
+          "EMPTY_EXECUTABLE_INTERSECTION"
+        ],
+        "raw_stop": 9200.0,
+        "raw_low": 10000,
+        "structural_upper": 10200.0,
+        "risk_cap": 9684.21052631579,
+        "attempted_low": 10000,
+        "attempted_high": 9680
+      },
+      "error": null
+    },
+    {
+      "id": "L28",
+      "name": "위험 상한 안의 낮은 진입 부분만 채택",
+      "scope": "진입 상단 축소",
+      "status": "PASS",
+      "expected": "10300..10310, unchanged stop9800",
+      "actual": {
+        "valid": true,
+        "entry_low": 10300,
+        "entry_high": 10310,
+        "stop": 9800,
+        "risk": 0.049466537342386034,
+        "reasons": [],
+        "raw_stop": 9800.0,
+        "raw_low": 10300.0,
+        "structural_upper": 10540.0,
+        "risk_cap": 10315.789473684212,
+        "attempted_low": 10300,
+        "attempted_high": 10310,
+        "rr1": 3.3137254901960786
+      },
+      "error": null
+    },
+    {
+      "id": "L29",
+      "name": "원시 구역 역전",
+      "scope": "잘못된 경계 교환 금지",
+      "status": "PASS",
+      "expected": [
+        "INVALID_SUPPORT_ZONE"
+      ],
+      "actual": [
+        "INVALID_SUPPORT_ZONE"
+      ],
+      "error": null
+    },
+    {
+      "id": "L30",
+      "name": "호가 반올림 후 빈 구간",
+      "scope": "두 개의 서로 다른 실행 호가 필요",
+      "status": "PASS",
+      "expected": [
+        "EMPTY_EXECUTABLE_INTERSECTION"
+      ],
+      "actual": [
+        "EMPTY_EXECUTABLE_INTERSECTION"
+      ],
+      "error": null
+    },
+    {
+      "id": "L31",
+      "name": "회복 미확인 상태의 범위 접근",
+      "scope": "회복 대기",
+      "status": "PASS",
+      "expected": "RECOVERY_PENDING",
+      "actual": "RECOVERY_PENDING",
+      "error": null
+    },
+    {
+      "id": "L32",
+      "name": "매수범위 미도달",
+      "scope": "하단 아래를 WATCH5로 올리지 않음",
+      "status": "PASS",
+      "expected": "BELOW_ENTRY_RECOVERY_PENDING",
+      "actual": "BELOW_ENTRY_RECOVERY_PENDING",
+      "error": null
+    },
+    {
+      "id": "L33",
+      "name": "정확히 2% 거리",
+      "scope": "기존 분류 경계",
+      "status": "PASS",
+      "expected": "NEAR_ENTRY",
+      "actual": "NEAR_ENTRY",
+      "error": null
+    },
+    {
+      "id": "L34",
+      "name": "2% 초과 관찰",
+      "scope": "기존 분류 경계",
+      "status": "PASS",
+      "expected": "WATCH",
+      "actual": "WATCH",
+      "error": null
+    },
+    {
+      "id": "L35",
+      "name": "정확히 5% 거리",
+      "scope": "기존 분류 경계",
+      "status": "PASS",
+      "expected": "WATCH",
+      "actual": "WATCH",
+      "error": null
+    },
+    {
+      "id": "L36",
+      "name": "5% 초과 추격 거리",
+      "scope": "분류 밖",
+      "status": "PASS",
+      "expected": "TOO_FAR_ABOVE",
+      "actual": "TOO_FAR_ABOVE",
+      "error": null
+    },
+    {
+      "id": "L37",
+      "name": "거리 5% 안이어도 ATR 기하 탈락",
+      "scope": "실패를 WATCH5로 승격하지 않음",
+      "status": "PASS",
+      "expected": "ENTRY_TOO_FAR_FROM_CLOSE",
+      "actual": {
+        "valid": false,
+        "entry_low": null,
+        "entry_high": null,
+        "stop": 9900,
+        "risk": 0.021739130434782608,
+        "reasons": [
+          "ENTRY_TOO_FAR_FROM_CLOSE"
+        ],
+        "raw_stop": 9900.0,
+        "raw_low": 10000,
+        "structural_upper": 10120.0,
+        "risk_cap": 10421.052631578948,
+        "attempted_low": 10000,
+        "attempted_high": 10120,
+        "rr1": 4.0
+      },
+      "error": null
+    },
+    {
+      "id": "L38",
+      "name": "손익비 2 미만도 자동 탈락하지 않음",
+      "scope": "기존 폐지 원칙",
+      "status": "PASS",
+      "expected": "valid and RR=.75",
+      "actual": {
+        "valid": true,
+        "entry_low": 10000,
+        "entry_high": 10200,
+        "stop": 9800,
+        "risk": 0.0392156862745098,
+        "reasons": [],
+        "raw_stop": 9800.0,
+        "raw_low": 10000,
+        "structural_upper": 10200.0,
+        "risk_cap": 10315.789473684212,
+        "attempted_low": 10000,
+        "attempted_high": 10200,
+        "rr1": 0.75
+      },
+      "error": null
+    },
+    {
+      "id": "L39",
+      "name": "목표가 없는 경우 임의 생성 금지",
+      "scope": "종목 기하 부적합",
+      "status": "PASS",
+      "expected": [
+        "NO_CONFIRMED_R1"
+      ],
+      "actual": [
+        "NO_CONFIRMED_R1"
+      ],
+      "error": null
+    },
+    {
+      "id": "L40",
+      "name": "최근 저항구역 안의 가격",
+      "scope": "멀리 있는 다음 저항으로 건너뛰지 않음",
+      "status": "PASS",
+      "expected": "AT_RESISTANCE",
+      "actual": "AT_RESISTANCE",
+      "error": null
+    },
+    {
+      "id": "L41",
+      "name": "유효한 첫 저항과 다음 저항",
+      "scope": "R1·R2",
+      "status": "PASS",
+      "expected": {
+        "r1": 11000,
+        "r2": 12000,
+        "reason": null
+      },
+      "actual": {
+        "r1": 11000,
+        "r2": 12000,
+        "reason": null
+      },
+      "error": null
+    },
+    {
+      "id": "L42",
+      "name": "최고가 위 저항 자료 부재",
+      "scope": "빈 목표",
+      "status": "PASS",
+      "expected": {
+        "r1": null,
+        "r2": null,
+        "reason": "NO_CONFIRMED_RESISTANCE"
+      },
+      "actual": {
+        "r1": null,
+        "r2": null,
+        "reason": "NO_CONFIRMED_RESISTANCE"
+      },
+      "error": null
+    },
+    {
+      "id": "L43",
+      "name": "손절은 원시 무효화 완충 아래 호가",
+      "scope": "반올림 제안 차이",
+      "status": "PASS",
+      "expected": "raw_stop9912.5 -> floor9910; old ceil9920",
+      "actual": {
+        "valid": true,
+        "entry_low": 10010,
+        "entry_high": 10110,
+        "stop": 9910,
+        "risk": 0.019782393669634024,
+        "reasons": [],
+        "raw_stop": 9912.5,
+        "raw_low": 10007.5,
+        "structural_upper": 10118.5,
+        "risk_cap": 10431.578947368422,
+        "attempted_low": 10010,
+        "attempted_high": 10110,
+        "rr1": 4.45
+      },
+      "error": null
+    },
+    {
+      "id": "L44",
+      "name": "기존 1.5% 하한 보존",
+      "scope": "하한을 없애지 않음",
+      "status": "PASS",
+      "expected": [
+        "RISK_OUTSIDE_EXISTING_1_5_TO_5"
+      ],
+      "actual": [
+        "RISK_OUTSIDE_EXISTING_1_5_TO_5"
+      ],
+      "error": null
+    },
+    {
+      "id": "L45",
+      "name": "호가 경계 반올림",
+      "scope": "2000·5000·20000 경계",
+      "status": "PASS",
+      "expected": [
+        2000,
+        5000,
+        20000,
+        19990
+      ],
+      "actual": [
+        2000,
+        5000,
+        20000,
+        19990
+      ],
+      "error": null
+    },
+    {
+      "id": "L46",
+      "name": "일봉 HLC3 근사와 보고 거래대금 비율 구분",
+      "scope": "AVWAP",
+      "status": "PASS",
+      "expected": [
+        107.5,
+        108.25
+      ],
+      "actual": [
+        107.5,
+        108.25
+      ],
+      "error": null
+    },
+    {
+      "id": "L47",
+      "name": "앵커 인지 전 사용 금지",
+      "scope": "AVWAP 시점",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "error": null
+    },
+    {
+      "id": "L48",
+      "name": "60봉 창 밖 앵커를 창 첫날로 옮기지 않음",
+      "scope": "AVWAP 이력",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "error": null
+    },
+    {
+      "id": "L49",
+      "name": "신규 스캔 손절로 최초 계획 덮어쓰기 금지",
+      "scope": "수동 계획 분리",
+      "status": "PASS",
+      "expected": "original9800, scan9300",
+      "actual": {
+        "original": {
+          "initial_date": "SYNTHETIC_D0",
+          "initial_stop": 9800,
+          "initial_entry": [
+            10000,
+            10200
+          ],
+          "reason": "FIRST_PULLBACK_LOCAL_DEFENCE",
+          "actual_user_price": null
+        },
+        "scan_reference_stop": 9300,
+        "proposed_raise": null,
+        "original_changed": false,
+        "automatic_portfolio_management": false
+      },
+      "error": null
+    },
+    {
+      "id": "L50",
+      "name": "손실 회피 하향 변경 제안 차단",
+      "scope": "최초 계획 보존",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "error": null
+    },
+    {
+      "id": "L51",
+      "name": "상향도 제안 값으로만 별도 표시",
+      "scope": "자동 보유 관리 없음",
+      "status": "PASS",
+      "expected": "initial9800; proposed9900",
+      "actual": {
+        "original": {
+          "initial_date": "SYNTHETIC_D0",
+          "initial_stop": 9800,
+          "initial_entry": [
+            10000,
+            10200
+          ],
+          "reason": "FIRST_PULLBACK_LOCAL_DEFENCE",
+          "actual_user_price": null
+        },
+        "scan_reference_stop": 9900,
+        "proposed_raise": 9900,
+        "original_changed": false,
+        "automatic_portfolio_management": false
+      },
+      "error": null
+    },
+    {
+      "id": "L52",
+      "name": "59봉 데이터는 정상 CASH가 아님",
+      "scope": "데이터 조건",
+      "status": "PASS",
+      "expected": "INSUFFICIENT_OR_EXCESS_SOURCE_SESSIONS",
+      "actual": "INSUFFICIENT_OR_EXCESS_SOURCE_SESSIONS",
+      "error": null
+    },
+    {
+      "id": "L53",
+      "name": "0거래량을 채워 넣지 않음",
+      "scope": "결측·거래정지 미인증",
+      "status": "PASS",
+      "expected": "INVALID_OHLCV",
+      "actual": "INVALID_OHLCV",
+      "error": null
+    },
+    {
+      "id": "L54",
+      "name": "공통 오류는 CASH로 둔갑하지 않음",
+      "scope": "집계",
+      "status": "PASS",
+      "expected": "ERROR",
+      "actual": "ERROR",
+      "error": null
+    },
+    {
+      "id": "L55",
+      "name": "정상 무선정 CASH",
+      "scope": "집계",
+      "status": "PASS",
+      "expected": "CASH_NO_ELIGIBLE",
+      "actual": "CASH_NO_ELIGIBLE",
+      "error": null
+    },
+    {
+      "id": "L56",
+      "name": "개별 기업 오류의 제외 범위",
+      "scope": "독립 재무 승인",
+      "status": "PASS",
+      "expected": "TOP5_READY",
+      "actual": "TOP5_READY",
+      "error": null
+    },
+    {
+      "id": "L57",
+      "name": "심사 범위 미완료는 HOLD",
+      "scope": "독립 승인과 누락 구분",
+      "status": "PASS",
+      "expected": "HOLD_FINANCIAL_UNVERIFIED",
+      "actual": "HOLD_FINANCIAL_UNVERIFIED",
+      "error": null
+    },
+    {
+      "id": "L58",
+      "name": "데이터 실패 시 후속 계산 차단 상태",
+      "scope": "입력 상태 계약",
+      "status": "PASS",
+      "expected": "SOURCE_DATA_ERROR",
+      "actual": "SOURCE_DATA_ERROR",
+      "error": null
+    },
+    {
+      "id": "L59",
+      "name": "현재 운영 기술점수 식 재계산",
+      "scope": "기존 식과 보고서 대조",
+      "status": "PASS",
+      "expected": 69.65,
+      "actual": 69.65,
+      "error": null
+    },
+    {
+      "id": "L60",
+      "name": "가상 60봉 OHLCV 기본 유효성",
+      "scope": "입력 예시",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "error": null
+    },
+    {
+      "id": "L61",
+      "name": "내부 고점만 넘으면 주 하락 구조는 유지",
+      "scope": "보호 고점과 내부 고점 구별",
+      "status": "PASS",
+      "expected": "INTERNAL_HIGH_BREAK and DOWNTREND",
+      "actual": {
+        "t": 38,
+        "direction": "DOWNTREND",
+        "protected_low": null,
+        "protected_high": 112.0,
+        "protected_low_active": false,
+        "protected_high_active": true,
+        "epoch": 0,
+        "origin_verified": true,
+        "events": [
+          "INTERNAL_HIGH_BREAK"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "L62",
+      "name": "보호 고점 돌파는 아직 전환 후보",
+      "scope": "CHoCH와 상승 확립 분리",
+      "status": "PASS",
+      "expected": "UP_CANDIDATE, no protected low",
+      "actual": {
+        "t": 40,
+        "direction": "UP_CANDIDATE",
+        "protected_low": null,
+        "protected_high": 112.0,
+        "protected_low_active": false,
+        "protected_high_active": false,
+        "epoch": 0,
+        "origin_verified": true,
+        "events": [
+          "CHOCH_UP"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "L63",
+      "name": "HL과 후속 고점 돌파로 상승 확립",
+      "scope": "BOS와 보호저점 연결",
+      "status": "PASS",
+      "expected": "UPTREND, protected_low108, epoch1",
+      "actual": {
+        "t": 49,
+        "direction": "UPTREND",
+        "protected_low": 108.0,
+        "protected_high": 112.0,
+        "protected_low_active": true,
+        "protected_high_active": false,
+        "epoch": 1,
+        "origin_verified": true,
+        "events": [
+          "BOS_UP"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "L64",
+      "name": "후속 BOS는 주기를 초기화하지 않음",
+      "scope": "주기와 연장",
+      "status": "PASS",
+      "expected": "protected_low111, same epoch1",
+      "actual": {
+        "t": 59,
+        "direction": "UPTREND",
+        "protected_low": 111.0,
+        "protected_high": 112.0,
+        "protected_low_active": true,
+        "protected_high_active": false,
+        "epoch": 1,
+        "origin_verified": true,
+        "events": [
+          "BOS_UP"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "L65",
+      "name": "보호저점 이탈은 상승 지속 후보 중단",
+      "scope": "하락 전환 후보",
+      "status": "PASS",
+      "expected": "CHOCH_DOWN, DOWN_CANDIDATE",
+      "actual": {
+        "t": 64,
+        "direction": "DOWN_CANDIDATE",
+        "protected_low": 111.0,
+        "protected_high": 112.0,
+        "protected_low_active": false,
+        "protected_high_active": false,
+        "epoch": 1,
+        "origin_verified": true,
+        "events": [
+          "CHOCH_DOWN",
+          "BREAK_DOWN_NO_LH"
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "L66",
+      "name": "보호저점 아래 꼬리 후 위 종가",
+      "scope": "장중 침입과 종가 무효 구분",
+      "status": "PASS",
+      "expected": "UPTREND retained",
+      "actual": {
+        "t": 61,
+        "direction": "UPTREND",
+        "protected_low": 111.0,
+        "protected_high": 112.0,
+        "protected_low_active": true,
+        "protected_high_active": false,
+        "epoch": 1,
+        "origin_verified": true,
+        "events": []
+      },
+      "error": null
+    },
+    {
+      "id": "L67",
+      "name": "구조 전체 OHLCV 경로 접두 일치",
+      "scope": "DOWN→CHoCH→BOS→종료",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "error": null
+    },
+    {
+      "id": "L68",
+      "name": "진폭 0 압축비율의 분모 처리",
+      "scope": "0을 상승 압축 신호로 채우지 않음",
+      "status": "PASS",
+      "expected": "UNAVAILABLE",
+      "actual": "UNAVAILABLE",
+      "error": null
+    },
+    {
+      "id": "L69",
+      "name": "돌파→재시험→회복→기하의 합성 연결",
+      "scope": "P2 가격·정보시점 계약",
+      "status": "PASS",
+      "expected": "known30 < recovery33, I9900,K9700,L9900,U10140,NEAR_ENTRY",
+      "actual": {
+        "breakout": true,
+        "zone_known": 30,
+        "recovery_at": 33,
+        "recovered": true,
+        "invalidation": 9900,
+        "geometry": {
+          "valid": true,
+          "entry_low": 9900,
+          "entry_high": 10140,
+          "stop": 9700,
+          "risk": 0.04339250493096647,
+          "reasons": [],
+          "raw_stop": 9700.0,
+          "raw_low": 9900,
+          "structural_upper": 10140.0,
+          "risk_cap": 10210.526315789473,
+          "attempted_low": 9900,
+          "attempted_high": 10140,
+          "rr1": 1.9545454545454546
+        },
+        "classification": "NEAR_ENTRY"
+      },
+      "error": null
+    },
+    {
+      "id": "L70",
+      "name": "정확히5%인 실행 상단",
+      "scope": "위험 경계",
+      "status": "PASS",
+      "expected": "K9500,U10000,risk5%,valid",
+      "actual": {
+        "valid": true,
+        "entry_low": 9900,
+        "entry_high": 10000,
+        "stop": 9500,
+        "risk": 0.05,
+        "reasons": [],
+        "raw_stop": 9500.0,
+        "raw_low": 9900,
+        "structural_upper": 10100.0,
+        "risk_cap": 10000.0,
+        "attempted_low": 9900,
+        "attempted_high": 10000,
+        "rr1": 2.0
+      },
+      "error": null
+    }
+  ],
+  "passed": 70,
+  "failed": 0
+}
