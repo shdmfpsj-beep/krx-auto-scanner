@@ -26,6 +26,7 @@ def write(path,data):
 
 
 def run(archive,sha,asof,out,live_financial=False,font_dir=None):
+    archive=Path(archive).resolve()
     out=Path(out).resolve()
     from c3_nextgen_adapter import require_isolated_output
     require_isolated_output(out,archive)
