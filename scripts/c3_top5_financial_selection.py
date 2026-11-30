@@ -140,6 +140,9 @@ def classify(item, asof=None):
 
 def attach_support_evidence(geometry, pool):
     """Attach original candles only for a missing-support decision; never alter prices."""
+    if geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2':
+        from c3_nextgen_operating import attach_and_verify
+        return attach_and_verify(geometry,pool)
     if geometry.get('asof')!=pool.get('asof'):
         raise ValueError('SUPPORT_SOURCE_DATE_MISMATCH')
     sources={c['code']:c for c in pool.get('candidates',[])}
@@ -160,6 +163,12 @@ def approval_scope(c, asof=None):
     This never changes a range, stop or proximity threshold. Rejected-stop
     evidence is the existing executable structural stop, retained for audit.
     """
+    if isinstance(c,dict) and c.get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2':
+        if c.get('nextgen_recomputed') is not True:
+            return dict(required=False,verified=False,reason='NG_ORIGINAL_CANDLES_NOT_RECOMPUTED')
+        if valid_entry(c):return dict(required=True,verified=True,reason='NG_EXECUTABLE_ENTRY')
+        if c.get('structure_watch_verified') and c.get('entry_status')=='WATCH':
+            return dict(required=False,verified=True,reason='NG_STRUCTURE_WATCH_NOT_BUY_APPROVAL')
     if valid_entry(c):return dict(required=True,verified=True,reason='EXECUTABLE_ENTRY')
     if valid_entry(c,allow_watch=True):
         return dict(required=False,verified=True,reason='WATCH_OUTSIDE_EXISTING_ENTRY_GATE')
@@ -336,12 +345,17 @@ def select_independently(geometry, financial):
                 except (ValueError,TypeError):dated_sources_valid=False
     system_error=bool(observed.get('shared_system_error') or unexplained or not dated_sources_valid)
     data_hold=bool(observed.get('technical_scope_unverified_codes'))
+    ng_budget_pending=(geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2'
+        and bool(observed.get('financial_budget_deferred_count',0)))
     subset={**geometry,'candidates':[c for c in geometry.get('candidates',[]) if c['code'] in approved]}
     effective={**financial,'aggregate_policy':'ISOLATED_ISSUER_FAILURES_V1',
         'researched':[r for r in financial.get('researched',[]) if r['ticker'] in approved],
         'excluded':[r for r in financial.get('excluded',[]) if r['ticker'] in approved],
         'status':'FINANCIAL_RESEARCH_GATE_PASSED' if approved else 'NO_CANDIDATES'}
     result=select(subset,effective)
+    # An unreviewed executable entry prevents an empty-pool CASH conclusion.
+    # It does not revoke independently verified PASS issuers already selected.
+    if ng_budget_pending and not result.get('selected'):data_hold=True
     if system_error or data_hold:
         result.update(operational_status='ERROR' if system_error else 'HOLD_DATA_INCOMPLETE',
             status='ERROR_FINANCIAL_EVIDENCE' if system_error else 'REVIEW_REQUIRED',
@@ -411,7 +425,11 @@ def select(geometry, financial):
     rank_points = {c['code']: financial_points(by_ticker[c['code']]) for c in qualified}
     ranking_coverage = None
     comparability_error = False
-    if len(signatures) > 1:
+    if geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2':
+        # Basic risk PASS has already been checked. Financial ranking feature
+        # comparability must not veto a technically ranked NG opportunity.
+        rank_points={code:(value if finite(value) else 0) for code,value in rank_points.items()}
+    if len(signatures) > 1 and geometry.get('schema')!='C3_NEXTGEN_OPERATING_V2':
         common = set.intersection(*(set(s) for s in signatures))
         if not common or any(not common.issubset(by_ticker[c['code']].get('quality_100', {}).get('feature_scores', {})) for c in qualified):
             comparability_error = True
@@ -433,6 +451,9 @@ def select(geometry, financial):
         if finite(by_ticker[c["code"]].get("liabilities_to_equity_pct")) else float("inf"),
         -float(c.get("opportunity_score") or 0),
         -float(c.get("score") or 0), c["code"]))
+    if geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2':
+        from c3_nextgen_operating import priority
+        qualified.sort(key=priority)
     selected = qualified[:5]
     deferred = sum(valid_entry(c) and c['code'] not in requested for c in candidates)
     interest_deferred = max(0, len(candidates)-len(requested)) if broad else 0
@@ -473,6 +494,8 @@ def select(geometry, financial):
             "selected": [{"code": c["code"], "name": c.get("name"),
                           "technical_status": c.get("status"),
                           **{k:c.get(k) for k in ('entry_low','entry_high','stop_ref','risk_pct','r1_ref','r2_ref')},
+                          **({k:c.get(k) for k in ('plan_id','original_plan','pattern','support_structure',
+                              'hypothesis','algorithm_version','source_id')} if c.get('nextgen_schema') else {}),
                           "asof_close": c.get('close'), "entry_valid_until": geometry.get('entry_valid_until'),
                           "financial_quality": by_ticker[c["code"]].get("financial_quality"),
                           "financial_points": financial_points(by_ticker[c["code"]]),
@@ -499,7 +522,8 @@ def select(geometry, financial):
             "slowdown_flag_count": sum(bool(x.get("recent_slowdown_flag")) for x in by_ticker.values()),
             "watch_count": sum(not valid_entry(c) and c.get('geometry_validated') is True for c in candidates),
             "financial_pass_count": sum(v=='QUALIFIED_BASIC_FINANCIAL_RISK' for v in classifications.values()),
-            "selection_priority": "ENTRY_STATE_FINANCIAL_QUALITY_LEVERAGE_OPPORTUNITY_STRENGTH",
+            "selection_priority": ("ENTRY_PATTERN_SUPPORT_RS_STRENGTH" if geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2'
+                                   else "ENTRY_STATE_FINANCIAL_QUALITY_LEVERAGE_OPPORTUNITY_STRENGTH"),
             "financial_request_limit": FINANCIAL_CANDIDATE_LIMIT,
             "financial_requested_count": len(requested),
             "financial_unreviewed_candidate_count": len((set(codes) if broad else requested)-set(covered)),

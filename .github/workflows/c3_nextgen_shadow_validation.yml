@@ -1,0 +1,100 @@
+name: C3 next-generation SHADOW compatibility and full-market validation (NO SEND)
+on:
+  pull_request:
+    paths:
+      - 'scripts/c3_nextgen_*.py'
+      - 'scripts/test_c3_nextgen*.py'
+      - 'scripts/c3_top5_financial_selection.py'
+      - 'scripts/c3_candidate_decisions.py'
+      - 'scripts/c3_all_candidate_report.py'
+      - 'scripts/c3_watch5_delivery.py'
+      - '.github/workflows/c3_top5_daily_telegram.yml'
+      - 'release_checks/nextgen/**'
+      - 'docs/nextgen/**'
+      - '.github/workflows/c3_nextgen_shadow_validation.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: c3-nextgen-shadow-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: |
+            /*
+            !/scripts/import*
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the existing image and calendar runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-nanum >/dev/null
+          python -m pip install pillow pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+      - name: Run the 70 design cases on the actual NG calculation module
+        run: PYTHONPATH=scripts python scripts/c3_nextgen_design_regression.py --out output/ng_logic70
+      - name: Run NG causal, finance, original-plan, image and no-send integration tests
+        run: |
+          mkdir -p output/ng_checks
+          PYTHONPATH=scripts python -m unittest -v test_c3_nextgen test_c3_nextgen_v2 > output/ng_checks/nextgen.log 2>&1
+      - name: Preserve existing operating, financial, source and delivery behavior
+        run: |
+          PYTHONPATH=scripts python -m unittest -v test_c3_approval_scope test_c3_dart_normalization test_c3_operational_integration test_c3_balanced_financials test_c3_dart_document_evidence test_c3_top5_dart_bridge test_c3_top5_financial_selection test_c3_top5_pipeline test_dart_financial_screen test_dart_interim_periods test_c3_top5_session_policy test_c3_top5_eligibility_audit test_c3_top5_independent_price_evidence test_c3_watch5_delivery test_c3_release_connection_check test_c3_source_archive test_c3_schedule_guard test_c3_independent_operation > output/ng_checks/existing_regression.log 2>&1
+      - name: Download one pinned actual KRX and recorded official financial archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/15289633852/zip > output/ng_source.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/15356099208/zip > output/ng_financial_seed.zip
+      - name: Recompute both engines on the whole verified market without any live API or send
+        run: |
+          PYTHONPATH=scripts python scripts/c3_nextgen_shadow.py \
+            --archive output/ng_source.zip \
+            --sha256 0a26237a2553c96920705a2f30e20c7d8772c393ae39e782107e560e84869b51 \
+            --asof 20261127 --artifact-id 15289633852 --run-id 46210899970 \
+            --out output/ng_full_market --allow-financial-hold
+      - name: Assert actual market coverage and safe completion, including a valid empty result
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('output/ng_full_market')
+          result=json.loads((root/'execution_result.json').read_text())
+          summary=json.loads((root/'shadow_summary.json').read_text())
+          assert result['status']=='COMPLETED' and result['first_error'] is None
+          assert summary['shadow_status'] in ('TOP5_READY','CASH_NO_ELIGIBLE','HOLD_FINANCIAL_UNVERIFIED')
+          assert summary['sessions']==60 and summary['raw_market_symbols']==2771
+          assert summary['valid_data_symbols']==2503 and summary['legacy_technical_candidates']==10
+          assert summary['legacy_universe_and_scores_identical'] and summary['all_valid_series_analyzed']
+          assert result['telegram_photos_sent']==0 and not result['operating_records_changed']
+          assert not result['live_algorithm_activated'] and result['source_archive_unchanged']
+          PY
+      - name: Rehearse the operating adapter with verified new-scope official financial responses (NO SEND)
+        run: |
+          PYTHONPATH=scripts python scripts/c3_nextgen_release.py \
+            --archive output/ng_source.zip \
+            --sha256 0a26237a2553c96920705a2f30e20c7d8772c393ae39e782107e560e84869b51 \
+            --asof 20261127 --out output/ng_release \
+            --financial-evidence-zip output/ng_financial_seed.zip \
+            --financial-evidence-sha256 c6702003a47c412f86bcd7db07c555a33a8707f3e185c245a9f42f6db8bd79f3
+      - name: Retain actual results, causal details, PNGs, first errors and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-nextgen-shadow-verified
+          path: |
+            output/ng_logic70/
+            output/ng_checks/
+            output/ng_full_market/
+            output/ng_release/
+          if-no-files-found: error
+          retention-days: 30

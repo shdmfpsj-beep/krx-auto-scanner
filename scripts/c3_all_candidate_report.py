@@ -63,7 +63,8 @@ def main():
     for rank,x in enumerate(candidates,1):
         valid=bool(x.get('geometry_validated'))
         verdict=fin.get('financial_verdicts', {}).get(x['code'])
-        state=('ERROR' if verdict=='ERROR' else 'REJECTED' if verdict=='REJECTED_FINANCIAL_RISK' or not valid
+        ng_watch=x.get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2' and x.get('structure_watch_verified') and x.get('entry_status')=='WATCH'
+        state=('ERROR' if verdict=='ERROR' else 'REJECTED' if verdict=='REJECTED_FINANCIAL_RISK' or (not valid and not ng_watch)
                else 'REVIEW_REQUIRED' if verdict=='REVIEW_REQUIRED' else x.get('entry_status','WATCH'))
         is_fin=x['financial_points'] is not None
         score=round(float(x.get('opportunity_score',x.get('score',0))),2)
@@ -127,6 +128,19 @@ def main():
             d.line((xx,py(float(z['high'])),xx,py(float(z['low']))),fill=color,width=2)
             y1,y2=sorted((py(float(z['open'])),py(float(z['close']))))
             d.rectangle((xx-5,y1,xx+5,max(y1+2,y2)),fill=color)
+        if x.get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2':
+            for pivot in x.get('confirmed_pivots',[]):
+                if pivot['degree']=='MAJOR' and pivot['available_from']<=59:
+                    xx,yy=px(pivot['center']),py(pivot['price'])
+                    d.ellipse((xx-4,yy-4,xx+4,yy+4),outline=gold,width=2)
+            support=x.get('support_structure')
+            if support:
+                for value in (support['low'],support['high']):
+                    yy=py(value)
+                    if top<=yy<=bottom:d.line((left,yy,right,yy),fill=(165,193,174),width=1)
+            for resistance in x.get('resistance_structures',[]):
+                yy=py(resistance['low'])
+                if top<=yy<=bottom:d.line((left,yy,right,yy),fill=gold,width=1)
         for n,color in ((5,(63,93,132)),(20,(174,139,64)),(60,(107,141,130))):
             pts=[(px(i),py(sum(prices[i-n+1:i+1])/n)) for i in range(n-1,60)]
             if len(pts)>1:d.line(pts,fill=color,width=4)
@@ -202,6 +216,9 @@ def main():
           'volume':bars[-1]['volume'],'support':x.get('pivot_support'),
           'financial_verdict':verdict,'rejection_reasons':x.get('rejection_reasons',[]),
           'asof_close':prices[-1]}
+        if x.get('nextgen_schema'):
+            row.update({k:x.get(k) for k in ('nextgen_schema','algorithm_version','structure_watch_verified',
+                'structure_state','support_structure','pattern','plan_id','hypothesis')})
         if financial_item.get('financial_model'):
             row.update(financial_model=financial_item['financial_model'],quality_100=quality,
                        risk_flags=financial_item.get('risk_assessment',{}).get('risk_flags',[]),

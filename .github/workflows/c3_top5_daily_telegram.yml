@@ -623,6 +623,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
+            scripts/c3_nextgen_operating.py
+            scripts/c3_nextgen_engine.py
+            scripts/c3_nextgen_structure.py
+            scripts/c3_nextgen_logic.py
+            scripts/c3_nextgen_price.py
+            scripts/c3_nextgen_adapter.py
+            scripts/c3_nextgen_shadow.py
             scripts/c3_top5_dart_bridge.py
             scripts/c3_all_candidate_report.py
             scripts/c3_watch5_delivery.py
@@ -646,6 +653,7 @@ jobs:
             scripts/c3_dart_note_reconciliation.py
             scripts/c3_balanced_source_probe.py
             scripts/c3_balanced_validation.py
+            release_checks/nextgen/operating_mode.json
             receipts/c3_top5_daily/
             reports/c3_paper/paper_ledger.json
           sparse-checkout-cone-mode: false
@@ -679,8 +687,34 @@ jobs:
           result=source_failure(root,receipt,os.environ['GITHUB_RUN_ID'])
           print('C3_SOURCE_DATA_ERROR',json.dumps(result,ensure_ascii=False))
           PY
+      - name: Compute the configured technical engine from verified raw source
+        id: engine
+        if: ${{ steps.collect.outputs.source_validated == 'true' }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from c3_nextgen_operating import prepare
+          root=Path('output/c3_top5')
+          mode=json.loads(Path('release_checks/nextgen/operating_mode.json').read_text())['engine']
+          if os.environ.get('C3_FINANCIAL_MODEL')!='balanced':mode='LEGACY'
+          try:
+            result=prepare(root,mode)
+            print('C3_TECHNICAL_ENGINE',json.dumps(result,ensure_ascii=False))
+            with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('ready=true\n')
+          except Exception as e:
+            error=type(e).__name__+': '+str(e)[:200]
+            result=dict(asof=json.loads((root/'receipt.json').read_text()).get('asof'),
+              status='ERROR',stage='NEXTGEN_TECHNICAL',first_error=error,
+              program_status='FAILED',operational_status='ERROR',telegram_photos_sent=0)
+            for name in ('nextgen_execution','execution_outcome'):
+              (root/(name+'.json')).write_text(json.dumps(result,ensure_ascii=False))
+            for family in ('delivery','watch_delivery','review_delivery'):
+              (root/(family+'_result.json')).write_text(json.dumps(dict(asof=result['asof'],status='NOT_ATTEMPTED_ENGINE_ERROR',telegram_photos_sent=0,photos=[])))
+            raise SystemExit(1)
+          PY
       - name: Restore validated Balanced financial snapshots
-        if: ${{ steps.collect.outputs.source_validated == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' }}
+        if: ${{ steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' }}
         uses: actions/cache/restore@v4
         with:
           path: output/c3_top5/financial_cache
@@ -688,7 +722,7 @@ jobs:
           restore-keys: |
             c3-balanced-main-v1-
       - name: Evaluate dated OpenDART evidence for selected TOP5 (research only)
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
@@ -730,13 +764,13 @@ jobs:
             echo 'FINANCIAL_RESEARCH_SKIPPED_NO_RECEIPT'
           fi
       - name: Preserve receipt-keyed Balanced financial snapshots
-        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' && hashFiles('output/c3_top5/financial_cache/*.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && env.C3_FINANCIAL_MODEL == 'balanced' && hashFiles('output/c3_top5/financial_cache/*.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: output/c3_top5/financial_cache
           key: c3-balanced-main-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Record non-authorizing TOP5 eligibility audit
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
         run: |
           if [ -f output/c3_top5/receipt.json ] && [ -f output/c3_top5/financial_research_gate.json ]; then
@@ -748,7 +782,7 @@ jobs:
             echo 'ELIGIBILITY_AUDIT_SKIPPED_MISSING_EVIDENCE'
           fi
       - name: Research finance-first selection across technical pool
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
@@ -768,11 +802,11 @@ jobs:
             echo 'FINANCIAL_SELECTION_SKIPPED_NO_GEOMETRY'
           fi
       - name: Explain finance and entry decisions for every technical candidate
-        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && hashFiles('output/c3_top5/financial_selection_research.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && hashFiles('output/c3_top5/financial_selection_research.json') != '' }}
         run: |
           PYTHONPATH=scripts python scripts/c3_candidate_decisions.py --root output/c3_top5
       - name: Rank every detected candidate and render every candidate image
-        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && hashFiles('output/c3_top5/qualified_chart_pool.json') != '' && hashFiles('output/c3_top5/financial_pool_gate.json') != '' }}
+        if: ${{ always() && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' && hashFiles('output/c3_top5/qualified_chart_pool.json') != '' && hashFiles('output/c3_top5/financial_pool_gate.json') != '' }}
         run: |
           python scripts/c3_all_candidate_report.py \
             --pool output/c3_top5/qualified_chart_pool.json \
@@ -780,7 +814,7 @@ jobs:
             --financial output/c3_top5/financial_pool_gate.json \
             --out output/c3_top5/all_candidate_report
       - name: Build finance-first conditional signal delivery manifest
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         run: |
           python - <<'PY'
           import json,sys
@@ -1005,6 +1039,10 @@ jobs:
                   'selected_codes':[x['code'] for x in selected],
                   'image_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in validated},
                   'disclaimer':'CONDITIONAL_SIGNAL_NO_INDEPENDENT_CERTIFICATION_USER_TRADES'}
+          if any(str(row.get('algorithm_version','')).startswith('C3_NEXTGEN_') for row in manifest.get('selected',[])):
+            from c3_nextgen_operating import initial_plan_payload
+            initial_plans=initial_plan_payload(manifest.get('selected',[]))
+            if initial_plans:marker['immutable_initial_plans']=initial_plans
           payload=json.dumps({'message':'Reserve C3 finance-first research chart delivery '+date,
              'content':base64.b64encode(json.dumps(marker,ensure_ascii=False).encode()).decode(),
              'branch':('fix/c3-top5-confirmed-chart-20261120' if is_test else 'main')}).encode()
@@ -1048,7 +1086,7 @@ jobs:
           print('C3_ALL_CANDIDATES_DELIVERED',date,len(validated),'mode','TEST' if is_test else 'PRODUCTION')
           PY
       - name: Publish operational outcome without sending
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         run: |
           python - <<'PY'
           import json,os
@@ -1084,19 +1122,19 @@ jobs:
           raise SystemExit(1 if outcome['operational_status']=='ERROR' else 0)
           PY
       - name: Deliver separate WATCH5 observation images
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           C3_WATCH_UPSTREAM_SUCCESS: ${{ job.status == 'success' }}
         run: PYTHONPATH=scripts python scripts/c3_watch5_delivery.py
       - name: Deliver separate financially unverified reference images
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         continue-on-error: true
         env:
           C3_REVIEW_UPSTREAM_SUCCESS: ${{ job.status == 'success' }}
         run: PYTHONPATH=scripts python scripts/c3_review_delivery.py
       - name: Reconcile all three delivery channels and preserve failures
-        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' }}
+        if: ${{ always() && steps.collect.outcome == 'success' && steps.collect.outputs.source_validated == 'true' && steps.engine.outputs.ready == 'true' }}
         run: PYTHONPATH=scripts python scripts/c3_delivery_outcome.py --root output/c3_top5
       - name: Upload individual classic images and audit receipt
         if: always()
