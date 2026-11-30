@@ -199,7 +199,7 @@ def assess(client,env,clock=None,recover=False,load_archive=archive_outcome):
         raise ValueError('GUARD_MAIN_CONTEXT_REQUIRED')
     if recover and (event!='schedule' or env.get('GITHUB_RUN_ATTEMPT')!='1'):
         raise ValueError('GUARD_RECOVERY_CONTEXT_NOT_AUTHORIZED')
-    if not recover and event not in ('schedule','workflow_dispatch'):raise ValueError('GUARD_EVENT_NOT_AUTHORIZED')
+    if not recover and not preview and event not in ('schedule','workflow_dispatch'):raise ValueError('GUARD_EVENT_NOT_AUTHORIZED')
     plan=session_plan(clock,env.get('C3_MANUAL_ASOF','') if not recover else '')
     result=dict(asof=plan['asof'],entry_valid_until=plan['entry_valid_until'],execute=False,status='CHECKING',
         checked_at=clock.isoformat(),automatic_retry=False,orders_enabled=False)
