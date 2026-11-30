@@ -53,6 +53,14 @@ def candidate(a, expiry):
         hypothesis=p['hypothesis'] if p else 'WAIT_FOR_CONFIRMED_SUPPORT_AND_RECOVERY',
         diagnostic_reasons=a['reasons'], shadow_only=False,
         trade_approved=False, holding_inferred=False)
+    if not row['geometry_validated']:
+        row['plan_id']=None
+        if p and any(reason in p['reasons'] for reason in (
+                'PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER','SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER',
+                'SUPPORT_EVIDENCE_OUTSIDE_CONFIRMED_WINDOW')):
+            row.update(support_structure=None,hypothesis='WAIT_FOR_NEW_CONFIRMED_SUPPORT_AND_RECOVERY',pattern=None)
+    row['resistance_structures']=[z for z in a['confirmed_resistance_candidates']
+        if z['active'] and z['high']>=a['metrics']['close']][:2]
     if p and row['geometry_validated']:
         original=deepcopy(p['original_plan'])
         original.update(selection_is_shadow_only=False,first_selected_date=a['asof'])
@@ -72,6 +80,26 @@ def priority(row):
             -float(row.get('rs20pp') or 0), -float(row.get('score') or 0), row['code'])
 
 
+def initial_plan_payload(selected):
+    """Append initial plans to the NEW create-only reservation, never a holding."""
+    from c3_nextgen_structure import identifier
+    result={}
+    for row in selected:
+        if row.get('algorithm_version')!=VERSION:continue
+        original=row.get('original_plan')
+        if (not original or row.get('plan_id')!='NG:'+identifier(original)
+            or original.get('code')!=row['code'] or original.get('holding_inferred') is not False
+            or original.get('algorithm_version')!=VERSION or not original.get('first_selected_date')
+            or not original.get('source_id') or original.get('source_id')!=row.get('source_id')
+            or original.get('selection_is_shadow_only') is not False
+            or any(original.get(old)!=row.get(new) for old,new in (
+                ('initial_entry_low','entry_low'),('initial_entry_high','entry_high'),
+                ('initial_structural_stop','stop_ref')))):
+            raise ValueError('NG_INITIAL_PLAN_IDENTITY_MISMATCH')
+        result[row['code']]=dict(plan_id=row['plan_id'],plan=deepcopy(original))
+    return result
+
+
 def build(series, source_id, expiry, blocked=()):
     analyses = analyze_market(series, source_id)
     rows = [candidate(a, expiry) for a in analyses if a['code'] not in blocked]
@@ -86,7 +114,7 @@ def build(series, source_id, expiry, blocked=()):
         states=dict(Counter(r['entry_status'] for r in rows)),
         structure_watch_pending=sum(not r['geometry_validated'] for r in rows),
         reason_counts=dict(Counter(x for a in analyses for x in a['reasons'])),
-        legacy_technical_candidates=sum(a['metrics']['legacy_candidate'] and not a['pharmaceutical_biotech_excluded'] for a in analyses))
+        legacy_technical_candidates=sum(a['legacy_policy_candidate'] for a in analyses))
     envelope = dict(schema=SCHEMA, asof=asof, entry_valid_until=expiry,
                     algorithm_version=VERSION, source_id=source_id, candidates=rows)
     return envelope, analyses, summary

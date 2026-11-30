@@ -422,7 +422,11 @@ def select(geometry, financial):
     rank_points = {c['code']: financial_points(by_ticker[c['code']]) for c in qualified}
     ranking_coverage = None
     comparability_error = False
-    if len(signatures) > 1:
+    if geometry.get('schema')=='C3_NEXTGEN_OPERATING_V2':
+        # Basic risk PASS has already been checked. Financial ranking feature
+        # comparability must not veto a technically ranked NG opportunity.
+        rank_points={code:(value if finite(value) else 0) for code,value in rank_points.items()}
+    if len(signatures) > 1 and geometry.get('schema')!='C3_NEXTGEN_OPERATING_V2':
         common = set.intersection(*(set(s) for s in signatures))
         if not common or any(not common.issubset(by_ticker[c['code']].get('quality_100', {}).get('feature_scores', {})) for c in qualified):
             comparability_error = True

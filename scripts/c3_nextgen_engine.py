@@ -17,6 +17,7 @@ from c3_nextgen_price import entry_geometry
 VERSION = 'C3_NEXTGEN_2.0'
 PATTERN_ORDER = {'P1': 0, 'P2': 1, 'P3': 2, 'P4': 3, 'P5': 4}
 EXCLUDED_TERMS = ('제약', '바이오', '파마', '약품', '신약', '생명과학', '메디', '셀트리온')
+NG_EXCLUDED_TERMS = EXCLUDED_TERMS + ('메드',)
 
 
 def indicators(bars, benchmark):
@@ -119,6 +120,15 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
     structure = market_structure(bars, dates)
     patterns = pattern_events(bars, structure)
     plans = [_plan(e, bars, dates, structure['pivots'], source_id, code) for e in patterns['events']]
+    for p in plans:
+        # P5 is the initial reversal impulse. After an observed correction it
+        # cannot remain an "early" entry indefinitely; the independent P1/P2/P3
+        # paths must establish today's pullback hypothesis instead. No day cap.
+        if p['pattern']=='P5' and any(r['t']>p['trigger'] and r['observed_count']>0
+                                     for r in patterns['pullback_trace']):
+            p['valid']=False
+            p['state']='RECOVERY_PENDING'
+            p['reasons'].append('P5_INITIAL_PHASE_ENDED_AFTER_OBSERVED_PULLBACK')
     # Pattern order is fixed before looking at stop distance; same pattern uses
     # its newest observed hypothesis, never the one with the smallest risk.
     fresh = [p for p in plans if p.get('trigger', -1) >= len(bars)-26]
@@ -146,7 +156,7 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
             reasons.append(representative['state'])
     if patterns['latest']['state'] in ('FIRST_PULLBACK', 'PULLBACK', 'SUPPORT_TEST') and not applicable:
         reasons.append('RECOVERY_PENDING')
-    basic_scope = not any(term in name for term in EXCLUDED_TERMS) and metrics['value20'] >= 1e9
+    basic_scope = not any(term in name for term in NG_EXCLUDED_TERMS) and metrics['value20'] >= 1e9
     # Existing upper heat limits remain. MA order, low10 distance, and RVOL
     # lower bound are diagnoses, not duplicate structure-entry rejection gates.
     heat = metrics['r20'] > .35 or metrics['distance_ma20'] > .08 or metrics['rvol'] > 4
@@ -181,9 +191,10 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
                 research_observation_only=ready and not metrics['legacy_candidate'] and basic_scope,
                 low_rvol_observation=rvol_only and latest_up,
                 low_rvol_valid_pattern=rvol_only and ready,
+                legacy_policy_candidate=metrics['legacy_candidate'] and not any(term in name for term in EXCLUDED_TERMS),
                 pattern_counts={p: sum(x['valid'] and x['pattern'] == p for x in fresh) for p in PATTERN_ORDER},
                 reasons=list(dict.fromkeys(reasons)), pharmaceutical_biotech_excluded=not basic_scope
-                and any(term in name for term in EXCLUDED_TERMS), trade_approved=False)
+                and any(term in name for term in NG_EXCLUDED_TERMS), trade_approved=False)
 
 
 def analyze_market(series, source_id):

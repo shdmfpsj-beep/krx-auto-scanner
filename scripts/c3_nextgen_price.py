@@ -13,9 +13,10 @@ def entry_geometry(zlo, zhi, invalidation, ma20, atr, close, r1, buffer=.5):
         out['reasons'] = ['INVALID_INPUT']; return out
     if not zlo < zhi or invalidation > zhi:
         out['reasons'] = ['INVALID_SUPPORT_ZONE']; return out
-    stop = round_tick(invalidation-buffer*atr, 'down')
-    if stop <= 0:
+    raw_stop=invalidation-buffer*atr
+    if raw_stop <= 0:
         out['reasons'] = ['INVALID_STOP']; return out
+    stop = round_tick(raw_stop, 'down')
     out.update(stop=stop, raw_stop=invalidation-buffer*atr, raw_low=zlo,
                structural_upper=zhi, risk_cap=stop/.95,
                structural_risk_before_cap=(zhi-stop)/zhi,

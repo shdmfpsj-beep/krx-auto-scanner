@@ -138,6 +138,9 @@ def main():
                 for value in (support['low'],support['high']):
                     yy=py(value)
                     if top<=yy<=bottom:d.line((left,yy,right,yy),fill=(165,193,174),width=1)
+            for resistance in x.get('resistance_structures',[]):
+                yy=py(resistance['low'])
+                if top<=yy<=bottom:d.line((left,yy,right,yy),fill=gold,width=1)
         for n,color in ((5,(63,93,132)),(20,(174,139,64)),(60,(107,141,130))):
             pts=[(px(i),py(sum(prices[i-n+1:i+1])/n)) for i in range(n-1,60)]
             if len(pts)>1:d.line(pts,fill=color,width=4)

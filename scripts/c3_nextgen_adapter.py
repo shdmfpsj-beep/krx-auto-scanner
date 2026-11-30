@@ -210,6 +210,10 @@ def render(root, analyses, proposal, financial, asof, expiry, font_dir=None, syn
                           and not a.get('pharmaceutical_biotech_excluded') and a['code'] not in included),
                          key=lambda a: (-a['metrics']['score'], a['code']))[:5]
     for a in diagnostics:
+        pending = map_candidate(a, expiry)
+        if pending:
+            grouped.append(('DIAGNOSTIC_FINANCIAL_APPROVAL_PENDING', pending))
+            continue
         m = a['metrics']
         row = dict(code=a['code'], name=a['name'], market=a['market'], close=m['close'],
                    score=m['score'], opportunity_score=m['score'], bars=a['bars'],
@@ -290,7 +294,7 @@ def delivery_dry_run(root, images, proposal, expiry, clock=None):
         seen.add(code)
         if hashlib.sha256((root/image['file']).read_bytes()).hexdigest() != image['sha256']:
             raise ValueError('NG_DELIVERY_IMAGE_SHA_MISMATCH')
-        if image['kind'] in ('RESEARCH_FILTER_EXCLUDED', 'DIAGNOSTIC_NO_VALID_PLAN'):
+        if image['kind']=='RESEARCH_FILTER_EXCLUDED' or image['kind'].startswith('DIAGNOSTIC_'):
             continue
         objects.append(dict(code=code, channel=image['kind'], image=image['file'],
                             image_sha256=image['sha256'], transport='NOT_CONSTRUCTED',

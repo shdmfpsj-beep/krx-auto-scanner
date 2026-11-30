@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import zipfile
 
 from c3_source_archive import archive_payloads
 from c3_nextgen_shadow import normalize_payloads, legacy_rescan, replay_financial, write_csv, hashes
@@ -25,7 +26,46 @@ def write(path,data):
     path.write_text(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
 
 
-def run(archive,sha,asof,out,live_financial=False,font_dir=None):
+def financial_replay_input(archive,sha,out):
+    """Extract only hash-pinned official observations, never prior selections."""
+    binary=Path(archive).read_bytes()
+    if hashlib.sha256(binary).hexdigest()!=sha:raise ValueError('NG_FINANCIAL_ARTIFACT_SHA_MISMATCH')
+    prefix='ng_release/legacy/output/c3_top5/financial_cache/'
+    target=out/'verified_recorded_financial_input.zip'
+    with zipfile.ZipFile(archive) as source,zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED) as dest:
+        if len(source.namelist())!=len(set(source.namelist())) or sum(x.file_size for x in source.infolist())>800_000_000:
+            raise ValueError('NG_FINANCIAL_ARTIFACT_UNSAFE')
+        for name in source.namelist():
+            if not name.startswith(prefix) or name.endswith('/'):continue
+            tail=name[len(prefix):]
+            if Path(tail).is_absolute() or '..' in Path(tail).parts:raise ValueError('NG_FINANCIAL_ARTIFACT_UNSAFE')
+            if tail=='listed_corp_codes.json' or tail.startswith(('documents/','observations/')):
+                dest.writestr('financial_cache/'+tail,source.read(name))
+    return target
+
+
+def seed_financial_cache(archive,sha,target):
+    """Resume verified receipt-keyed cache; company/filing lists stay fresh."""
+    if hashlib.sha256(Path(archive).read_bytes()).hexdigest()!=sha:
+        raise ValueError('NG_FINANCIAL_ARTIFACT_SHA_MISMATCH')
+    prefix='ng_release/legacy/output/c3_top5/financial_cache/'
+    count=0
+    with zipfile.ZipFile(archive) as source:
+        if len(source.namelist())!=len(set(source.namelist())):raise ValueError('NG_FINANCIAL_ARTIFACT_UNSAFE')
+        for item in source.infolist():
+            if not item.filename.startswith(prefix) or item.is_dir():continue
+            tail=Path(item.filename[len(prefix):])
+            if tail.is_absolute() or '..' in tail.parts or item.file_size>40_000_000:
+                raise ValueError('NG_FINANCIAL_ARTIFACT_UNSAFE')
+            path=target/tail;data=source.read(item)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            if path.exists() and path.read_bytes()!=data:raise ValueError('NG_FINANCIAL_CACHE_OVERWRITE_FORBIDDEN')
+            if not path.exists():path.write_bytes(data)
+            count+=1
+    return count
+
+
+def run(archive,sha,asof,out,live_financial=False,font_dir=None,financial_evidence=None,financial_sha=None):
     archive=Path(archive).resolve()
     out=Path(out).resolve()
     from c3_nextgen_adapter import require_isolated_output
@@ -35,7 +75,7 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None):
     protected=[REPO/'receipts',REPO/'reports/c3_paper/paper_ledger.json']
     before=hashes(protected);source_before=hashlib.sha256(Path(archive).read_bytes()).hexdigest()
     result=dict(asof=asof,status='RUNNING',stage='SOURCE',telegram_photos_sent=0,first_error=None,
-        financial_mode='LIVE_OFFICIAL_API_DISCLOSURE_DATES_FILTERED' if live_financial else 'ARCHIVED_RESPONSES_ONLY',
+        financial_mode='LIVE_OFFICIAL_API_DISCLOSURE_DATES_FILTERED' if live_financial else 'VERIFIED_RECORDED_OFFICIAL_RESPONSES_NEW_SCOPE' if financial_evidence else 'ARCHIVED_RESPONSES_ONLY',
         original_artifact_sha256=sha,original_run_id=46210899970,original_artifact_id=15289633852,
         actual_profitability_verified=False)
     write(out/'execution_result.json',result)
@@ -68,6 +108,9 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None):
             if 'TELEGRAM' in key or key in ('GH_TOKEN','GITHUB_TOKEN'):env.pop(key,None)
         if font_dir:env['C3_FONT_DIR']=str(font_dir)
         if live_financial:
+            if financial_evidence:
+                result['financial_seed_files']=seed_financial_cache(financial_evidence,financial_sha,root/'financial_cache')
+                result['financial_seed_artifact_sha256']=financial_sha
             c=subprocess.run([sys.executable,str(REPO/'scripts/c3_top5_dart_bridge.py'),
                 '--receipt',str(root/'financial_pool_input.json'),'--out',str(root/'financial_pool_gate.json'),
                 '--model','balanced','--cache',str(root/'financial_cache')],env=env,capture_output=True,text=True,timeout=900)
@@ -75,7 +118,9 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None):
             if c.returncode:raise ValueError('NG_LIVE_FINANCIAL_COLLECTION_FAILED')
             financial=json.loads((root/'financial_pool_gate.json').read_text())
         else:
-            financial,_=replay_financial(archive,geometry,pool,out,asof)
+            evidence_archive=financial_replay_input(financial_evidence,financial_sha,out) if financial_evidence else archive
+            financial,_=replay_financial(evidence_archive,geometry,pool,out,asof)
+            if financial_evidence:result['financial_evidence_artifact_sha256']=financial_sha
             write(root/'financial_pool_gate.json',financial)
         selection=select(attach_and_verify(geometry,pool),financial)
         write(root/'financial_selection_research.json',selection)
@@ -127,5 +172,6 @@ def run(archive,sha,asof,out,live_financial=False,font_dir=None):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--archive',required=True);p.add_argument('--sha256',required=True)
     p.add_argument('--asof',required=True);p.add_argument('--out',required=True);p.add_argument('--live-financial',action='store_true');p.add_argument('--font-dir')
-    a=p.parse_args();r=run(a.archive,a.sha256,a.asof,a.out,a.live_financial,a.font_dir)
+    p.add_argument('--financial-evidence-zip');p.add_argument('--financial-evidence-sha256')
+    a=p.parse_args();r=run(a.archive,a.sha256,a.asof,a.out,a.live_financial,a.font_dir,a.financial_evidence_zip,a.financial_evidence_sha256)
     print(json.dumps({k:v for k,v in r.items() if k!='summary'},ensure_ascii=False));raise SystemExit(r['status']!='COMPLETED')

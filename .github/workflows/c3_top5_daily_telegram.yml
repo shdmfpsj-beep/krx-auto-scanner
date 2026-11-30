@@ -1039,6 +1039,10 @@ jobs:
                   'selected_codes':[x['code'] for x in selected],
                   'image_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in validated},
                   'disclaimer':'CONDITIONAL_SIGNAL_NO_INDEPENDENT_CERTIFICATION_USER_TRADES'}
+          if any(str(row.get('algorithm_version','')).startswith('C3_NEXTGEN_') for row in manifest.get('selected',[])):
+            from c3_nextgen_operating import initial_plan_payload
+            initial_plans=initial_plan_payload(manifest.get('selected',[]))
+            if initial_plans:marker['immutable_initial_plans']=initial_plans
           payload=json.dumps({'message':'Reserve C3 finance-first research chart delivery '+date,
              'content':base64.b64encode(json.dumps(marker,ensure_ascii=False).encode()).decode(),
              'branch':('fix/c3-top5-confirmed-chart-20261120' if is_test else 'main')}).encode()

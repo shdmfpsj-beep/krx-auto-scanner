@@ -192,8 +192,7 @@ def run(archive, expected_sha, asof, output, artifact_id=None, run_id=None, font
         unblocked_geometry = {**geometry, 'candidates': [r for r in geometry['candidates'] if r['code'] not in blocked]}
         analyses = analyze_market(series, expected_sha)
         legacy_codes = {r['code'] for r in geometry['candidates']}
-        computed_codes = {r['code'] for r in analyses if r['metrics']['legacy_candidate']
-                          and not r['pharmaceutical_biotech_excluded']}
+        computed_codes = {r['code'] for r in analyses if r['legacy_policy_candidate']}
         if legacy_codes != computed_codes:
             raise ValueError('NG_LEGACY_UNIVERSE_PARITY_FAILED')
         by_old = {r['code']: r for r in geometry['candidates']}
