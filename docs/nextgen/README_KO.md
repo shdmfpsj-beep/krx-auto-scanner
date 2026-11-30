@@ -1,3 +1,7 @@
+# 최신 운영 연결 보완
+
+현재 변경의 적용 경계·복구는 [ACTIVATION_AND_ROLLBACK_KO.md](ACTIVATION_AND_ROLLBACK_KO.md), 실제 문제 분석은 [FINAL_INTEGRATION_KO.md](FINAL_INTEGRATION_KO.md)를 따른다. 아래 내용은 최초 SHADOW 개발 기록이다.
+
 # 강현AI PRO NEXT GENERATION · SHADOW 1.0
 
 검증된 같은 거래일 KRX 원본을 입력하면 현재 전체시장 계산을 다시 실행하고, 신규 구조·패턴·지지·손절·진입·저항 계산을 독립적으로 비교한다. 이 릴리스는 SHADOW다. 현재 운영 workflow·선정·원장·이미지·Telegram은 그대로다.

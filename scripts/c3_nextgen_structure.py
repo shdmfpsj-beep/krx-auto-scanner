@@ -137,7 +137,10 @@ def resistance_zones(bars, pivots, asof):
         if key in atoms:
             continue
         a = atr14(bars[:p['known']+1])
-        atoms[key] = dict(id=p['id'], price=p['price'], atr=a, known=p['known'])
+        # A confirmed high ceases being overhead resistance on a later CLOSE
+        # above its actual price. A newly clustered neighbour must not revive it.
+        if not any(b.c > p['price'] for b in bars[p['known']+1:asof+1]):
+            atoms[key] = dict(id=p['id'], price=p['price'], atr=a, known=p['known'])
     groups = []
     for p in sorted(atoms.values(), key=lambda x: (x['price'], x['id'])):
         if groups and p['price']-groups[-1][0]['price'] <= .5*min(x['atr'] for x in groups[-1]+[p]):
@@ -176,7 +179,7 @@ def pattern_events(bars, structure):
         if model is None or epoch != s['epoch'] or last_state != 'UPTREND':
             a = atr14(bars[:t+1]); epoch = s['epoch']; impulse_start = t
             model = PullbackModel(s['protected_low'], s['protected_low'], a,
-                                  (float('inf'), float('inf')), s['origin_verified'])
+                                  (float('inf'), float('inf')), s['origin_verified'], max_age=None)
             selected = None
             # P5 is a new major BOS after an observed reversal, not CHoCH alone.
             if s['origin_verified'] and 'BOS_UP' in s['events']:
@@ -201,8 +204,7 @@ def pattern_events(bars, structure):
         recovered_now = bool(selected and episode_start is not None and len(model.pb_bars) >= 2
                              and (model.support_seen or b.l <= selected['high'] and b.h >= selected['low']
                                   and b.c >= selected['low'])
-                             and b.c > max(x.h for x in model.pb_bars[-2:]) and b.c > b.o
-                             and len(model.history)-episode_start <= 10)
+                             and b.c > max(x.h for x in model.pb_bars[-2:]) and b.c > b.o)
         episode_low = min([x.l for x in model.pb_bars]+[b.l])
         row = dict(model.step(b), t=t, episode_id=f'{epoch}:{model.count}',
                    support_id=selected['id'] if selected else None,
@@ -219,6 +221,32 @@ def pattern_events(bars, structure):
                                    pullback_start=impulse_start+episode_start,
                                    impulse_start=impulse_start))
         last_state = s['direction']
+    # P3 also has a local, independently identified support-test hypothesis.
+    # Its invalidation uses ONLY the reaction following that confirmed zone;
+    # an earlier, unrelated whole-cycle low is not mixed into this hypothesis.
+    # Selection is role/confirmation ordered BEFORE any risk calculation.
+    for t in range(20, len(bars)):
+        if trace[t]['direction'] != 'UPTREND' or bars[t].c <= bars[t].o:
+            continue
+        if bars[t].c <= max(x.h for x in bars[t-2:t]):
+            continue
+        zones = support_zones(bars, pivots, trace, t)
+        tests = []
+        for z in zones:
+            if not z['active']:
+                continue
+            touches = [i for i in range(max(z['known']+1, t-2), t+1)
+                       if bars[i].l <= z['high'] and bars[i].h >= z['low'] and bars[i].c >= z['low']]
+            if touches:
+                tests.append((z, touches[0]))
+        chosen = choose_support([z for z, _ in tests], t,
+                                min(x.l for x in bars[t-2:t+1]), max(x.h for x in bars[t-2:t+1]))
+        if chosen:
+            start = next(i for z, i in tests if z['id'] == chosen['id'])
+            events.append(dict(pattern='P3', trigger=t, support=deepcopy(chosen),
+                invalidation=min(chosen['low'], min(b.l for b in bars[start:t+1])),
+                hypothesis='CONFIRMED_LOCAL_SUPPORT_TEST_RECOVERY',
+                pullback_start=start, impulse_start=max(chosen['known'], start-3)))
     # P2: preknown broken resistance, subsequent tests, then a two-bar recovery.
     for s in trace:
         t0 = s['t']; high = s['major_high']

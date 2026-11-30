@@ -52,6 +52,13 @@ def choose(report, selection, blocked, exclusions=None):
             reason = 'NOT_TECHNICAL_WATCH'
         elif row.get('financial_verdict') != 'PASS' or selection['financial_verdicts'].get(row['code']) != 'PASS':
             reason = 'FINANCIAL_NOT_PASS'
+        elif (row.get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2' and row.get('structure_watch_verified')
+              and row.get('structure_state')=='UPTREND'):
+            distance=((row['asof_close']-row['entry_high'])/row['asof_close']*100
+                      if finite(row.get('entry_high')) else None)
+            if distance is None or 2 < distance <= 5:
+                result.append({**row,'distance_pct':distance})
+            else:reason='OUTSIDE_WATCH_DISTANCE_2_TO_5PCT'
         elif not valid_entry({**row, 'close': row.get('asof_close')}, allow_watch=True):
             reason = 'INVALID_EXISTING_ENTRY_GEOMETRY'
         elif not finite(row.get('composite_score')):
@@ -64,7 +71,10 @@ def choose(report, selection, blocked, exclusions=None):
                 reason = 'OUTSIDE_WATCH_DISTANCE_2_TO_5PCT'
         if reason and exclusions is not None:
             exclusions[row['code']] = reason
-    result.sort(key=lambda r: (-r['composite_score'], r['distance_pct'], r['code']))
+    result.sort(key=lambda r: (-r['composite_score'], r['distance_pct'] if r['distance_pct'] is not None else float('inf'), r['code']))
+    if any(r.get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2' for r in result):
+        from c3_nextgen_operating import priority
+        result.sort(key=priority)
     if exclusions is not None:
         exclusions.update({r['code']: 'OUTSIDE_MAXIMUM_FIVE' for r in result[5:]})
     return result[:5]
@@ -147,8 +157,10 @@ def validate_sources(root, report, selection, receipt, outcome, rows, review=Fal
         verdict='REVIEW_REQUIRED' if review else 'PASS'
         if classify(facts[code], date) != expected or decision_map[code]['financial_verdict'] != verdict:
             raise ValueError('WATCH_FINANCIAL_SOURCE_MISMATCH')
+        ng_watch=(not review and technical[code].get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2'
+            and technical[code].get('structure_watch_verified') and technical[code].get('structure_state')=='UPTREND')
         if ((not review and technical[code].get('entry_status')!='WATCH') or
-            not valid_entry(technical[code],allow_watch=not review)):
+            (not ng_watch and not valid_entry(technical[code],allow_watch=not review))):
             raise ValueError('WATCH_TECHNICAL_SOURCE_MISMATCH')
         if review and (row.get('financial_unverified_reasons')!=facts[code].get('risk_assessment',{}).get('mandatory_missing')
             or facts[code].get('risk_assessment',{}).get('hard_failures')):raise ValueError('WATCH_REVIEW_REASONS_MISMATCH')
@@ -191,7 +203,7 @@ def render(root, row, date, font_dir, review=False):
         draw.text((700,75),f"재무 REVIEW_REQUIRED · {row['technical_status']} · 위험 {row['risk_pct']:.2f}%",font=font(25),fill='white',anchor='mm')
         for i,line in enumerate(textwrap.wrap(' / '.join(row['financial_unverified_reasons']),width=110)):
             draw.text((700,108+i*23),line,font=font(17),fill='white',anchor='mm')
-    else:draw.text((700, 78), f"재무 PASS · 진입 이격 {row['distance_pct']:.2f}% · 구조손절 위험 {row['risk_pct']:.2f}%",
+    else:draw.text((700, 78), '재무 PASS · '+(f"진입 이격 {row['distance_pct']:.2f}% · 위험 {row['risk_pct']:.2f}%" if row.get('distance_pct') is not None and row.get('risk_pct') is not None else '매수범위·구조손절 미확정 · 매수 승인 아님'),
               font=font(25), fill='white', anchor='mm')
     watch_identity = dict(schema='C3_REVIEW_IMAGE_V1' if review else 'C3_WATCH5_IMAGE_V1', label=REVIEW_LABEL if review else LABEL, trade_approved=False,
                           distance_pct=row.get('distance_pct'), source_image_sha256=row['image_sha256'],

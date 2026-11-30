@@ -27,7 +27,8 @@ def report(receipt, geometry, selection, financial):
             reasons.append(collection_error)
         if verdict == 'ERROR':
             state = 'ERROR'
-        elif verdict == 'REJECTED_FINANCIAL_RISK' or not c.get('geometry_validated'):
+        elif verdict == 'REJECTED_FINANCIAL_RISK' or (not c.get('geometry_validated') and not
+                (c.get('nextgen_schema')=='C3_NEXTGEN_OPERATING_V2' and c.get('structure_watch_verified'))):
             state = 'REJECTED'
         elif verdict != 'PASS':
             state = 'REVIEW_REQUIRED'

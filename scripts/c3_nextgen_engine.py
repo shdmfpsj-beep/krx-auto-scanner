@@ -8,12 +8,13 @@ from statistics import mean, median
 import hashlib
 import json
 
-from c3_nextgen_logic import (atr14, legacy_score, entry_geometry, entry_class,
+from c3_nextgen_logic import (atr14, legacy_score, entry_class,
                              nearest_targets, round_tick, volume_phase, anchored_average)
 from c3_nextgen_structure import (normalize, market_structure, pattern_events,
                                 resistance_zones, support_zones, support_reactions, identifier)
+from c3_nextgen_price import entry_geometry
 
-VERSION = 'C3_NEXTGEN_SHADOW_1.0'
+VERSION = 'C3_NEXTGEN_2.0'
 PATTERN_ORDER = {'P1': 0, 'P2': 1, 'P3': 2, 'P4': 3, 'P5': 4}
 EXCLUDED_TERMS = ('제약', '바이오', '파마', '약품', '신약', '생명과학', '메디', '셀트리온')
 
@@ -47,14 +48,16 @@ def _plan(event, bars, dates, pivots, source_id, code):
     t = event['trigger']; z = event['support']; b = bars[t]
     if t < 19:
         return dict(pattern=event['pattern'], trigger=t, valid=False, reasons=['MA20_NOT_AVAILABLE'])
-    a = atr14(bars[:t+1])
-    targets = nearest_targets(resistance_zones(bars, pivots, t), b.c, t)
-    geometry = entry_geometry(z['low'], z['high'], event['invalidation'],
-                              mean(x.c for x in bars[t-19:t+1]), a, b.c, targets['r1'])
     n = len(bars)-1
+    # This is a NEW scan reference, not a modification of a previously selected
+    # immutable plan. Resolve today's remaining resistance after later breaks.
+    a = atr14(bars)
+    targets = nearest_targets(resistance_zones(bars, pivots, n), bars[-1].c, n)
+    geometry = entry_geometry(z['low'], z['high'], event['invalidation'],
+                              mean(x.c for x in bars[-20:]), a, bars[-1].c, targets['r1'])
     reasons = list(geometry['reasons'])
-    if n-t > 3:
-        reasons.append('RECOVERY_TRIGGER_EXPIRED')
+    if n-z['known'] > 25:
+        reasons.append('SUPPORT_EVIDENCE_OUTSIDE_CONFIRMED_WINDOW')
     if any(x.c < event['invalidation'] for x in bars[t+1:]):
         reasons.append('PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER')
     if any(x.c < z['low'] for x in bars[t+1:]):
@@ -62,13 +65,6 @@ def _plan(event, bars, dates, pivots, source_id, code):
     if geometry['valid']:
         # Frozen trigger-day geometry must also satisfy current distance gates.
         lo, hi, stop = geometry['entry_low'], geometry['entry_high'], geometry['stop']
-        now_atr = atr14(bars)
-        if hi < bars[-1].c-1.5*now_atr:
-            reasons.append('ENTRY_TOO_FAR_FROM_CURRENT_CLOSE')
-        if lo > bars[-1].c+.5*now_atr:
-            reasons.append('ENTRY_ABOVE_CURRENT_CLOSE_LIMIT')
-        if hi > bars[-1].c+now_atr:
-            reasons.append('ENTRY_CHASE_LIMIT_CURRENT')
         if targets['r1'] <= max(hi, bars[-1].c):
             reasons.append('R1_NOT_ABOVE_CURRENT_CLOSE')
         if stop >= bars[-1].c:
@@ -125,12 +121,16 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
     plans = [_plan(e, bars, dates, structure['pivots'], source_id, code) for e in patterns['events']]
     # Pattern order is fixed before looking at stop distance; same pattern uses
     # its newest observed hypothesis, never the one with the smallest risk.
-    fresh = [p for p in plans if p.get('trigger', -1) >= len(bars)-4]
+    fresh = [p for p in plans if p.get('trigger', -1) >= len(bars)-26]
     fresh.sort(key=lambda p: (PATTERN_ORDER[p['pattern']], -p['trigger'], p.get('plan_id', '')))
     latest_per_pattern = {}
     for p in fresh:
         latest_per_pattern.setdefault(p['pattern'], p)
     applicable = [p for p in latest_per_pattern.values() if p['valid']]
+    # Executable OR paths precede waiting paths; pattern priority is fixed and
+    # never sorted by whichever stop produces the smallest risk after the fact.
+    tier = {'ENTRY_READY': 0, 'NEAR_ENTRY': 1, 'WATCH': 2}
+    applicable.sort(key=lambda p: (tier.get(p['state'], 3), PATTERN_ORDER[p['pattern']]))
     representative = applicable[0] if applicable else fresh[0] if fresh else None
     latest = structure['latest']
     latest_up = latest['direction'] == 'UPTREND' and latest['protected_low_active']
@@ -147,6 +147,10 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
     if patterns['latest']['state'] in ('FIRST_PULLBACK', 'PULLBACK', 'SUPPORT_TEST') and not applicable:
         reasons.append('RECOVERY_PENDING')
     basic_scope = not any(term in name for term in EXCLUDED_TERMS) and metrics['value20'] >= 1e9
+    # Existing upper heat limits remain. MA order, low10 distance, and RVOL
+    # lower bound are diagnoses, not duplicate structure-entry rejection gates.
+    heat = metrics['r20'] > .35 or metrics['distance_ma20'] > .08 or metrics['rvol'] > 4
+    opportunity_scope = basic_scope and not heat and metrics['rs'] > 0
     ready = bool(latest_up and representative and representative['valid'] and
                  representative['state'] in ('ENTRY_READY', 'NEAR_ENTRY', 'WATCH'))
     bos = [e for e in structure['events'] if e['name'] == 'BOS_UP']
@@ -161,6 +165,8 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
     rvol_only = (metrics['failed_legacy_filters'] == ['RVOL_0_4_TO4'] and metrics['rvol'] < .4)
     latest_supports = support_zones(bars, structure['pivots'], structure['trace'], len(bars)-1)
     latest_resistances = resistance_zones(bars, structure['pivots'], len(bars)-1)
+    structure_watch = bool(latest_up and opportunity_scope and
+        (fresh or patterns['latest']['state'] in ('FIRST_PULLBACK', 'PULLBACK', 'SUPPORT_TEST', 'LATE_STAGE')))
     return dict(code=code, name=name, market=market, asof=dates[-1], bars=rows, metrics=metrics,
                 strength_vector={k: metrics[k] for k in ('rs', 'r20', 'ma5', 'ma20', 'ma60', 'value20')},
                 structure=structure, pullback=patterns['latest'], pullback_trace=patterns['pullback_trace'],
@@ -169,7 +175,9 @@ def analyze_symbol(rows, market, code, name, benchmark, source_id):
                 confirmed_support_candidates=latest_supports,
                 confirmed_resistance_candidates=latest_resistances,
                 representative_plan=representative, new_structure_candidate=ready,
-                formal_scope_candidate=ready and metrics['legacy_candidate'] and basic_scope,
+                formal_scope_candidate=ready and opportunity_scope,
+                structure_watch_candidate=structure_watch,
+                opportunity_scope=opportunity_scope, overheated=heat,
                 research_observation_only=ready and not metrics['legacy_candidate'] and basic_scope,
                 low_rvol_observation=rvol_only and latest_up,
                 low_rvol_valid_pattern=rvol_only and ready,

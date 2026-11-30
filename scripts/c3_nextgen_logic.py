@@ -123,9 +123,10 @@ def structure_trace(bars):
 
 
 class PullbackModel:
-    def __init__(self, origin_low, protected_low, atr, zone, origin_verified=True):
+    def __init__(self, origin_low, protected_low, atr, zone, origin_verified=True, max_age=10):
         self.origin_low=origin_low;self.protected_low=protected_low;self.atr=atr;self.zone=zone
         self.origin_verified=origin_verified;self.state='BASE';self.count=0;self.peak=origin_low
+        self.max_age=max_age
         self.pb_peak=None;self.pb_start=None;self.support_seen=False;self.history=[];self.pb_bars=[]
 
     def reset_epoch(self, observed_reset):
@@ -154,7 +155,7 @@ class PullbackModel:
                     self.support_seen=True
                     if self.state!='LATE_STAGE':self.state='SUPPORT_TEST'
                 recovered=(self.support_seen and len(self.pb_bars)>=2 and b.c>max(x.h for x in self.pb_bars[-2:]) and b.c>b.o)
-                if t-self.pb_start>10:
+                if self.max_age is not None and t-self.pb_start>self.max_age:
                     self.state='LATE_STAGE'
                 elif recovered:
                     self.state='RECOVERY'
