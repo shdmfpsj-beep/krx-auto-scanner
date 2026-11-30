@@ -1,7 +1,7 @@
 """One explicitly approved manual recovery; ordinary manual previews stay DRY_RUN."""
 from datetime import datetime, timezone
 import re
-from c3_top5_session_policy import session_plan
+from c3_top5_session_policy import session_plan, KST
 
 RECOVERY_ASOF = '20261124'
 RECOVERY_PREFIX = 'C3 approved operational recovery 20261125'
@@ -33,6 +33,10 @@ def approved_manual_delivery(env, asof, expiry, clock=None):
     original=asof==RECOVERY_ASOF and re.fullmatch(re.escape(REQUEST_PREFIX)+r'\d+',request)
     release=(asof=='20261125' and env.get('C3_APPROVAL_POLICY')=='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2'
         and re.fullmatch(re.escape(INDEPENDENT_REQUEST_PREFIX)+r'\d+',request))
+    # Keep the old dated release's explicitly approved 21h boundary. The
+    # general owner path uses the newly completed exchange session instead.
+    if release and clock.astimezone(KST).strftime('%Y%m%d')==asof and clock.astimezone(KST).hour<21:
+        raise ValueError('MANUAL_RECOVERY_CONTEXT_NOT_AUTHORIZED')
     scheduled=False
     if env.get('C3_OPERATION_REQUEST_ID','').startswith('scheduled-recovery-') and env.get('C3_APPROVAL_POLICY')=='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2':
         from c3_schedule_guard import verify_parent

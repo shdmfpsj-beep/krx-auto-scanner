@@ -58,7 +58,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api repos/${{ github.repository }}/actions/artifacts/15356099208/zip > output/financial_seed.zip
-      - name: Collect exact 60-session KRX originals and run operating NG plus finance and PNG DRY_RUN
+      - name: Observe exact real KRX source; run NG only if all 60 sessions validate (NO SEND)
+        id: actual_source
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
@@ -69,6 +71,33 @@ jobs:
             --asof 20261130 --out output/current_session_validation \
             --financial-seed output/financial_seed.zip \
             --financial-seed-sha256 c6702003a47c412f86bcd7db07c555a33a8707f3e185c245a9f42f6db8bd79f3
+      - name: Verify real-source completion or prove the actual empty-response safe stop
+        if: always() && steps.actual_source.outcome != 'skipped'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('output/current_session_validation')
+          result=json.loads((root/'validation_result.json').read_text())
+          assert result['asof']=='20261130' and result['operating_records_unchanged']
+          assert result['telegram_photos_sent']==0 and result['telegram_requests']==0 and result['reservations_created']==0
+          if result['status']=='SOURCE_DATA_ERROR':
+              diagnostic=json.loads((root/'raw/source_collection_diagnostics.json').read_text())
+              responses=diagnostic['requests']
+              assert len(responses)==2 and {r['endpoint'] for r in responses}=={'stk_bydd_trd','ksq_bydd_trd'}
+              assert all(r['date']=='20261130' and r['http_status']==200 and r['rows']==0 and r['status']=='EMPTY_OUTBLOCK' for r in responses)
+              assert all(result[k] is False for k in ('source_validated','technical_started','financial_started','images_started'))
+              assert not (root/'analysis').exists() and result['first_error']==diagnostic['first_error']
+              assertion=dict(status='PASS_ACTUAL_EMPTY_SOURCE_SAFE_STOP',whole_market_analysis_completed=False,
+                  operational_status='SOURCE_DATA_ERROR',first_error=result['first_error'])
+          else:
+              assert result['status']=='COMPLETED' and result['source_validated'] and result['source_session_count']==60
+              assert result['whole_market_symbols']>2000 and result['valid_data_symbols']>2000
+              assertion=dict(status='PASS_ACTUAL_WHOLE_MARKET_NO_SEND',whole_market_analysis_completed=True,
+                  operational_status=result['operational_status'])
+          (root/'validation_assertion.json').write_text(json.dumps(assertion,ensure_ascii=False,indent=2))
+          print(json.dumps(assertion,ensure_ascii=False))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
