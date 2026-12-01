@@ -1,0 +1,23 @@
+name: C3 source readiness CI
+on:
+  pull_request:
+    paths:
+      - 'scripts/c3_source_archive.py'
+      - 'tests/test_c3_source_readiness_retry.py'
+      - '.github/workflows/c3_source_readiness_ci.yml'
+  push:
+    branches:
+      - 'fix/krx-source-readiness-20261202'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scripts/c3_source_archive.py
+      - run: python -m unittest discover -s tests -p test_c3_source_readiness_retry.py -v
