@@ -1,0 +1,73 @@
+name: NG WATCH observation validation
+on:
+  pull_request:
+    paths:
+      - 'scripts/c3_nextgen_watch_plan.py'
+      - 'scripts/c3_watch5_delivery.py'
+      - 'scripts/test_c3_nextgen_watch_plan.py'
+      - '.github/workflows/ng_watch_observation_validation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/*.py
+            !/scripts/*/
+      - name: Test and replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum scripts/c3_watch5_delivery.py
+          PYTHONPATH=scripts python -m unittest discover -s scripts -p test_c3_nextgen_watch_plan.py
+          gh api repos/${{ github.repository }}/actions/artifacts/15431708756/zip > evidence.zip
+          echo 'aa101cb3ea1c033bc46b957ea40b4a82e93db43340afc6b8fdc1b190daaddda6  evidence.zip' | sha256sum -c -
+          sudo apt-get update -qq && sudo apt-get install -y fonts-nanum
+          python -m pip install Pillow
+          PYTHONPATH=scripts python - <<'PY'
+          import zipfile,json,tempfile,hashlib
+          from pathlib import Path
+          from c3_watch5_delivery import render,image_bytes
+          from c3_nextgen_engine import analyze_symbol
+          from c3_nextgen_watch_plan import conditional_watch_plan
+          with zipfile.ZipFile('evidence.zip') as z:
+              names=[n for n in z.namelist() if n.endswith('qualified_chart_pool.json') and 'legacy_technical_snapshot' not in n]
+              assert len(names)==1,names
+              pool=json.loads(z.read(names[0]))
+              root=Path(tempfile.mkdtemp())
+              prefix=names[0].removesuffix('qualified_chart_pool.json')
+              for n in z.namelist():
+                  if n.startswith(prefix+'all_candidate_report/') and not n.endswith('/'):
+                      dest=root/'all_candidate_report'/Path(n).name
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      dest.write_bytes(z.read(n))
+              report=json.loads((root/'all_candidate_report/manifest.json').read_text())
+              (root/'watch5').mkdir()
+          for code in ('090430','002790'):
+              r=next(r for r in pool['candidates'] if r['code']==code)
+              assert r['entry_status']=='WATCH' and not r['geometry_validated']
+              a=analyze_symbol(r['bars'],r['market'],code,r['name'],r['market_benchmark'],r['source_id'])
+              p=conditional_watch_plan(a,pool['entry_valid_until'])
+              assert p['trade_approved'] is False
+              assert p['risk_pct'] is None or 0<p['risk_pct']<=5
+              print(code,json.dumps(p,ensure_ascii=False))
+              row=next(r for r in report['candidates'] if r['code']==code)
+              row.update(watch_observation=p,distance_pct=None)
+              item=render(root,row,pool['asof'],Path('/usr/share/fonts/truetype/nanum'))
+              data=image_bytes(root,item)
+              assert item['trade_approved'] is False
+              Path(code+'_watch.png').write_bytes(data)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-observation-preview
+          path: '*_watch.png'
+          if-no-files-found: error
