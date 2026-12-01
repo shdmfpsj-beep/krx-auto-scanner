@@ -2,6 +2,7 @@ name: NG WATCH observation validation
 on:
   pull_request:
     paths:
+      - '.github/workflows/c3_top5_daily_telegram.yml'
       - 'scripts/c3_nextgen_watch_plan.py'
       - 'scripts/c3_watch5_delivery.py'
       - 'scripts/test_c3_nextgen_watch_plan.py'
@@ -19,14 +20,48 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /scripts/*.py
-            !/scripts/*/
+            /.github/workflows/c3_top5_daily_telegram.yml
+            scripts/c3_nextgen_operating.py
+            scripts/c3_nextgen_engine.py
+            scripts/c3_nextgen_structure.py
+            scripts/c3_nextgen_logic.py
+            scripts/c3_nextgen_price.py
+            scripts/c3_nextgen_watch_plan.py
+            scripts/c3_nextgen_adapter.py
+            scripts/c3_nextgen_shadow.py
+            scripts/c3_top5_dart_bridge.py
+            scripts/c3_all_candidate_report.py
+            scripts/c3_watch5_delivery.py
+            scripts/c3_review_delivery.py
+            scripts/c3_delivery_outcome.py
+            scripts/c3_delivery_authorization.py
+            scripts/c3_schedule_guard.py
+            scripts/c3_operating_recovery.py
+            scripts/c3_source_archive.py
+            scripts/c3_top5_eligibility_audit.py
+            scripts/c3_top5_financial_selection.py
+            scripts/c3_top5_financial_preview.py
+            scripts/c3_top5_session_policy.py
+            scripts/c3_entry_geometry.py
+            scripts/c3_candidate_decisions.py
+            scripts/dart_financial_screen.py
+            scripts/dart_interim_periods.py
+            scripts/c3_balanced_financials.py
+            scripts/c3_dart_document_evidence.py
+            scripts/c3_dart_normalization.py
+            scripts/c3_dart_note_reconciliation.py
+            scripts/c3_balanced_source_probe.py
+            scripts/c3_balanced_validation.py
+            release_checks/nextgen/operating_mode.json
+            receipts/c3_top5_daily/
+            reports/c3_paper/paper_ledger.json
+            scripts/test_c3_nextgen_watch_plan.py
       - name: Test and replay
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum scripts/c3_watch5_delivery.py
+          sha256sum .github/workflows/c3_top5_daily_telegram.yml scripts/c3_watch5_delivery.py
           PYTHONPATH=scripts python -m unittest discover -s scripts -p test_c3_nextgen_watch_plan.py
           gh api repos/${{ github.repository }}/actions/artifacts/15431708756/zip > evidence.zip
           echo 'aa101cb3ea1c033bc46b957ea40b4a82e93db43340afc6b8fdc1b190daaddda6  evidence.zip' | sha256sum -c -
