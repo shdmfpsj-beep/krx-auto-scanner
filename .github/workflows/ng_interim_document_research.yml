@@ -1,10 +1,14 @@
 name: NEXTGEN interim document research (NO SEND)
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/ng_interim_document_research.yml'
 permissions:
   contents: read
 jobs:
   acquire:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -43,3 +47,25 @@ jobs:
           name: ng-interim-document-research
           path: research-document/
           retention-days: 30
+  static-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /.github/workflows/ng_interim_document_research.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Validate embedded Python without secrets or network
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          s=Path(".github/workflows/ng_interim_document_research.yml").read_text()
+          code=s.split("python3 - <<'PY'\n",1)[1].split("\n          PY",1)[0]
+          compile(textwrap.dedent(code),"acquire","exec")
+          assert "github.event_name == 'workflow_dispatch'" in s
+          assert "contents: read" in s
+          print("Static acquisition check passed")
+          PY
