@@ -180,6 +180,13 @@ def validate_sources(root, report, selection, receipt, outcome, rows, review=Fal
             if not same(row['ma' + str(n)], sum(b['close'] for b in bars[-n:]) / n):
                 raise ValueError('WATCH_MOVING_AVERAGE_MISMATCH')
         if not same(row['volume'], bars[-1]['volume']): raise ValueError('WATCH_VOLUME_MISMATCH')
+        if ng_watch and not technical[code].get('geometry_validated'):
+            from c3_nextgen_engine import analyze_symbol
+            from c3_nextgen_watch_plan import conditional_watch_plan
+            original = prices[code]
+            analysis = analyze_symbol(bars, original['market'], code, original['name'],
+                                      original['market_benchmark'], original['source_id'])
+            row['watch_observation'] = conditional_watch_plan(analysis, expiry)
     return date, expiry
 
 
