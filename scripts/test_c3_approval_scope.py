@@ -296,15 +296,15 @@ class FixedAsOfReplayTests(unittest.TestCase):
         import hashlib
         from unittest.mock import MagicMock
         from c3_source_archive import LiveKRX
-        raw=b'{"OutBlock_1":[{"BAS_DD":"20261123","ISU_CD":"111111"}]}'
+        raw=json.dumps({"OutBlock_1":[dict(BAS_DD="20261123",MKT_NM="KOSPI",ISU_CD=f"{i:06d}",ISU_NM="fixture",TDD_OPNPRC="100",TDD_HGPRC="110",TDD_LWPRC="90",TDD_CLSPRC="105",ACC_TRDVOL="10",ACC_TRDVAL="1050") for i in range(500)]}).encode()
         response=MagicMock();response.__enter__.return_value=response;response.read.return_value=raw
         response.status=200;response.headers={'Content-Type':'application/json'}
         with tempfile.TemporaryDirectory() as tmp:
             provider=LiveKRX('NEVER_WRITE_THIS_AUTH_KEY',tmp,{'requests':[]},opener=lambda *a,**kw:response)
-            self.assertEqual(len(provider.fetch('20261123','stk_bydd_trd')),1)
+            self.assertEqual(len(provider.fetch('20261123','stk_bydd_trd')),500)
             payload=Path(tmp)/'stk_bydd_trd_20261123.json';self.assertEqual(payload.read_bytes(),raw)
             meta=json.loads((Path(tmp)/'stk_bydd_trd_20261123.meta.json').read_text())
-            self.assertEqual(meta['sha256'],hashlib.sha256(raw).hexdigest());self.assertEqual(meta['rows'],1)
+            self.assertEqual(meta['sha256'],hashlib.sha256(raw).hexdigest());self.assertEqual(meta['rows'],500)
             for file in Path(tmp).iterdir():self.assertNotIn('NEVER_WRITE_THIS_AUTH_KEY',file.read_text())
 
 
