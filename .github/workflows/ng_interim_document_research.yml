@@ -1,0 +1,71 @@
+name: NEXTGEN interim document research (NO SEND)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/ng_interim_document_research.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acquire exact public filing
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.parse, hashlib, json, io, zipfile
+          from pathlib import Path
+          from datetime import datetime, timezone
+          out=Path("research-document");out.mkdir()
+          receipt="20261116001584"
+          key=os.getenv("DART_API_KEY") or os.getenv("OPENDART_API_KEY")
+          assert key, "DART_KEY_MISSING"
+          report={"receipt":receipt,"asof":"20261130","trade_approved":False,"research_only":True}
+          try:
+              url="https://opendart.fss.or.kr/api/document.xml?"+urllib.parse.urlencode({"crtfc_key":key,"rcept_no":receipt})
+              with urllib.request.urlopen(url,timeout=45) as response:
+                  data=response.read(80000001)
+              assert len(data)<=80000000
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  assert any(receipt in n and n.lower().endswith(".xml") for n in z.namelist()), "RECEIPT_FILENAME_UNVERIFIED"
+                  assert z.testzip() is None
+              (out/(receipt+".zip")).write_bytes(data)
+              report.update(status="ACQUIRED",sha256=hashlib.sha256(data).hexdigest(),observed_at=datetime.now(timezone.utc).isoformat())
+          except Exception as exc:
+              report.update(status="FAILED",error=type(exc).__name__)
+          (out/"receipt.json").write_text(json.dumps(report,indent=2))
+          assert report["status"]=="ACQUIRED","DOCUMENT_ACQUISITION_FAILED"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ng-interim-document-research
+          path: research-document/
+          retention-days: 30
+  static-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /.github/workflows/ng_interim_document_research.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Validate embedded Python without secrets or network
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          s=Path(".github/workflows/ng_interim_document_research.yml").read_text()
+          code=s.split("python3 - <<'PY'\n",1)[1].split("\n          PY",1)[0]
+          compile(textwrap.dedent(code),"acquire","exec")
+          assert "github.event_name == 'workflow_dispatch'" in s
+          assert "contents: read" in s
+          print("Static acquisition check passed")
+          PY
