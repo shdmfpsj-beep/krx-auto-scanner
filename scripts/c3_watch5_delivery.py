@@ -344,17 +344,17 @@ def run(root, env=None, opener=None, clock=None, review=False):
                                        sent_at=datetime.now(timezone.utc).isoformat())
             save()
             if not matches: raise ValueError('WATCH_TELEGRAM_DESTINATION_MISMATCH')
-        if review:
-            final_path='receipts/c3_review_daily/'+date+'.sent.json'
-            payload=dict(message='Record unverified reference photo delivery '+date,branch='main',
-                content=base64.b64encode(json.dumps(dict(asof=date,trade_approved=False,financial_verdict='REVIEW_REQUIRED',
-                    run_id=env.get('GITHUB_RUN_ID'),photos=result['photos']),ensure_ascii=False).encode()).decode())
-            request=urllib.request.Request('https://api.github.com/repos/'+env['GITHUB_REPOSITORY']+'/contents/'+final_path,
-                data=json.dumps(payload).encode(),method='PUT',headers={'Authorization':'Bearer '+gh_token,
-                    'Accept':'application/vnd.github+json','Content-Type':'application/json'})
-            with opener(request,timeout=20) as response:
-                if response.status!=201:raise ValueError('WATCH_REFERENCE_RECEIPT_NOT_CREATED')
-            result['sent_receipt_path']=final_path
+        final_path='receipts/'+('c3_review_daily' if review else 'c3_watch5_daily')+'/'+date+'.sent.json'
+        completed=dict(asof=date,trade_approved=False,run_id=env.get('GITHUB_RUN_ID'),photos=result['photos'])
+        if review:completed['financial_verdict']='REVIEW_REQUIRED'
+        payload=dict(message=('Record unverified reference photo delivery ' if review else 'Record WATCH5 photo delivery ')+date,branch='main',
+            content=base64.b64encode(json.dumps(completed,ensure_ascii=False).encode()).decode())
+        request=urllib.request.Request('https://api.github.com/repos/'+env['GITHUB_REPOSITORY']+'/contents/'+final_path,
+            data=json.dumps(payload).encode(),method='PUT',headers={'Authorization':'Bearer '+gh_token,
+                'Accept':'application/vnd.github+json','Content-Type':'application/json'})
+        with opener(request,timeout=20) as response:
+            if response.status!=201:raise ValueError('WATCH_REFERENCE_RECEIPT_NOT_CREATED' if review else 'WATCH_SENT_RECEIPT_NOT_CREATED')
+        result['sent_receipt_path']=final_path
         result.update(status='SENT', stage='COMPLETE'); save(); return result
     except Exception as exc:
         result.update(status='PARTIAL_ERROR' if result['photos'] else 'ERROR', exception_type=type(exc).__name__,

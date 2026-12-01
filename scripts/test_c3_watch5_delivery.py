@@ -182,7 +182,17 @@ class WatchPipelineTests(unittest.TestCase):
         marker=json.loads(transport.calls[0].data)
         self.assertNotIn('sha',marker);self.assertIn('/receipts/c3_watch5_daily/'+ASOF+'.json',transport.calls[0].full_url)
         self.assertEqual([x['telegram_message_id'] for x in result['photos']],[101,102])
-        for request in transport.calls[1:]:
+        self.assertEqual(len(transport.calls),4)
+        final=transport.calls[-1]
+        self.assertTrue(final.full_url.endswith('/receipts/c3_watch5_daily/'+ASOF+'.sent.json'))
+        payload=json.loads(final.data)
+        self.assertNotIn('sha',payload)
+        import base64
+        completed=json.loads(base64.b64decode(payload['content']))
+        self.assertEqual(completed['photos'],result['photos'])
+        self.assertFalse(completed['trade_approved'])
+        self.assertEqual(result['sent_receipt_path'],'receipts/c3_watch5_daily/'+ASOF+'.sent.json')
+        for request in transport.calls[1:-1]:
             msg=BytesParser(policy=default).parsebytes(('Content-Type: '+request.headers['Content-type']+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+request.data)
             parts=list(msg.iter_parts());self.assertEqual(len(parts),2)
             self.assertEqual(parts[0].get_payload(decode=True),b'-123')
