@@ -199,7 +199,7 @@ def render(root, row, date, font_dir, review=False):
         if image.format != 'PNG' or image.size != (1400, 1710) or json.loads(image.info['c3_candidate']) != identity:
             raise ValueError('WATCH_SOURCE_IMAGE_IDENTITY_MISMATCH')
         image.load()
-        header=160 if review else 100
+        header=160 if review else 240 if row.get('watch_observation') else 100
         canvas = Image.new('RGB', (1400, 1710+header), '#74512f' if review else '#28577d')
         canvas.paste(image.convert('RGB'), (0, header))
     draw = ImageDraw.Draw(canvas)
@@ -212,9 +212,23 @@ def render(root, row, date, font_dir, review=False):
             draw.text((700,108+i*23),line,font=font(17),fill='white',anchor='mm')
     else:draw.text((700, 78), '재무 PASS · '+(f"진입 이격 {row['distance_pct']:.2f}% · 위험 {row['risk_pct']:.2f}%" if row.get('distance_pct') is not None and row.get('risk_pct') is not None else '매수범위·구조손절 미확정 · 매수 승인 아님'),
               font=font(25), fill='white', anchor='mm')
+    observation = row.get('watch_observation') if not review else None
+    if observation:
+        def price(key):
+            value=observation.get(key)
+            return f'{value:,.0f}원' if finite(value) else '미확정'
+        if observation['status']=='CONDITIONAL_INTEREST':
+            line=f"예상 관심구간 {price('entry_low')} ~ {price('entry_high')} · 위험 {observation['risk_pct']:.2f}%"
+            draw.text((700,120),line,font=font(30),fill='white',anchor='mm')
+            draw.text((700,160),f"관찰 손절 {price('stop_ref')} · 저항 R1 {price('r1_ref')} / R2 {price('r2_ref')}",font=font(26),fill='white',anchor='mm')
+        else:
+            draw.text((700,120),'조건부 관심구간 미확정 · 지지 및 가격 구조 재확인 필요',font=font(28),fill='white',anchor='mm')
+            draw.text((700,160),f"지지 {price('support_low')} ~ {price('support_high')} · 저항 {price('r1_ref')}",font=font(26),fill='white',anchor='mm')
+        draw.text((700,205),'관심구간 도달 후 회복 조건 재확인 · 현재 매수 승인 아님',font=font(26),fill='white',anchor='mm')
     watch_identity = dict(schema='C3_REVIEW_IMAGE_V1' if review else 'C3_WATCH5_IMAGE_V1', label=REVIEW_LABEL if review else LABEL, trade_approved=False,
                           distance_pct=row.get('distance_pct'), source_image_sha256=row['image_sha256'],
                           candidate=identity)
+    if observation:watch_identity['watch_observation']=observation
     if review:watch_identity.update(financial_verdict='REVIEW_REQUIRED',financial_unverified_reasons=row['financial_unverified_reasons'])
     info = PngInfo()
     info.add_text('c3_candidate', json.dumps(identity, ensure_ascii=False, sort_keys=True))
@@ -232,7 +246,7 @@ def image_bytes(root, item, review=False):
     if hashlib.sha256(data).hexdigest() != item['image_sha256']:
         raise ValueError('WATCH_OUTPUT_IMAGE_HASH_MISMATCH')
     with Image.open(path) as image:
-        if image.format != 'PNG' or image.size != (1400, 1870 if review else 1810) or json.loads(image.info['c3_review' if review else 'c3_watch5']) != item['review_identity' if review else 'watch_identity']:
+        if image.format != 'PNG' or image.size != (1400, 1870 if review else 1950 if item.get('watch_observation') else 1810) or json.loads(image.info['c3_review' if review else 'c3_watch5']) != item['review_identity' if review else 'watch_identity']:
             raise ValueError('WATCH_OUTPUT_IMAGE_IDENTITY_MISMATCH')
         image.verify()
     return data
