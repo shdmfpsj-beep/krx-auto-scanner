@@ -375,6 +375,22 @@ def statement_metrics(payload, interim=False, ticker=None, division=None):
         and any(term in str(r.get('account_nm') or '') for term in ('차입','사채'))
         and r.get('account_id') not in known_tags
         and (r.get('account_id'),re.sub(r'\s+','',str(r.get('account_nm') or ''))) not in accounted]
+    # A combined current loans account is not a short-term-only account.
+    # Accept the explicitly disjoint loans/bonds presentation only when all
+    # four direct amounts exist and no other borrowing account is present.
+    combined_ids={'ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived'}
+    combined=direct_account(rows,combined_ids,'BS','thstrm_amount',set())
+    separate_current_bond_ids=CURRENT_BOND_IDS|{'dart_CurrentBondsIssued'}
+    separate_current_bonds=direct_account(rows,separate_current_bond_ids,'BS','thstrm_amount',set())
+    scope_ids=combined_ids|NONCURRENT_LOAN_IDS|NONCURRENT_BOND_IDS|separate_current_bond_ids
+    scope_rows=[r for r in rows if r.get('sj_div')=='BS' and str(r.get('account_detail') or '').strip() in ('','-')
+        and (r.get('account_id') in scope_ids or any(t in str(r.get('account_nm') or '') for t in ('차입','사채')))]
+    scope_groups=[combined_ids,NONCURRENT_LOAN_IDS,NONCURRENT_BOND_IDS,separate_current_bond_ids]
+    scope_evidence=[combined,direct_account(rows,NONCURRENT_LOAN_IDS,'BS','thstrm_amount',set()),
+        direct_account(rows,NONCURRENT_BOND_IDS,'BS','thstrm_amount',set()),separate_current_bonds]
+    combined_scope_ok=(all(sum(r.get('account_id') in group for r in scope_rows)==1 for group in scope_groups)
+        and len(scope_rows)==4 and all(finite(e['value']) and e['value']>=0 for e in scope_evidence))
+    result['combined_current_loan_evidence']=dict(verified=combined_scope_ok,components=scope_evidence)
     result['unresolved_debt_accounts']=unresolved
     result['current_portion_bonds']=current_bonds['value']
     result['debt_scope_state']=('UNCLASSIFIED_BORROWING_ACCOUNTS' if unresolved else
@@ -382,6 +398,14 @@ def statement_metrics(payload, interim=False, ticker=None, division=None):
     result["interest_bearing_debt_excluding_leases"] = (
         sum(debt)+(current_bonds['value'] if noncurrent_bonds else 0)
         if all(finite(x) and x>=0 for x in debt) and bond_scope_ok and not unresolved else None)
+    if combined_scope_ok:
+        result["interest_bearing_debt_excluding_leases"]=sum(e['value'] for e in scope_evidence)
+        result['debt_scope_state']='DISJOINT_COMBINED_CURRENT_LOANS_AND_BONDS'
+        result['unresolved_debt_accounts']=[]
+        result['direct_account_evidence']['combined_current_loans']=combined
+        result['direct_account_evidence']['current_portion_bonds']=separate_current_bonds
+        result['current_portion_bonds']=separate_current_bonds['value']
+        debt=[e['value'] for e in scope_evidence]
     result["debt_components"] = debt
     sources['interest_bearing_debt_excluding_leases']=dict(**source_identity,
         source_type='DISJOINT_DIRECT_BS_COMPONENTS',value=result['interest_bearing_debt_excluding_leases'],

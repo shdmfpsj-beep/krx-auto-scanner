@@ -111,6 +111,39 @@ class BalancedFinancialTests(unittest.TestCase):
         self.assertIsNone(m['fcf'])
         self.assertIsNone(m['net_debt_excluding_leases'])
 
+    def test_combined_current_loans_disjoint_scope(self):
+        p=statement()
+        p['list']=[r for r in p['list'] if r['account_id'] not in set.union(*model.DEBT_IDS)]
+        for tag,label,value in [
+            ('ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived','차입금',59881108302),
+            ('ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived','장기차입금',294703999974),
+            ('dart_CurrentPortionOfBonds','유동성사채',393403909361),
+            ('ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued','사채',718978882385)]:
+            p['list'].append(dict(sj_div='BS',account_id=tag,account_nm=label,thstrm_amount=str(value)))
+        m=model.statement_metrics(p)
+        self.assertEqual(m['interest_bearing_debt_excluding_leases'],1466967900022)
+        self.assertTrue(m['combined_current_loan_evidence']['verified'])
+        for value in ('', '-1'):
+            q=copy.deepcopy(p);q['list'][-1]['thstrm_amount']=value
+            self.assertIsNone(model.statement_metrics(q)['interest_bearing_debt_excluding_leases'])
+        q=copy.deepcopy(p);q['list'].append(dict(sj_div='BS',account_id='ifrs-full_ShorttermBorrowings',account_nm='단기차입금',thstrm_amount='1'))
+        self.assertIsNone(model.statement_metrics(q)['interest_bearing_debt_excluding_leases'])
+        q=copy.deepcopy(p);q['list'].append(copy.deepcopy(q['list'][-1]))
+        self.assertIsNone(model.statement_metrics(q)['interest_bearing_debt_excluding_leases'])
+
+    def test_combined_current_loans_interim_observed_accounts(self):
+        p=statement(2026,'11014',INTERIM_RECEIPT)
+        p['list']=[r for r in p['list'] if r['account_id'] not in set.union(*model.DEBT_IDS)]
+        for tag,label,value in [
+            ('ifrs-full_CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived','차입금',167150357693),
+            ('ifrs-full_NoncurrentPortionOfNoncurrentLoansReceived','차입금',277592499966),
+            ('dart_CurrentBondsIssued','사채',299908364159),
+            ('ifrs-full_NoncurrentPortionOfNoncurrentBondsIssued','사채',668985393416)]:
+            p['list'].append(dict(sj_div='BS',account_id=tag,account_nm=label,thstrm_amount=str(value)))
+        m=model.statement_metrics(p,interim=True)
+        self.assertEqual(m['interest_bearing_debt_excluding_leases'],1413636615234)
+        self.assertTrue(m['combined_current_loan_evidence']['verified'])
+
     def test_exact_large_cash_flow_digits(self):
         p=statement()
         for row in p['list']:

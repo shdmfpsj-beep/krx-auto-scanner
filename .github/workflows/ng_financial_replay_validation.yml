@@ -1,0 +1,41 @@
+name: NEXTGEN Financial Replay Validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/ng_financial_replay_validation.yml'
+      - 'scripts/c3_balanced_financials.py'
+      - 'scripts/ng_financial_replay_validation.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/*.py
+            !/scripts/*/
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download immutable historical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/15431708756/zip > evidence.zip
+          echo 'aa101cb3ea1c033bc46b957ea40b4a82e93db43340afc6b8fdc1b190daaddda6  evidence.zip' | sha256sum -c -
+      - name: Offline statement replay
+        run: python scripts/ng_financial_replay_validation.py evidence.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ng-financial-replay-report
+          path: ng-financial-replay.json
+          if-no-files-found: warn
