@@ -15,13 +15,15 @@ class Response(io.BytesIO):
 
 
 class SourceTests(unittest.TestCase):
-    def test_empty_json_is_captured_once_and_never_retried(self):
+    def test_empty_json_is_retried_bounded_and_preserved(self):
         with tempfile.TemporaryDirectory() as root:
-            calls=[];diag={'requests':[]}
+            calls=[];pauses=[];diag={'requests':[]}
             def open(*a,**kw):calls.append(1);return Response(b'{"OutBlock_1":[]}')
-            live=LiveKRX('do-not-log-key',root,diag,opener=open,pause=lambda *a:self.fail('invalid data retry'))
-            self.assertEqual(live.fetch('20261127','stk_bydd_trd'),[])
-            self.assertEqual(len(calls),1)
+            live=LiveKRX('do-not-log-key',root,diag,opener=open,pause=pauses.append)
+            with self.assertRaisesRegex(ValueError,'SOURCE_MARKET_MISSING'):live.fetch('20261127','stk_bydd_trd')
+            self.assertEqual(len(calls),4);self.assertEqual(pauses,[10,30,60])
+            for i in range(1,5):self.assertEqual((Path(root)/'rejected'/f'stk_bydd_trd_20261127.json.attempt{i}').read_bytes(),b'{"OutBlock_1":[]}')
+            self.assertFalse((Path(root)/'stk_bydd_trd_20261127.json').exists())
             self.assertEqual(diag['requests'][0]['status'],'EMPTY_OUTBLOCK')
             self.assertNotIn('do-not-log-key',json.dumps(diag))
 
@@ -37,14 +39,14 @@ class SourceTests(unittest.TestCase):
             def open(*a,**kw):calls.append(1);raise urllib.error.URLError('credential-containing message')
             live=LiveKRX('private',root,diag,opener=open,pause=pauses.append)
             with self.assertRaisesRegex(ValueError,'KRX_TRANSPORT_URLError'):live.fetch('20261127','stk_bydd_trd')
-            self.assertEqual(len(calls),3);self.assertEqual(pauses,[1,2])
+            self.assertEqual(len(calls),4);self.assertEqual(pauses,[10,30,60])
             self.assertNotIn('credential',json.dumps(diag))
 
     def test_invalid_body_is_not_retried_and_original_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as root:
             live=LiveKRX('private',root,{'requests':[]},opener=lambda *a,**kw:Response(b'<html>bad gateway</html>'),pause=lambda *a:self.fail('body retry'))
             with self.assertRaisesRegex(ValueError,'KRX_INVALID_RESPONSE'):live.fetch('20261127','stk_bydd_trd')
-            path=Path(root)/'stk_bydd_trd_20261127.json'
+            path=Path(root)/'rejected'/'stk_bydd_trd_20261127.json.attempt1'
             self.assertEqual(path.read_bytes(),b'<html>bad gateway</html>')
             with self.assertRaisesRegex(ValueError,'OVERWRITE_FORBIDDEN'):exclusive_bytes(path,b'new')
 
