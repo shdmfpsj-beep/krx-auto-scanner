@@ -1,12 +1,12 @@
 {
   "schema": "C3_REGISTERED_FOLLOWUP_CAPTURE_V1",
   "capture_completed": true,
-  "asof": "2026-11-27",
-  "requested_cutoff": "2026-11-27",
+  "asof": "2026-11-30",
+  "requested_cutoff": "2026-11-30",
   "run_context": {
-    "run_id": "46060526168",
+    "run_id": "46542590505",
     "run_attempt": "1",
-    "commit": "fdc1716f86a06dbdccc9a86ed4371915cd45549b"
+    "commit": "4566531e397beff463bdbfa84727400edcefc45c"
   },
   "registry_id": "675a40a12a668f0c4b87f3bdd39d6f167a66e16908a0583f143c51fc841f5f55",
   "registered_count": 36,
@@ -20,20 +20,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "000990",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:01:12.474796+00:00",
-        "response_received_at_utc": "2026-11-27T20:01:13.069797+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:09:10.904076+00:00",
+        "response_received_at_utc": "2026-12-01T00:09:11.522953+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -42,11 +42,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 70700.0,
-        "raw_response_csv_sha256": "7c696eece9070dc2f0dfb7a6148335bf221a76c5c8d90bcb6d6e8486b6706c83",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 75100.0,
+        "raw_response_csv_sha256": "5c7053aa38b78d31480dc6080eb2bbd48c8b145b92e7c503ba7dd6403e19d744",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -67,10 +67,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "5a5dbbbac23bba46e8d2a8ce3aa4b30e1720514432ae1d2b23658f2409a09442",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "34fd714ae4c2235c76a5a8f7c0ae0f9124f315f5bb6436d6d14d71d1e1591f44",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "15c32111db68bc097ce36667cfd86f31d8427b49564c70abfdc04bf668d59c67"
+      "canonical_history_sha256": "1d3b10a05e7c9b18a328db02544c1232dcacf58093ced4cbe20e743ae064f998"
     },
     {
       "ticker": "003670",
@@ -79,20 +79,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "003670",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:03:10.341825+00:00",
-        "response_received_at_utc": "2026-11-27T20:03:10.950629+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:11:12.698599+00:00",
+        "response_received_at_utc": "2026-12-01T00:11:13.330604+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -101,11 +101,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 174200.0,
-        "raw_response_csv_sha256": "a78c1e9b1e0c2b957cf63a26bf402491d8ea57b3a3d54509a1ed1ce470ad3163",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 182700.0,
+        "raw_response_csv_sha256": "c061b1e5ee45e52901beaa162402ca68ce323259b45a6e81ff80326f6d31b473",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -122,14 +122,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": true,
+      "current_price_stage_pass": false,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "0a1eab9fff4cce2c76cf56176f2450b7914aedd0cd4474e53e3a84d7052c57b6",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "61a9f6927ffb5f13d299fc296fe944ebe7712bb089fae3902901441eb24bb04e",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "1b30dd946ab2cac7acd9bd8adb4546e1b4b434d3b4a90baa945a89132ce919f9"
+      "canonical_history_sha256": "b8398e7f21d5c86d111f2a497db2895f1ba8e47eeacd0a869ba162f981d04ed7"
     },
     {
       "ticker": "005290",
@@ -138,20 +138,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "005290",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:04:04.281113+00:00",
-        "response_received_at_utc": "2026-11-27T20:04:04.874209+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:12:08.496517+00:00",
+        "response_received_at_utc": "2026-12-01T00:12:09.112648+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -160,11 +160,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 34650.0,
-        "raw_response_csv_sha256": "96f84e11d951c45ae9ec99c6f0cc792763af76328db505958bc32a2a0d9a79fb",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 36850.0,
+        "raw_response_csv_sha256": "5a402648afbf46560648c3a607be71af59c346453e2b7c9bbe373169b810f955",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -185,10 +185,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "d1ba40e7634803133b8d902c3d820d9e277a7b14d32dcecf41d2aeac5b338857",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "ef358b4a4767b629d363d000ae1bae6d16b394344aec661d36331a4467e1ca5f",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "390f6288d28d9c08c338f2266e08b0723ead745ccff0afaf14f0ed6289e59846"
+      "canonical_history_sha256": "abff6b0d420f58eff6a980fd77276df32473b10e371abd9a514b46c21e94bdbe"
     },
     {
       "ticker": "005930",
@@ -197,20 +197,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "005930",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:04:32.010282+00:00",
-        "response_received_at_utc": "2026-11-27T20:04:32.802772+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:12:38.272155+00:00",
+        "response_received_at_utc": "2026-12-01T00:12:39.091058+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -219,11 +219,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 179500.0,
-        "raw_response_csv_sha256": "baa754ae71c407fbb4e70a91bdd9392e2f66fae487f755acec58724c057bcce3",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 191100.0,
+        "raw_response_csv_sha256": "324246f792a1b96060bb6029dbbb81b1404ba498c39d9b55a6cd76e4ca3064c8",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -240,14 +240,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "89cf8c3ba47915aa54bb2715e26395236464d139a03a2e01d8c5b41d1d8dbf3c",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "47dfc7651e7e0ec1d08866b7c50ac2cd6a9b469ba94892d1a87fb388281dd501",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "f7c832b094c665f1768174b91e58dac6d62764253d7aba82b5b8090903a296ed"
+      "canonical_history_sha256": "adbdff79283c4ccbeb573a5e1997aab8431feba2097cbb2f98d12b63a7dac92e"
     },
     {
       "ticker": "006360",
@@ -256,20 +256,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "006360",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:04:52.475994+00:00",
-        "response_received_at_utc": "2026-11-27T20:04:53.257333+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:12:58.297894+00:00",
+        "response_received_at_utc": "2026-12-01T00:12:58.921450+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -278,11 +278,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 26950.0,
-        "raw_response_csv_sha256": "c4841788a0541f5a1125bd4c10b244a5f01d7a89fa25c34ea9a0399e4f0c8d74",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 28900.0,
+        "raw_response_csv_sha256": "ba8bb710f54fc62f63a833c36607efae604b39ddc17f446b3d230d4e8655bb92",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -299,14 +299,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "3d0fa12614f983273844a22fc8e3322bd2dd488e40a5e6fdeea312580ff53af8",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "5d8fc0309c32bc870003db6c0f5222367b42e553de03c884f8fb5f7dab4d5486",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "0446678804cf7e57de930ca22bf509a85ba9592be81aff9446bd6feb836fa468"
+      "canonical_history_sha256": "a7737d4f4fd67122dc6b9a310feec243b11b5ddf623bb464c553c1c8e583cb08"
     },
     {
       "ticker": "006400",
@@ -315,20 +315,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "006400",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:04:54.260011+00:00",
-        "response_received_at_utc": "2026-11-27T20:04:55.049219+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:12:59.933530+00:00",
+        "response_received_at_utc": "2026-12-01T00:13:00.550802+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -337,11 +337,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 452500.0,
-        "raw_response_csv_sha256": "4bfda213f7df7046747cf594e7cbd27a5262d9a9aacf831f6503e8f0b1d4adab",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 471500.0,
+        "raw_response_csv_sha256": "56a76299947a9e537db3647e4e37872002a4d967d8974ead21222216a55fc036",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -362,10 +362,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "54d098a47430dbd8c3ae0fd558d85e87850be57051b5acf28cdb48be603aa624",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "20d8be6e5a969f69667a65717284b1de1a2c4323a535ab702a253836b02603d0",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "40062e6dc35d44618f723b40718e73194eff427aacfcdebc270ef5bd429897b2"
+      "canonical_history_sha256": "1126817917a257a510232cd7d9c53fa235f72a8d44fb7bc7290d5b2145a3aa0c"
     },
     {
       "ticker": "009150",
@@ -374,20 +374,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "009150",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:05:50.144951+00:00",
-        "response_received_at_utc": "2026-11-27T20:05:50.756813+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:13:55.220199+00:00",
+        "response_received_at_utc": "2026-12-01T00:13:55.851708+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -396,11 +396,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 823000.0,
-        "raw_response_csv_sha256": "bbb9cf7855605a461cbbbf5e5f40f231ced263fedc57a97cc359220812df7bd6",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 914000.0,
+        "raw_response_csv_sha256": "2a12ddd517ec4d67fac30f06e5f62f8cf57e0a4f5e71495a7cc6a4149690f9ca",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -421,10 +421,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "cf214ebb8ece04b46aa8b6a3c64d17e82b2abbe6207e9e5c0ae72b8fff75daea",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "784dbebf66c32eb8671743991aae394cb2740f35312328ed449e4f6cd652c15b",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "f4e27b272ee481cd3dd33edecd5db638c2a7fd8578dd28a268d21a028a2f0791"
+      "canonical_history_sha256": "d7313e6f5fa7d73dd3d981b145f6ccc50ecc5c4a2e055d99d2a5da0f94f98cdc"
     },
     {
       "ticker": "009450",
@@ -433,20 +433,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "009450",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:06:02.973322+00:00",
-        "response_received_at_utc": "2026-11-27T20:06:03.573406+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:14:08.213189+00:00",
+        "response_received_at_utc": "2026-12-01T00:14:08.842987+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -455,11 +455,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 62300.0,
-        "raw_response_csv_sha256": "ebdda6a1dccf774590eb17dae10f792848e4836db0724515e15f83d670269083",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 65500.0,
+        "raw_response_csv_sha256": "0d9dc7120e6259148a6182b622e94223137323c4ae2c119ece6aa44fac6de955",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -476,14 +476,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": true,
+      "current_price_stage_pass": false,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "ed58c0874efb890805be6b8b4a4760f3a291d6a06d5830f2573979d141175654",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "7ebf33d6f27a125f4e22a27f3a2f9da74d8bc2e79c150e2f1e51e269d98274bd",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "0da00c603bc73641af0399ab7001be1bb7c9497a926085511fc352985a199978"
+      "canonical_history_sha256": "407a453c6019b9cafc55bb0d639ec57d8f404dfcd1cf92f0df23034b35377218"
     },
     {
       "ticker": "011210",
@@ -492,20 +492,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "011210",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:06:38.393155+00:00",
-        "response_received_at_utc": "2026-11-27T20:06:38.990956+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:14:44.655989+00:00",
+        "response_received_at_utc": "2026-12-01T00:14:45.251537+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -514,11 +514,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 50300.0,
-        "raw_response_csv_sha256": "c351530d6c6410a9700edab6550f6f1eac0b949a72a7d597882fc38ae1f784f0",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 50500.0,
+        "raw_response_csv_sha256": "813659e02241d9a50cd9923759a694f8aa6f168d48c167f53c5851c33ecb43e9",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -539,10 +539,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "347ec881383ec37995b44ead5003537185b0feca736ebb8e6a3f61e78cb70103",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "3391b53fb1923c2e29035ce029b954d68a55429048de1bb02a7cf14eb85a2ec5",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "ad307bf77785fc1bfb9c08428c9d53ef8665825d016ce187a5ce3a7afc080f06"
+      "canonical_history_sha256": "2e926f954494edca180059eb48af220afa6cd5555caeef9898c68d6b6721fdc2"
     },
     {
       "ticker": "011780",
@@ -551,20 +551,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "011780",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:06:49.613648+00:00",
-        "response_received_at_utc": "2026-11-27T20:06:50.220643+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:14:56.019358+00:00",
+        "response_received_at_utc": "2026-12-01T00:14:56.637506+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -573,11 +573,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 94500.0,
-        "raw_response_csv_sha256": "fb346a8dc5a01b28dd0b44a93e74ce35c1fe75d4479383c6baa88e8e5cdda85c",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 96000.0,
+        "raw_response_csv_sha256": "9c324b8d410b2d99995b44ee57757395a507bcee4f2413ed6083c836a3555218",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -598,10 +598,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "60db1476671d21f2cf35f04bef9bb8c0f208c36af98c6d18ef94f0a48f6fd213",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "b599fdd45968944a8664950ed6285c98762f8454f4d6f3ad6acd9f3939ff8b27",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "d8f02aae3d1bc5ef3963fe855586d78464e6d8e6a36ce9a7825ec81a6c06f272"
+      "canonical_history_sha256": "2c767a61315d6c45763fff91e85ed3d0e413163af774bd6571ae5682b0493f4d"
     },
     {
       "ticker": "012330",
@@ -610,20 +610,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "012330",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:07:00.110495+00:00",
-        "response_received_at_utc": "2026-11-27T20:07:00.713924+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:15:06.707802+00:00",
+        "response_received_at_utc": "2026-12-01T00:15:07.338151+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -632,11 +632,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 340000.0,
-        "raw_response_csv_sha256": "0ff3ce7ba5875a28990afbf6b9ad50c854846516311a8bc67f09b7b372d43d65",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 357000.0,
+        "raw_response_csv_sha256": "8aec372a6282126ec69354f82131b5148daef1c9563867f0f2121ae2e543f85a",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -653,14 +653,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "02fd7f9415b50f53408c0347ad65572b84195be469904e49ba4c9e8274e15c5e",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "f43784074310b0dbd2b338eab0148feb24315a8dacaa5ff1a53f510da535af67",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "36d0edf7793280bb5b9f2215a5ee8f8a1fc51c5ea9196361376e10882f1c8171"
+      "canonical_history_sha256": "bca5667c773717ae544ee4655f92f05cb7830aba4518d391f243087b53af2403"
     },
     {
       "ticker": "012630",
@@ -669,20 +669,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "012630",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:07:04.128368+00:00",
-        "response_received_at_utc": "2026-11-27T20:07:04.724393+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:15:10.741268+00:00",
+        "response_received_at_utc": "2026-12-01T00:15:11.333725+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -691,11 +691,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 21050.0,
-        "raw_response_csv_sha256": "df1101b512e4d125ada69ccdff3227a73631e6da13c4178a71b7e4433ac5a54a",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 20950.0,
+        "raw_response_csv_sha256": "59247ec45100660c9558b063c1f973ae28e0fcdc2b771e29d65e52a1ee379168",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -716,10 +716,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "0f48566aefc396f0f0f6de34d3f2ff28a5f03b6c0527f6590aafd5cc21fefd10",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "b395abc4a87714f1305ef85fa13bd295070b26de6ead04f8209b1b31df733105",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "2e1d139a9c29e0a4ccca3d06c01788de8e727ac7f82444450ff816a0c43f6c4b"
+      "canonical_history_sha256": "71310fc0f2661790db6a6bcd4e565d983b932ba87871f2a163decad6c52d7953"
     },
     {
       "ticker": "014680",
@@ -728,20 +728,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "014680",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:07:29.803991+00:00",
-        "response_received_at_utc": "2026-11-27T20:07:30.418834+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:15:37.064464+00:00",
+        "response_received_at_utc": "2026-12-01T00:15:37.686706+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -750,11 +750,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 192000.0,
-        "raw_response_csv_sha256": "b78e1640dd166af8c25cc5457469f430aa4a01a685347285e56bc4e84e9eff97",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 197900.0,
+        "raw_response_csv_sha256": "84960bf6eaeca00cc1b487e8925a667f77ec682944bf4736f9d4ba8d4afc6557",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -771,14 +771,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": true,
+      "current_price_stage_pass": false,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "a04a2b76985e7a21a483cdcd22a2cb930c0ebc44d8caaa6659ea143216e2ba2c",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "f00786c2c977703688197c4268eb147d2c4cef26378a4bbb46face601dda2fda",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "4122a8a78d48889777207071b2d6ea9b55db62aa7065b687c972ca915f2e39e5"
+      "canonical_history_sha256": "fc0b0a3c4f17154f99a1ac60bc03111944779d49e0566948dc314c896c728723"
     },
     {
       "ticker": "018260",
@@ -787,20 +787,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "018260",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:08:20.791641+00:00",
-        "response_received_at_utc": "2026-11-27T20:08:21.575262+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:16:30.265241+00:00",
+        "response_received_at_utc": "2026-12-01T00:16:31.071292+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -809,11 +809,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 201000.0,
-        "raw_response_csv_sha256": "9b4561d3228264ff9b713a75dcb882cc5511849e00396a2090d522c21167c7a8",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 207000.0,
+        "raw_response_csv_sha256": "723bacf3e94e1641270f5cd305eaf0ea6d3680b3233aee15ed7ddbffc68c098d",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -834,10 +834,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "0c5bf266df0039336d375726c12174adfafc06d6cddb3988c90ffe3f54a77158",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "66fd2668eed3217e1b01ca22ce6140bfaf1554a922d8fee2b5c3f263cd9cdc17",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "274d5057c401e28e8c20e2a63a52c7fc5cbd71f6d55ae96532a4bacb1c7312e0"
+      "canonical_history_sha256": "00493a797a838fc1133d8564378e86f15068da56794eadfe3337513fd06806c2"
     },
     {
       "ticker": "028260",
@@ -846,20 +846,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "028260",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:09:55.722359+00:00",
-        "response_received_at_utc": "2026-11-27T20:09:56.336005+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:18:06.371753+00:00",
+        "response_received_at_utc": "2026-12-01T00:18:06.994025+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -868,11 +868,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 259000.0,
-        "raw_response_csv_sha256": "967ff4033eefa58d0ac61e8bcdf2ebfa67f56b66d69b5556c5949202808b2193",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 275500.0,
+        "raw_response_csv_sha256": "26f637374f5975541857c3b7e80ef732f2b7f93dd4de311ddd467d366cad0d80",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -893,10 +893,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "fd036f053ed70e875791a8653b3e20756d41fe5b28713c5ba08600f58178fdff",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "fbcbb4915aa604dc4d464dd4059f1b55c5e03e9398114ba77c20a164d7ddd457",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "21cdf0caa669fb7895a8cf0b5202569306a2e3858f0a1b38c6191b30315b9c04"
+      "canonical_history_sha256": "dbba9173d4b3c5d0370939f2056d79c7ff0ab61841ddafd1c34ef6a24f2be65c"
     },
     {
       "ticker": "034220",
@@ -905,20 +905,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "034220",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:10:52.161128+00:00",
-        "response_received_at_utc": "2026-11-27T20:10:52.760101+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:19:04.157506+00:00",
+        "response_received_at_utc": "2026-12-01T00:19:04.800584+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -927,11 +927,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 6780.0,
-        "raw_response_csv_sha256": "4596cd980c8d03d46949aef3ea62b67c90819ab8260348f86accac47751aeb74",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 6920.0,
+        "raw_response_csv_sha256": "d8659724bb65508a982d96c7a37e45561f7c6f19494b88107162f6e4124020f0",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -952,10 +952,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "e8502301393bdea686e1223e5b10066e9c78c1dcd4640978a564e9982f9a5a95",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "03ec0bb8781edd4e4fa2aaea1fd8185431889849c4da9d5f137e83ead83ee559",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "d52738afdd2923f382bd42c8ad1d48c65f07a08bbadf989256801ef2f7b6a865"
+      "canonical_history_sha256": "adeefbde6db3fdf92f2387bb28f701216398230e2e4e5f128f55b625353b9afc"
     },
     {
       "ticker": "036200",
@@ -964,20 +964,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "036200",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:11:17.071757+00:00",
-        "response_received_at_utc": "2026-11-27T20:11:17.661880+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:19:29.820089+00:00",
+        "response_received_at_utc": "2026-12-01T00:19:30.431408+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -986,11 +986,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 8140.0,
-        "raw_response_csv_sha256": "0af90889e5f3ff39456fc6ec329cf1a2d1793ccd4f6b67ec143c2512e7c1767a",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 8590.0,
+        "raw_response_csv_sha256": "47cec6bb6366f360dae69808ef9b88a6e7be5d1e495327949d070516fff8128f",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1011,10 +1011,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "e7f8c9d9e9ded70a737cc0d9234f02278b39b4256418ac4275bd2203d0b1649f",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "9461ff5ab01e0fb7a213625d5f87878fd3e04a0b4ed31e4bbc3017f2a937b800",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "880a31ec6d468211ecf8a00618ab69a9f44df74e0c62870d4ff1e996a4809534"
+      "canonical_history_sha256": "1b6e5fd76f2745cc27e7efa9a098be54702aa8dbe7c55f089e633df11365da74"
     },
     {
       "ticker": "036460",
@@ -1023,20 +1023,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "036460",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:11:19.478747+00:00",
-        "response_received_at_utc": "2026-11-27T20:11:20.072407+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:19:32.274523+00:00",
+        "response_received_at_utc": "2026-12-01T00:19:32.881055+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1045,11 +1045,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 35600.0,
-        "raw_response_csv_sha256": "0cb1726b5118e18fca8a6ae6193e5197217b3421b3222f333a086d89a8349a64",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 35850.0,
+        "raw_response_csv_sha256": "c580c5097602fbc8406c7807792ef1aeed02fa2ce842041d7fb781119766a1a6",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1066,14 +1066,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": true,
+      "current_price_stage_pass": false,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "ef9a651922c34d335e122ed612463d808a5b35e5123a1be5c0324e5ad9341aa3",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "478f8876f6e8ba452bf4dea4901c3371204ae7eaa1e43ee81bd279cd4ea1af56",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "d763e7ec1ffbafbf233d8fab48c28fc4bc5601428da6483660771d6e382d488e"
+      "canonical_history_sha256": "b8d02bc3c04ae830bf97df8e9f447b38705f55e2d6270bc69ec3afeae4140fdb"
     },
     {
       "ticker": "036810",
@@ -1082,20 +1082,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "036810",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:11:31.020375+00:00",
-        "response_received_at_utc": "2026-11-27T20:11:31.614142+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:19:44.323978+00:00",
+        "response_received_at_utc": "2026-12-01T00:19:45.114244+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1104,11 +1104,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 23850.0,
-        "raw_response_csv_sha256": "8c68f9aebd66deb7955bbc0006d654f51efe10eb9b8cb3c0e9042eceabe40191",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 25900.0,
+        "raw_response_csv_sha256": "b6c27abdbb4ff2d0368daafbb4169883829a612b31d2b2e00ba92849d6e0210c",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1129,10 +1129,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "34b40039ebb6f6a3fdc9b02e24c974a986979542aa751233da79435ea794371e",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "1c11a5e5ecbcdf7b0699f25c27dde8e37f33534538d6be7ad79efd1832a2ec51",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "33a98688785738a2dbc3e89dc1a310ddd62d933b852c346854cc441de43f609f"
+      "canonical_history_sha256": "e90ba5e237b51705f97b9facf9018b29f3d4300291282239da2b5efb6809d8dd"
     },
     {
       "ticker": "039030",
@@ -1141,20 +1141,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "039030",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:11:57.503803+00:00",
-        "response_received_at_utc": "2026-11-27T20:11:58.290349+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:20:12.664793+00:00",
+        "response_received_at_utc": "2026-12-01T00:20:13.465227+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1163,11 +1163,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 307000.0,
-        "raw_response_csv_sha256": "29069b6a4152a9cf63459f940b47ef09891e561a5df8b27328353c3008cd4f7f",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 326500.0,
+        "raw_response_csv_sha256": "e0f74bc0fedad3f5e9d2afea1851e72f9dd8d794f7d68fec2c166e1fe149a945",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1184,14 +1184,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "1f1a2443533f5fef0d0860a159a8f31641a2b753bf63cba3374d603d1815db95",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "ab310897c87001278b8006813fa7ecfd179b7f89023712f81ad91449af031296",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "b685c442508a2f978c8da7c63dce138d732c823e63da8b9a08e9ef7bc7f6bfc4"
+      "canonical_history_sha256": "05e330441ce180c492d1c47d3f5454cd021349ffdfba7cc1aed05eb9645ba679"
     },
     {
       "ticker": "067310",
@@ -1200,20 +1200,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "067310",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:16:14.526655+00:00",
-        "response_received_at_utc": "2026-11-27T20:16:15.134761+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:24:34.163464+00:00",
+        "response_received_at_utc": "2026-12-01T00:24:34.771379+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1222,11 +1222,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 22850.0,
-        "raw_response_csv_sha256": "89ed75dd213e23c5b92d664a461f1e6bce82a5bf68b45f2ddae57ff60eee812e",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 24800.0,
+        "raw_response_csv_sha256": "11a0d221a5c0adf712b81d63732f8afaf31bb1e23640d0b2362496b144d6ddcb",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1247,10 +1247,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "a0937b4965e28cdd73fedfcea65c9d19f4f225a917a59921bf91c2cab3a01ccb",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "055f60319b02c22b9997c9fab369f55873b37320f5edeb17eff065695aeb8c63",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "b74a31c4ab9e1c058b26a418abbea335a685b6cbae3569f2e61691aee6bb95f4"
+      "canonical_history_sha256": "c9b80bcdc4a2847244058dc5e85e2df47dc60f95066fe67e3779bba32f034ffe"
     },
     {
       "ticker": "074600",
@@ -1259,20 +1259,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "074600",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:17:11.539852+00:00",
-        "response_received_at_utc": "2026-11-27T20:17:12.138655+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:25:28.875264+00:00",
+        "response_received_at_utc": "2026-12-01T00:25:29.489259+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1281,11 +1281,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 25500.0,
-        "raw_response_csv_sha256": "8b47ded77b407e05e0ae41f7edbb91680527c1354945c2737d7f3a1a3480ac88",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 27150.0,
+        "raw_response_csv_sha256": "d8bdc581dc1d400901e8dcc9f042ab3d6cde5c49c847ba27072e766c8cf6df8f",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1306,10 +1306,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "0489043087e0e97f5d63b6ef484fedfdbf43f487c1be1c93fcfc82364af70172",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "150e1e1a7456a6ce712593de78e2539fedf22c86dc48a5258a4a715d95def33c",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "db0b58e4f9817a157f194cb96c5cb8b40319c2aa19e714eb53c02064f5f80d50"
+      "canonical_history_sha256": "3c7496e7d65c07956fe89c5c8915f3cbe64476255e16e7d4f6f27a58e046f478"
     },
     {
       "ticker": "083450",
@@ -1318,20 +1318,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "083450",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:18:02.484946+00:00",
-        "response_received_at_utc": "2026-11-27T20:18:03.081580+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:26:20.416510+00:00",
+        "response_received_at_utc": "2026-12-01T00:26:21.034330+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1340,11 +1340,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 42500.0,
-        "raw_response_csv_sha256": "cb74c2cc1ce6a701ce90ff92bb8ba99c2bf88027c85fdfd613d444c689529d2a",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 45450.0,
+        "raw_response_csv_sha256": "fb0d049bd248e19c855bd6c5386b6dd41b8b3f2ef6ecca812426056164b32b34",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1365,10 +1365,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "b06f7c58211be5480f140248299a08651b6a28515f5ce6b344157e2b2c845bc2",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "6d89de9128257f7389480054a05991663aae28fa0dca574b33cdd3a875ae59e1",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "53a8cf1790540ad16061d9281506b1fa5311007b1ea7cce007b9e8b1cf4604f6"
+      "canonical_history_sha256": "a24b677acc153f69983dc2a2aea7f8eba64b12dd232343d31029b5e7ea0cfefb"
     },
     {
       "ticker": "084370",
@@ -1377,20 +1377,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "084370",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:18:11.502455+00:00",
-        "response_received_at_utc": "2026-11-27T20:18:12.100818+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:26:29.548275+00:00",
+        "response_received_at_utc": "2026-12-01T00:26:30.179100+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1399,11 +1399,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 76000.0,
-        "raw_response_csv_sha256": "bae36247d1bad8265544d5dab2785872954b51975abe9beab2d9f2c877629ff8",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 80900.0,
+        "raw_response_csv_sha256": "2c8cf3f18bd44089a48af6ae7065f65b2818b1a52ee799b2ace1978ccd51e2d3",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1424,10 +1424,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "4aeab4542d44c5dd4fb7d1e8cadb4b4d50ab3114ee73fc11acae29b8c3345d7b",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "8bf3f62dd816b0350baed4208fc82f277f8e27cf162467b7533f830537e1b99f",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "3f2d73bea1523c71b79e5a493b6e40751c4d16416a13374ffe311122db97dfb2"
+      "canonical_history_sha256": "6020ed5f8ec1f1a55df008526f3ed0fbf4e6dfdc3b21f564b49a5f0a888762ab"
     },
     {
       "ticker": "086280",
@@ -1436,20 +1436,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "086280",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:18:26.959488+00:00",
-        "response_received_at_utc": "2026-11-27T20:18:27.568997+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:26:45.202432+00:00",
+        "response_received_at_utc": "2026-12-01T00:26:45.820970+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1458,11 +1458,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 201500.0,
-        "raw_response_csv_sha256": "a349b3725399a7ab023be8d91dd7d4ddf22397505790f937aa16d29ca4905147",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 210000.0,
+        "raw_response_csv_sha256": "669c2a4c16c03c7a3998caa579bf5e48774266aea60f4c3a53f3fc118d2932b8",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1483,10 +1483,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "eec7dccc8f153ba9d6777ca045588ffd74961edf9d32655d6fdc520037d21d45",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "bf93887a1e79d772d19a100913fc4d0cbc635d08c80b051a1e2835a76a82d69f",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "6bf261f2b16714d8b45669e11812ca79e002aaf28ef0aa1cac34ab7c6528c55b"
+      "canonical_history_sha256": "2bb206ee98b9f38452a2dbf46cf935757d9dfc90aa6c32194602ec8ca45e207d"
     },
     {
       "ticker": "089030",
@@ -1495,20 +1495,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "089030",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:18:47.107576+00:00",
-        "response_received_at_utc": "2026-11-27T20:18:47.701635+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:27:06.668230+00:00",
+        "response_received_at_utc": "2026-12-01T00:27:07.289679+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1517,11 +1517,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 35100.0,
-        "raw_response_csv_sha256": "3447ebac4d130377ca0b4f3ca74a81a5b2dcd15fed3f58518e5330053a54241c",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 37400.0,
+        "raw_response_csv_sha256": "97ce10a3b54a75882141d1e9d1feaf9be99da66998b63018dd49721ed751d148",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1542,10 +1542,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "587f0147d02d79781d5f31ff1fc12b2534b4567b51f9491be9a95f0e6b37bf8b",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "3b84918b26a087897c436d44a1b39a697a74bd7b772e953c5754e9e692c606c5",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "23ed0a0c0ce9a6ebe3ceebacee851558a148d659003c808452127fb48023d899"
+      "canonical_history_sha256": "d62cb32715fbe5384e402a693d612b987947983dada41d371ef709c33a2e9bcc"
     },
     {
       "ticker": "090360",
@@ -1554,20 +1554,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "090360",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:19:00.770780+00:00",
-        "response_received_at_utc": "2026-11-27T20:19:01.383752+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:27:21.152068+00:00",
+        "response_received_at_utc": "2026-12-01T00:27:21.967256+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1576,11 +1576,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 65100.0,
-        "raw_response_csv_sha256": "d052c5ac6e5202e24a623ee0e69d0a89b1624289a34402d882ed3291a3483061",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 70100.0,
+        "raw_response_csv_sha256": "32056a307a3a504150393597e65f72e112d8af6c8da8c03098d179d516c8dcd3",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1601,10 +1601,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "e07ebd36033bcc639da5eacbd20c59288456b5431309c3a3e0806adfb87e0d5b",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "1f9179ae9e9b5e8be494ff2a59992e6e4fce7452a7b3583715b140a5b19a4f3a",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "ccdd1045a1d489daf4d0107a9bdd19f27e0c4c1af9596b4f90b4043f2ce484bc"
+      "canonical_history_sha256": "b58b1ea9b99562c8bd273b038051bc504e96b43bc357fd1bf40c3ad01ad727b6"
     },
     {
       "ticker": "095340",
@@ -1613,20 +1613,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "095340",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:19:44.424827+00:00",
-        "response_received_at_utc": "2026-11-27T20:19:45.027876+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:28:06.751371+00:00",
+        "response_received_at_utc": "2026-12-01T00:28:07.368884+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1635,11 +1635,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 126400.0,
-        "raw_response_csv_sha256": "29441ad70cd041e07e3f03f129c9ab20bf42729fcf4dd82d9356c4ae6b18f873",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 138100.0,
+        "raw_response_csv_sha256": "19740575d8125885bf95b6ca537dc4ebe3db35c02094c6d357ec9190c519ad43",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1656,14 +1656,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "1c4f4e4a6f8d64ee05ec58b9606fa1762d3ee36ae1dc8ca6d2a365b459eac93c",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "04e48aa11c2dd764b355be42cac948c322847f1bb2ba803eb880d273227dd7c9",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "4c9f641ec8d97d45b02f9b38af5cbf8723e9f9adaa426c183a9c52324143d000"
+      "canonical_history_sha256": "e0a1a3bb7e82d825c10b154e355a27d23ef8f64cfbf1a1eb4724e01e6268c781"
     },
     {
       "ticker": "102710",
@@ -1672,20 +1672,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "102710",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:20:39.467043+00:00",
-        "response_received_at_utc": "2026-11-27T20:20:40.065488+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:29:04.500167+00:00",
+        "response_received_at_utc": "2026-12-01T00:29:05.108568+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1694,11 +1694,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 39450.0,
-        "raw_response_csv_sha256": "1dfb92eb1283472a2e7842406aa7bcc698910caee29cfe870f9bf218d681bcd5",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 42200.0,
+        "raw_response_csv_sha256": "6edbc6e795688925caa0391f58bb2357c4c0c6ce0bf777ca53c09883dea2e820",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1715,14 +1715,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "be7f86cd9009f945bffb6400a9df40c5ea7cdbe22689d24b862a938e3e7f8912",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "40f59971fafbd3e3f64bfa4c531356e94ae7b83c6ffa7698bdbd18bb0e4aa27f",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "714d73de9ef9a84b83d63ff9736bb92c51de6dc07655cc3301412bac452b2a4c"
+      "canonical_history_sha256": "15cf9b4aca8fce38c3684faee7b9da57964799385884297828f810db971b0759"
     },
     {
       "ticker": "104830",
@@ -1731,20 +1731,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "104830",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:20:51.402564+00:00",
-        "response_received_at_utc": "2026-11-27T20:20:52.173259+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:29:16.021483+00:00",
+        "response_received_at_utc": "2026-12-01T00:29:16.620955+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1753,11 +1753,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 33100.0,
-        "raw_response_csv_sha256": "917202642bcea32d446fdf9972311de98ba91335ee63342d9334335c13794a87",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 35200.0,
+        "raw_response_csv_sha256": "491d123f70e074b3ba975077c4667726729f086513a0759418e8155a56224c76",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1778,10 +1778,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "006c87480887838dc1ba4d0d8d6b8a9bc1999dad1fd9d617ffbcbc6373d325e9",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "37d1feeea354ae2e2a9ab820e43b7fa4a6ec4f410e7248080d69c029817bf790",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "a992105a042f84815e7634735668ea1adfe833190558aca7d3c308604f463202"
+      "canonical_history_sha256": "4cdd486bad66c256d29f123b49a93930e263a5119408e793ede568b64e770bfa"
     },
     {
       "ticker": "271560",
@@ -1790,20 +1790,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "271560",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:28:06.158664+00:00",
-        "response_received_at_utc": "2026-11-27T20:28:06.760678+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:36:42.548494+00:00",
+        "response_received_at_utc": "2026-12-01T00:36:43.342025+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1812,11 +1812,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 115000.0,
-        "raw_response_csv_sha256": "c2af2f2e701de2f73d3f49c6a13050a7eed2949b5b27ab002b15221ee0fde510",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 113000.0,
+        "raw_response_csv_sha256": "b4af8ff68302405fb11d1d8ff60f8de949bd9289670c5ceaca35bc8eb4657bf4",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1837,10 +1837,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "7c3a44892c17bd7df1c55600309a64842e68dc504c44962735a8877c99974b20",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "b264dc2147d6da86c49e4bac00a4ddd7e4e0cae8eab305dcdf6436c26094a924",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "6647749a3760b236ec281afe68849b20647a5bd86e2c3b39da8125ffff2e2d72"
+      "canonical_history_sha256": "adab36bf8e3a3fe8105749be87416e912c0cf1646630e28ebb5516f92312862c"
     },
     {
       "ticker": "281820",
@@ -1849,20 +1849,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "281820",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:28:27.681922+00:00",
-        "response_received_at_utc": "2026-11-27T20:28:28.475609+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:37:05.658877+00:00",
+        "response_received_at_utc": "2026-12-01T00:37:06.279324+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1871,11 +1871,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 83800.0,
-        "raw_response_csv_sha256": "8bc9700c878a43a622093c36811f90dd658108b9dca1ef68cdd9819030c63065",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 92500.0,
+        "raw_response_csv_sha256": "57c6fbdeb0ce864c5523eb1a02edb1a3339355523f98d5a3b3bb278fb6b182e8",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1896,10 +1896,10 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "ebb234b235367ef852ca94f0244e3e1b6e069c06d9324119eabcb5d96d871375",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "3cfa7ad2dbdaea78fc48ddcdc22bc0db4a5a90bb1e91355cb781411cfc438da1",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "028c401bdbcaa930897105bd72528f102dcfd5fafe2fbd06ce7d5d34272fdc78"
+      "canonical_history_sha256": "8fe46a0fb3b49440ef8fb384b8c5d623f3327dbb98fc143fbb66f18e457e12a5"
     },
     {
       "ticker": "319660",
@@ -1908,20 +1908,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "319660",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:30:11.064181+00:00",
-        "response_received_at_utc": "2026-11-27T20:30:11.659088+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:38:46.967725+00:00",
+        "response_received_at_utc": "2026-12-01T00:38:47.573849+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1930,11 +1930,11 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 81700.0,
-        "raw_response_csv_sha256": "57385bd4ef153c9cc95500477955860cc402bc7596d5d29c06e30f359b4c3c92",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 87400.0,
+        "raw_response_csv_sha256": "6125457e5125c978e08f89229e99850e0ecfebac0e21c5f0e4176fa6bae31ea5",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -1951,14 +1951,14 @@
         "orders_enabled": false
       },
       "regular_only_scope_verified": false,
-      "current_price_stage_pass": false,
+      "current_price_stage_pass": true,
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "0cd8155e8ee934d27f530144a3087981b05cddf60d41120769e1fddc6e74e34f",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "720137607bfb7d8aa8b3b4b48d99bf2aa2e83c44388a13d2a3c77b8a1390b325",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "5887defddfbb8c5cb6981e2f829065dfcd0238bf02458de74e4f52341a7f2517"
+      "canonical_history_sha256": "e45b4b5095d2d5a4e11bb0ed2ec8ad905e692ff16a72a48e8ffc00b9ccf827ea"
     },
     {
       "ticker": "353200",
@@ -1967,20 +1967,20 @@
       "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
       "baseline_price_asof": "2026-10-29",
       "observed": true,
-      "history_rows": 370,
+      "history_rows": 368,
       "source_response": {
         "schema": "C3_SOURCE_RESPONSE_V1",
         "ticker": "353200",
         "source_label": "pykrx",
         "api": "get_market_ohlcv_by_date",
         "request": {
-          "start": "20250526",
-          "end": "20261127",
+          "start": "20250529",
+          "end": "20261130",
           "adjusted": true
         },
-        "fetch_started_at_utc": "2026-11-27T20:31:19.790025+00:00",
-        "response_received_at_utc": "2026-11-27T20:31:20.384038+00:00",
-        "rows": 370,
+        "fetch_started_at_utc": "2026-12-01T00:39:57.843925+00:00",
+        "response_received_at_utc": "2026-12-01T00:39:58.447874+00:00",
+        "rows": 368,
         "response_columns": [
           "시가",
           "고가",
@@ -1989,11 +1989,129 @@
           "거래량",
           "등락률"
         ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 73600.0,
-        "raw_response_csv_sha256": "ddeb3025e15de524a0b2a007555716a718dbc014a6ca8da0f5ee72e0f3d1e998",
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 80600.0,
+        "raw_response_csv_sha256": "dd82e5459c8e9244aa8ccf74825c9cdcb7b371ffa5170edf44ce5fb7a50b74db",
         "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
+        "route": {
+          "actual_provider_calls": [
+            {
+              "module": "pykrx.website.naver.wrap",
+              "function": "get_market_ohlcv_by_date"
+            }
+          ],
+          "trace_completed": true,
+          "trace_skipped_existing_profiler": false
+        },
+        "regular_only_scope_verified": false,
+        "source_reported_turnover_field_present": false,
+        "turnover_unit_and_regular_scope_verified": false,
+        "orders_enabled": false
+      },
+      "regular_only_scope_verified": false,
+      "current_price_stage_pass": true,
+      "raw_history_is_not_buy_approval": true,
+      "source_label": "pykrx",
+      "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
+      "raw_frame_csv_sha256": "c238146c9e6f252655ef41fa78ccaa427cb878c471c67a1183a47ab0e8eaed7a",
+      "latest_raw_date": "2026-11-30",
+      "price_tail_state": "PRICE_ONLY_OBSERVED",
+      "canonical_history_sha256": "83604d6c2243c3fa42870a61f13cb758a3a429ae5a6f64f1d88ffe51391dc93c"
+    },
+    {
+      "ticker": "375500",
+      "setup_id": "4817e2178524234626791674b57db50b4ffbc8549d92524ad9967ab817e0d3f8",
+      "name": "DL이앤씨",
+      "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
+      "baseline_price_asof": "2026-10-29",
+      "observed": true,
+      "history_rows": 368,
+      "source_response": {
+        "schema": "C3_SOURCE_RESPONSE_V1",
+        "ticker": "375500",
+        "source_label": "pykrx",
+        "api": "get_market_ohlcv_by_date",
+        "request": {
+          "start": "20250529",
+          "end": "20261130",
+          "adjusted": true
+        },
+        "fetch_started_at_utc": "2026-12-01T00:40:46.814147+00:00",
+        "response_received_at_utc": "2026-12-01T00:40:47.731801+00:00",
+        "rows": 368,
+        "response_columns": [
+          "시가",
+          "고가",
+          "저가",
+          "종가",
+          "거래량",
+          "등락률"
+        ],
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 46050.0,
+        "raw_response_csv_sha256": "c4848c1bdaada2055781ce83da641fceff650ce2c74bf237ffba998c464aba1a",
+        "runtime_manifest": "c3_source_runtime_v1.json",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
+        "route": {
+          "actual_provider_calls": [
+            {
+              "module": "pykrx.website.naver.wrap",
+              "function": "get_market_ohlcv_by_date"
+            }
+          ],
+          "trace_completed": true,
+          "trace_skipped_existing_profiler": false
+        },
+        "regular_only_scope_verified": false,
+        "source_reported_turnover_field_present": false,
+        "turnover_unit_and_regular_scope_verified": false,
+        "orders_enabled": false
+      },
+      "regular_only_scope_verified": false,
+      "current_price_stage_pass": true,
+      "raw_history_is_not_buy_approval": true,
+      "source_label": "pykrx",
+      "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
+      "raw_frame_csv_sha256": "4df639c033b166feb6b5a97a2edaf3de61a72f4c55a1d61988ea1dd1e094966a",
+      "latest_raw_date": "2026-11-30",
+      "price_tail_state": "PRICE_ONLY_OBSERVED",
+      "canonical_history_sha256": "42b73bd23f0a59617b857d88d663bf9d7228bc8bd26c2115054db4ab587bfa1e"
+    },
+    {
+      "ticker": "440110",
+      "setup_id": "daa83bf9d365de3a049bbd221a2ec1c944bcc6d1795a143641e9307a79333e14",
+      "name": "파두",
+      "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
+      "baseline_price_asof": "2026-10-29",
+      "observed": true,
+      "history_rows": 368,
+      "source_response": {
+        "schema": "C3_SOURCE_RESPONSE_V1",
+        "ticker": "440110",
+        "source_label": "pykrx",
+        "api": "get_market_ohlcv_by_date",
+        "request": {
+          "start": "20250529",
+          "end": "20261130",
+          "adjusted": true
+        },
+        "fetch_started_at_utc": "2026-12-01T00:42:38.056747+00:00",
+        "response_received_at_utc": "2026-12-01T00:42:38.680566+00:00",
+        "rows": 368,
+        "response_columns": [
+          "시가",
+          "고가",
+          "저가",
+          "종가",
+          "거래량",
+          "등락률"
+        ],
+        "latest_observed_date": "2026-11-30",
+        "latest_raw_close": 34400.0,
+        "raw_response_csv_sha256": "3a6e3c5dce1c574bce11a1a3363656ccde878314e2b9a8a3adaebde20ee0e244",
+        "runtime_manifest": "c3_source_runtime_v1.json",
+        "runtime_manifest_sha256": "14c979b14a75e8a150efff1188d68fa857be738939331d7f68f27ce11b3af065",
         "route": {
           "actual_provider_calls": [
             {
@@ -2014,135 +2132,14 @@
       "raw_history_is_not_buy_approval": true,
       "source_label": "pykrx",
       "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "6c724805550ba1433948c91c7e1cd26031011c73a446bf6a67889bd59501f9c8",
-      "latest_raw_date": "2026-11-27",
+      "raw_frame_csv_sha256": "2725f6ad666687d323c7241fa4e19f6642b7885482a5b803a7bb93ad1c678e49",
+      "latest_raw_date": "2026-11-30",
       "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "c8803e1ed985e5197a4d7e0ff311c748c7b33cd68b2137c6213fa417d6aabf69"
-    },
-    {
-      "ticker": "375500",
-      "setup_id": "4817e2178524234626791674b57db50b4ffbc8549d92524ad9967ab817e0d3f8",
-      "name": "DL이앤씨",
-      "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
-      "baseline_price_asof": "2026-10-29",
-      "observed": true,
-      "history_rows": 370,
-      "source_response": {
-        "schema": "C3_SOURCE_RESPONSE_V1",
-        "ticker": "375500",
-        "source_label": "pykrx",
-        "api": "get_market_ohlcv_by_date",
-        "request": {
-          "start": "20250526",
-          "end": "20261127",
-          "adjusted": true
-        },
-        "fetch_started_at_utc": "2026-11-27T20:32:05.757096+00:00",
-        "response_received_at_utc": "2026-11-27T20:32:06.536049+00:00",
-        "rows": 370,
-        "response_columns": [
-          "시가",
-          "고가",
-          "저가",
-          "종가",
-          "거래량",
-          "등락률"
-        ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 45550.0,
-        "raw_response_csv_sha256": "520338e7e7dfbd471202f12a55091b515e665952941ffd6182ead7050ec18023",
-        "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
-        "route": {
-          "actual_provider_calls": [
-            {
-              "module": "pykrx.website.naver.wrap",
-              "function": "get_market_ohlcv_by_date"
-            }
-          ],
-          "trace_completed": true,
-          "trace_skipped_existing_profiler": false
-        },
-        "regular_only_scope_verified": false,
-        "source_reported_turnover_field_present": false,
-        "turnover_unit_and_regular_scope_verified": false,
-        "orders_enabled": false
-      },
-      "regular_only_scope_verified": false,
-      "current_price_stage_pass": true,
-      "raw_history_is_not_buy_approval": true,
-      "source_label": "pykrx",
-      "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "ffd9f0cd404b4204b3b968cf5cd4e384ab16e397bf7867b925f10d2344cfa7de",
-      "latest_raw_date": "2026-11-27",
-      "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "292b7c445b7e5df3fe6ac4f3f7eb4da7ece4baf02ef517042ced3cf9dd1e64e7"
-    },
-    {
-      "ticker": "440110",
-      "setup_id": "daa83bf9d365de3a049bbd221a2ec1c944bcc6d1795a143641e9307a79333e14",
-      "name": "파두",
-      "registered_at_utc": "2026-10-29T14:30:46.980117+00:00",
-      "baseline_price_asof": "2026-10-29",
-      "observed": true,
-      "history_rows": 370,
-      "source_response": {
-        "schema": "C3_SOURCE_RESPONSE_V1",
-        "ticker": "440110",
-        "source_label": "pykrx",
-        "api": "get_market_ohlcv_by_date",
-        "request": {
-          "start": "20250526",
-          "end": "20261127",
-          "adjusted": true
-        },
-        "fetch_started_at_utc": "2026-11-27T20:33:59.906262+00:00",
-        "response_received_at_utc": "2026-11-27T20:34:00.498462+00:00",
-        "rows": 370,
-        "response_columns": [
-          "시가",
-          "고가",
-          "저가",
-          "종가",
-          "거래량",
-          "등락률"
-        ],
-        "latest_observed_date": "2026-11-27",
-        "latest_raw_close": 29300.0,
-        "raw_response_csv_sha256": "d7ef4143d4277c12b36ac8cd6f9fb22528a3b3e44217060607f938a359e6e093",
-        "runtime_manifest": "c3_source_runtime_v1.json",
-        "runtime_manifest_sha256": "1fc9d8d597e4f9786a2de08e12b08622ef1234ea4b9502d05be39003fe64f77a",
-        "route": {
-          "actual_provider_calls": [
-            {
-              "module": "pykrx.website.naver.wrap",
-              "function": "get_market_ohlcv_by_date"
-            }
-          ],
-          "trace_completed": true,
-          "trace_skipped_existing_profiler": false
-        },
-        "regular_only_scope_verified": false,
-        "source_reported_turnover_field_present": false,
-        "turnover_unit_and_regular_scope_verified": false,
-        "orders_enabled": false
-      },
-      "regular_only_scope_verified": false,
-      "current_price_stage_pass": true,
-      "raw_history_is_not_buy_approval": true,
-      "source_label": "pykrx",
-      "state": "RAW_HISTORY_RECORDED_INDEPENDENT_OF_STAGE",
-      "raw_frame_csv_sha256": "f074eba940c7f8be676d126b89aa9ed6d0c395e810f80a60f1c350546bb1c19a",
-      "latest_raw_date": "2026-11-27",
-      "price_tail_state": "PRICE_ONLY_OBSERVED",
-      "canonical_history_sha256": "ce2b8cef31fb7dadfe18e1f673900b436e5f86597eeff6f835191761e3441757"
+      "canonical_history_sha256": "8a0989db99a204e6553e1e74181b62fa3035ec57088cdae755395c72020678a5"
     }
   ],
-  "history_rows": 13320,
+  "history_rows": 13248,
   "observed_reference_dates": [
-    "2025-05-26",
-    "2025-05-27",
-    "2025-05-28",
     "2025-05-29",
     "2025-05-30",
     "2025-06-02",
@@ -2509,7 +2506,8 @@
     "2026-11-24",
     "2026-11-25",
     "2026-11-26",
-    "2026-11-27"
+    "2026-11-27",
+    "2026-11-30"
   ],
   "reference_calendar_valid": true,
   "calendar_reference": {
@@ -2525,7 +2523,7 @@
   "approved_buy_count": 0,
   "orders_enabled": false,
   "output_sha256": {
-    "c3_registered_followup_history_v1.csv.gz": "aebeabd5b3872ba665ad5eff77bd12de483c54f84dd3645169b2a400649c22c9",
+    "c3_registered_followup_history_v1.csv.gz": "cff3a231b540024e55b5cfecf7c658c63aa15d0a63455eb6fd99edccd4559931",
     "c3_registered_reclaim_registry_v1.json": "778f2b6f970792ad6e6a693401ce0153dcb2fc759c0e238b523a2ee48956bc61"
   }
 }
