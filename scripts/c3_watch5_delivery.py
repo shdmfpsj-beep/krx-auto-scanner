@@ -199,7 +199,7 @@ def render(root, row, date, font_dir, review=False):
         if image.format != 'PNG' or image.size != (1400, 1710) or json.loads(image.info['c3_candidate']) != identity:
             raise ValueError('WATCH_SOURCE_IMAGE_IDENTITY_MISMATCH')
         image.load()
-        header=160 if review else 240 if row.get('watch_observation') else 100
+        header=160 if review else 280 if row.get('watch_observation') else 100
         canvas = Image.new('RGB', (1400, 1710+header), '#74512f' if review else '#28577d')
         canvas.paste(image.convert('RGB'), (0, header))
     draw = ImageDraw.Draw(canvas)
@@ -224,7 +224,8 @@ def render(root, row, date, font_dir, review=False):
         else:
             draw.text((700,120),'조건부 관심구간 미확정 · 지지 및 가격 구조 재확인 필요',font=font(28),fill='white',anchor='mm')
             draw.text((700,160),f"지지 {price('support_low')} ~ {price('support_high')} · 저항 {price('r1_ref')}",font=font(26),fill='white',anchor='mm')
-        draw.text((700,205),'관심구간 도달 후 회복 조건 재확인 · 현재 매수 승인 아님',font=font(26),fill='white',anchor='mm')
+        draw.text((700,200),f"구조적 무효화 {price('structural_invalidation')} · 확정 손절가 아님",font=font(26),fill='white',anchor='mm')
+        draw.text((700,245),'관심구간 도달 후 회복 조건 재확인 · 현재 매수 승인 아님',font=font(26),fill='white',anchor='mm')
     watch_identity = dict(schema='C3_REVIEW_IMAGE_V1' if review else 'C3_WATCH5_IMAGE_V1', label=REVIEW_LABEL if review else LABEL, trade_approved=False,
                           distance_pct=row.get('distance_pct'), source_image_sha256=row['image_sha256'],
                           candidate=identity)
@@ -246,7 +247,7 @@ def image_bytes(root, item, review=False):
     if hashlib.sha256(data).hexdigest() != item['image_sha256']:
         raise ValueError('WATCH_OUTPUT_IMAGE_HASH_MISMATCH')
     with Image.open(path) as image:
-        if image.format != 'PNG' or image.size != (1400, 1870 if review else 1950 if item.get('watch_observation') else 1810) or json.loads(image.info['c3_review' if review else 'c3_watch5']) != item['review_identity' if review else 'watch_identity']:
+        if image.format != 'PNG' or image.size != (1400, 1870 if review else 1990 if item.get('watch_observation') else 1810) or json.loads(image.info['c3_review' if review else 'c3_watch5']) != item['review_identity' if review else 'watch_identity']:
             raise ValueError('WATCH_OUTPUT_IMAGE_IDENTITY_MISMATCH')
         image.verify()
     return data
