@@ -96,7 +96,7 @@ def main():
     validation.recent_signals=research_history
     for day in [d for d in days if d<=a.end]:
         folder=root/day
-        r=validation.run(folder,root/'financial_cache',live=True,asof=day)
+        r=validation.run(folder,root/'financial_cache',live=True,asof=day,selection_only=True)
         daily.append(dict(asof=day,status=r.get('status'),decision=r.get('decision'),error=r.get('error')))
         if r.get('status')=='COMPLETE':
             s=json.loads((folder/'financial_selection_research.json').read_text())
