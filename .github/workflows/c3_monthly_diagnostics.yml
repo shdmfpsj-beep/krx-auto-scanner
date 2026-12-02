@@ -12,6 +12,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Probe OpenDART corporate code response without exposing credentials
+        env:
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, urllib.request, urllib.parse, urllib.error, io, zipfile, json, re
+          from xml.etree import ElementTree as ET
+          key=os.environ.get('OPENDART_API_KEY','').strip()
+          if not key:
+              print('DART_KEY_MISSING')
+              raise SystemExit(1)
+          try:
+              url='https://opendart.fss.or.kr/api/corpCode.xml?'+urllib.parse.urlencode({'crtfc_key':key})
+              with urllib.request.urlopen(url,timeout=30) as response:
+                  data=response.read()
+                  print('HTTP_STATUS',response.status,'BYTES',len(data))
+              if zipfile.is_zipfile(io.BytesIO(data)):
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      print('ZIP_VALID',z.testzip() is None)
+              else:
+                  try: status=ET.fromstring(data).findtext('status')
+                  except ET.ParseError:
+                      try: status=json.loads(data).get('status')
+                      except (ValueError,AttributeError): status=None
+                  print('DART_API_STATUS',status if re.fullmatch(r'[0-9]{3}',str(status)) else 'UNRECOGNIZED_RESPONSE')
+          except urllib.error.HTTPError as exc:
+              print('HTTP_ERROR',exc.code)
+          except Exception as exc:
+              print('PROBE_ERROR',type(exc).__name__)
+          PY
       - uses: actions/download-artifact@v4
         with:
           name: c3-monthly-entry-research
