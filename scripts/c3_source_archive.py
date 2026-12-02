@@ -163,40 +163,58 @@ class LiveKRX:
         request=urllib.request.Request(url,headers={'AUTH_KEY':self.key,'Accept':'application/json'})
         row=dict(date=day,endpoint=endpoint,attempts=[],status='REQUESTED')
         self.diagnostics['requests'].append(row)
-        for attempt in range(3):
+        market=next(m for m,e in ENDPOINTS.items() if e==endpoint)
+        delays=(10,30,60)
+        for attempt in range(4):
+            started=time.monotonic()
+            record=dict(attempt=attempt+1)
+            row['attempts'].append(record)
             try:
-                with self.opener(request,timeout=25) as response:
+                with self.opener(request,timeout=45) as response:
                     raw=response.read(12*1024*1024+1)
                     row.update(http_status=response.status,content_type=response.headers.get('Content-Type','')[:80])
-                break
+                if len(raw)>12*1024*1024: raise ValueError('KRX_RESPONSE_TOO_LARGE')
+                row.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                record.update(http_status=row['http_status'],bytes=len(raw),sha256=row['sha256'])
+                name=endpoint+'_'+day+'.json'
+                try:
+                    obj=json.loads(raw);rows=obj.get('OutBlock_1') if isinstance(obj,dict) else None
+                except (ValueError,TypeError):
+                    rows=None
+                if not isinstance(rows,list):
+                    exclusive_bytes(self.capture/'rejected'/(name+'.attempt'+str(attempt+1)),raw)
+                    row['status']='INVALID_RESPONSE'
+                    raise ValueError('KRX_INVALID_RESPONSE')
+                record['rows']=len(rows)
+                row.update(rows=len(rows),reported_dates=sorted({str(r.get('BAS_DD','')) for r in rows if isinstance(r,dict)}))
+                if len(rows)<FLOORS[market]:
+                    exclusive_bytes(self.capture/'rejected'/(name+'.attempt'+str(attempt+1)),raw)
+                    row['status']='EMPTY_OUTBLOCK' if not rows else 'PARTIAL_OUTBLOCK'
+                    record['status']=row['status']
+                    if attempt==3: raise ValueError('SOURCE_MARKET_MISSING_'+day+'_'+market)
+                else:
+                    check_rows(rows,day,market)
+                    exclusive_bytes(self.capture/name,raw)
+                    meta=dict(file=name,source_url=url,asof=day,endpoint=endpoint,rows=len(rows),sha256=row['sha256'],
+                        observed_at_utc=datetime.now(timezone.utc).isoformat(),http_status=row['http_status'],content_type=row['content_type'])
+                    exclusive_bytes(self.capture/(endpoint+'_'+day+'.meta.json'),json.dumps(meta).encode())
+                    row['status']='RECEIVED'
+                    record['status']='RECEIVED'
+                    return rows
             except urllib.error.HTTPError as error:
-                row['attempts'].append(dict(http_status=error.code))
-                if error.code not in (408,429,500,502,503,504) or attempt==2:
+                record.update(http_status=error.code)
+                if error.code not in (408,429,500,502,503,504) or attempt==3:
                     row.update(status='HTTP_ERROR',http_status=error.code)
                     raise ValueError('KRX_HTTP_'+str(error.code)) from None
             except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-                row['attempts'].append(dict(exception_type=type(error).__name__))
-                if attempt==2:
+                record.update(exception_type=type(error).__name__)
+                if attempt==3:
                     row['status']='TRANSPORT_ERROR'
                     raise ValueError('KRX_TRANSPORT_'+type(error).__name__) from None
-            self.pause(attempt+1)
-        if len(raw)>12*1024*1024: raise ValueError('KRX_RESPONSE_TOO_LARGE')
-        row.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
-        # Preserve invalid responses too. Diagnostics never include keys, tokens,
-        # arbitrary HTTP exception text, or credential-bearing URLs.
-        name=endpoint+'_'+day+'.json'
-        exclusive_bytes(self.capture/name,raw)
-        try:
-            obj=json.loads(raw);rows=obj.get('OutBlock_1') if isinstance(obj,dict) else None
-            if not isinstance(rows,list): raise ValueError('KRX_OUTBLOCK_MISSING')
-        except (ValueError,TypeError):
-            row['status']='INVALID_RESPONSE';raise ValueError('KRX_INVALID_RESPONSE') from None
-        meta=dict(file=name,source_url=url,asof=day,endpoint=endpoint,rows=len(rows),sha256=row['sha256'],
-            observed_at_utc=datetime.now(timezone.utc).isoformat(),http_status=row['http_status'],content_type=row['content_type'])
-        exclusive_bytes(self.capture/(endpoint+'_'+day+'.meta.json'),json.dumps(meta).encode())
-        row.update(rows=len(rows),reported_dates=sorted({str(r.get('BAS_DD','')) for r in rows if isinstance(r,dict)}),
-            status='RECEIVED' if rows else 'EMPTY_OUTBLOCK')
-        return rows
+            finally:
+                record['elapsed_seconds']=round(time.monotonic()-started,3)
+            self.pause(delays[attempt])
+
 
 
 def same_session_archive(client, asof, diagnostics, download=verified_zip):
