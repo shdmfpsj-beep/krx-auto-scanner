@@ -28,4 +28,25 @@ class FollowTests(unittest.TestCase):
         self.assertEqual(follow(S,D,{},5)['state'],'DATA_INCOMPLETE')
     def test_risk(self):
         self.assertEqual(follow(dict(S,stop_ref=90),D,{},5)['state'],'INVALID_GEOMETRY')
+class CacheTests(unittest.TestCase):
+    def test_reuse_and_corruption(self):
+        import tempfile,json,hashlib
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'research/monthly_cache'))
+        from monthly_cache import CachedKRX
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);cache=root/'cache';cache.mkdir()
+            day=D[0];endpoint='stk_bydd_trd';name=endpoint+'_'+day+'.json'
+            rows=[dict(BAS_DD=day,MKT_NM='KOSPI',ISU_CD=f'{i:06}',ISU_NM='fixture',
+                       **bar(100,101,99,100),ACC_TRDVAL=10000) for i in range(500)]
+            raw=json.dumps({'OutBlock_1':rows}).encode()
+            (cache/name).write_bytes(raw)
+            (cache/(endpoint+'_'+day+'.meta.json')).write_text(json.dumps(dict(
+                sha256=hashlib.sha256(raw).hexdigest(),asof=day,endpoint=endpoint,rows=500,file=name)))
+            diag={'requests':[]}
+            provider=CachedKRX('',root/'out',diag,cache)
+            self.assertEqual(provider.fetch(day,endpoint),rows)
+            self.assertEqual(diag['requests'][0]['status'],'RESEARCH_CACHE_HIT')
+            (cache/name).write_bytes(raw+b' ')
+            with self.assertRaisesRegex(ValueError,'RESEARCH_CACHE_INTEGRITY'):
+                provider.fetch(day,endpoint)
 if __name__=='__main__':unittest.main()
