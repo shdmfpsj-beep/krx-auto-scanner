@@ -1,0 +1,43 @@
+name: C3 Monthly Research Diagnostics (NO SEND)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/c3_monthly_diagnostics.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: c3-monthly-entry-research
+          run-id: 46882234956
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Extract compact diagnostics
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path('previous')
+          out=Path('diagnostics')
+          out.mkdir()
+          names={'krx_collection.log','validation_result.json','financial_pool_gate.json','financial_selection_research.json','source_diagnostics.json','source_provenance.json','summary.json','window_statistics.json','duplicate_signal_audit.json'}
+          for p in root.rglob('*'):
+              if p.is_file() and (p.name in names or ('diagnostic' in p.name and p.suffix=='.json')) and p.stat().st_size<5000000:
+                  dest=out/p.relative_to(root)
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(p,dest)
+          for p in sorted(out.rglob('krx_collection.log')):
+              print(str(p),p.read_text(errors='replace')[-2500:])
+          print('Diagnostic files:',sum(p.is_file() for p in out.rglob('*')))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-monthly-diagnostics
+          path: diagnostics
+          retention-days: 7
