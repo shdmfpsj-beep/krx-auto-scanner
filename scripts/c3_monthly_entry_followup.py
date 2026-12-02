@@ -142,4 +142,5 @@ def main():
         status='INCOMPLETE' if any(x['status']!='COMPLETE' for x in daily) else 'REPLAY_COMPLETE',
         caveats=['OHLC touch is assumed fill, not actual execution','corporate actions require separate validation',
                  'gross returns, no fees','extended windows are research only']))
+    if any(x['status']!='COMPLETE' for x in daily):raise SystemExit(2)
 if __name__=='__main__':main()
