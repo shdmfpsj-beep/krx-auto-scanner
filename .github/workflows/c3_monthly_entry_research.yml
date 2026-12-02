@@ -4,13 +4,15 @@ on:
     branches: [main]
     paths:
       - 'scripts/c3_monthly_entry_followup.py'
+      - 'scripts/c3_balanced_validation.py'
       - 'tests/test_c3_monthly_entry_followup.py'
       - 'research/monthly_cache/**'
       - '.github/workflows/c3_monthly_entry_research.yml'
   push:
-    branches: [research/november-entry-followup]
+    branches: [main, research/november-entry-followup]
     paths:
       - 'scripts/c3_monthly_entry_followup.py'
+      - 'scripts/c3_balanced_validation.py'
       - 'tests/test_c3_monthly_entry_followup.py'
       - 'research/monthly_cache/**'
       - '.github/workflows/c3_monthly_entry_research.yml'
@@ -47,7 +49,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pandas numpy matplotlib pillow exchange-calendars requests
-      - run: python -m py_compile scripts/c3_monthly_entry_followup.py research/monthly_cache/monthly_cache.py research/monthly_cache/sitecustomize.py
+      - run: python -m py_compile scripts/c3_balanced_validation.py scripts/c3_monthly_entry_followup.py research/monthly_cache/monthly_cache.py research/monthly_cache/sitecustomize.py
       - run: python -m unittest discover -s tests -p test_c3_monthly_entry_followup.py -v
       - name: Run isolated historical analysis
         if: github.event_name == 'workflow_dispatch'
