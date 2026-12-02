@@ -69,6 +69,17 @@ def main():
     days=sessions(a.start,a.through);selected=[];daily=[];history={}
     os.environ['C3_RESEARCH_RAW_CACHE']=str(root/'shared_raw')
     os.environ['PYTHONPATH']=str(validation.REPO/'scripts')+os.pathsep+str(validation.REPO/'research/monthly_cache')
+    # Monthly research needs selection evidence, not PNG or delivery rehearsal.
+    original_subprocess=validation.subprocess.run
+    def logged_subprocess(args,*args2,**kwargs):
+        try:
+            return original_subprocess(args,*args2,**kwargs)
+        except validation.subprocess.CalledProcessError as exc:
+            if isinstance(args,list) and any('c3_all_candidate_report.py' in str(x) for x in args):
+                target=Path(args[args.index('--out')+1]).parent
+                (target/'candidate_report_error.log').write_text(str(exc.stderr or '')+'\n'+str(exc.stdout or ''))
+            raise
+    validation.subprocess.run=logged_subprocess
     original_environment=validation.collection_environment
     def research_environment(folder,asof=None):
         env=original_environment(folder,asof)
@@ -108,7 +119,7 @@ def main():
     results=[]
     for s in selected:
         future=[d for d in days if d>s['signal_date']]
-        expiry=str(s.get('entry_valid_until') or '').replace('-','')
+        expiry=str(s.get('entry_valid_until') or '')[:10].replace('-','')
         if len(expiry)==8 and expiry.isdigit() and expiry>=s['signal_date']:
             original_days=[d for d in future if d<=expiry]
             baseline=follow(s,future,prices[s['code']],len(original_days)) if original_days else dict(state='PASS' if a.through>=expiry else 'PENDING_OBSERVATION')
