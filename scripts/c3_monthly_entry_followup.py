@@ -67,6 +67,12 @@ def main():
     root=a.out.resolve();root.mkdir(parents=True,exist_ok=False)
     for key in ('TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID'):os.environ.pop(key,None)
     days=sessions(a.start,a.through);selected=[];daily=[];history={}
+    seed=os.environ.get('C3_RESEARCH_SEED_RAW')
+    if seed:
+        source=Path(seed)
+        if not source.is_dir() or not any(source.glob('*.meta.json')):
+            raise ValueError('RESEARCH_SEED_RAW_MISSING')
+        shutil.copytree(source,root/'shared_raw')
     os.environ['C3_RESEARCH_RAW_CACHE']=str(root/'shared_raw')
     os.environ['PYTHONPATH']=str(validation.REPO/'scripts')+os.pathsep+str(validation.REPO/'research/monthly_cache')
     # Monthly research needs selection evidence, not PNG or delivery rehearsal.
