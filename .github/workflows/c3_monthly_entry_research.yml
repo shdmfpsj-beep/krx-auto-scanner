@@ -65,6 +65,38 @@ jobs:
           PY
       - run: python -m py_compile scripts/c3_balanced_validation.py scripts/c3_monthly_entry_followup.py research/monthly_cache/monthly_cache.py research/monthly_cache/sitecustomize.py
       - run: python -m unittest discover -s tests -p test_c3_monthly_entry_followup.py -v
+      - name: OpenDART readiness gate (research only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import os, io, zipfile, json, re, urllib.request, urllib.parse, urllib.error
+          from xml.etree import ElementTree as ET
+          from dart_financial_screen import parse_corps
+          key=os.environ.get('OPENDART_API_KEY','').strip()
+          if not key:
+              raise SystemExit('DART_KEY_MISSING')
+          try:
+              url='https://opendart.fss.or.kr/api/corpCode.xml?'+urllib.parse.urlencode({'crtfc_key':key})
+              with urllib.request.urlopen(url,timeout=30) as response:
+                  data=response.read()
+              if not zipfile.is_zipfile(io.BytesIO(data)):
+                  try: status=ET.fromstring(data).findtext('status')
+                  except ET.ParseError:
+                      try: status=json.loads(data).get('status')
+                      except (ValueError,AttributeError): status=None
+                  safe=status if re.fullmatch(r'[0-9]{3}',str(status)) else 'UNRECOGNIZED_RESPONSE'
+                  raise SystemExit('DART_NOT_READY_'+safe)
+              mapping=parse_corps(data)
+              if not mapping:
+                  raise SystemExit('DART_EMPTY_CORPCODE_MAP')
+              print('DART_READY',len(mapping))
+          except urllib.error.HTTPError as exc:
+              raise SystemExit('DART_HTTP_'+str(exc.code)) from None
+          except Exception as exc:
+              raise SystemExit('DART_PROBE_'+type(exc).__name__) from None
+          PY
       - uses: actions/download-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.reuse_run != ''
         with:
