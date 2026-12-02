@@ -1,0 +1,56 @@
+name: C3 Monthly Entry Research (NO SEND)
+on:
+  push:
+    branches: [research/november-entry-followup]
+    paths:
+      - 'scripts/c3_monthly_entry_followup.py'
+      - 'tests/test_c3_monthly_entry_followup.py'
+      - '.github/workflows/c3_monthly_entry_research.yml'
+  workflow_dispatch:
+    inputs:
+      start:
+        default: '20261101'
+        type: string
+      end:
+        default: '20261130'
+        type: string
+      through:
+        default: '20261202'
+        type: string
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            tests
+            receipts
+            reports
+            .github/workflows/c3_top5_daily_telegram.yml
+            !scripts/import*
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas numpy matplotlib pillow exchange-calendars requests
+      - run: python -m unittest discover -s tests -p test_c3_monthly_entry_followup.py -v
+      - name: Run isolated historical analysis
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          THROUGH: ${{ inputs.through }}
+        run: python scripts/c3_monthly_entry_followup.py --start "$START" --end "$END" --through "$THROUGH" --out output/monthly_research
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: c3-monthly-entry-research
+          path: output/monthly_research/
+          retention-days: 30
