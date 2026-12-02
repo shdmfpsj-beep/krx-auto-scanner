@@ -52,7 +52,7 @@ jobs:
       - name: Run isolated historical analysis
         if: github.event_name == 'workflow_dispatch'
         env:
-          PYTHONPATH: research/monthly_cache:scripts
+          PYTHONPATH: ${{ github.workspace }}/research/monthly_cache:${{ github.workspace }}/scripts
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
           OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
           START: ${{ inputs.start }}
