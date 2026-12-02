@@ -20,14 +20,15 @@ def follow(signal, days, bars, window):
     if not 0 < stop < lo <= hi or (hi-stop)/hi > .05+1e-9:
         return dict(state='INVALID_GEOMETRY')
     entry=None
+    prior_close=float(signal.get('asof_close') or 0)
     for n, day in enumerate(days[:window],1):
         b=bars.get(day)
         if b is None:return dict(state='DATA_INCOMPLETE')
         o,h,l,c=(float(str(b[k]).replace(',','')) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC'))
         if float(str(b['ACC_TRDVOL']).replace(',',''))<=0:continue
-        previous=bars.get(days[n-2]) if n>1 else None
-        if previous and float(str(previous['TDD_CLSPRC']).replace(',',''))>0 and abs(c/float(str(previous['TDD_CLSPRC']).replace(',',''))-1)>.35:
+        if prior_close>0 and abs(c/prior_close-1)>.35:
             return dict(state='PRICE_DISCONTINUITY_REVIEW',date=day)
+        prior_close=c
         if o<=stop:return dict(state='INVALIDATED_BEFORE_ENTRY',date=day)
         if l<=hi and h>=lo:
             if o<lo:return dict(state='GAP_BELOW_ZONE_AMBIGUOUS',date=day)
@@ -40,6 +41,9 @@ def follow(signal, days, bars, window):
                 b2=bars.get(later)
                 if b2 is None:return dict(result,state='DATA_INCOMPLETE_AFTER_ENTRY')
                 if float(str(b2['ACC_TRDVOL']).replace(',',''))<=0:continue
+                next_close=float(str(b2['TDD_CLSPRC']).replace(',',''))
+                if c>0 and abs(next_close/c-1)>.35:
+                    return dict(result,state='PRICE_DISCONTINUITY_REVIEW_AFTER_ENTRY',date=later)
                 if result['state']=='STOP_TRIGGERED':
                     result.update(state='STOP_EXIT_ASSUMED',exit_date=later,exit_price=float(str(b2['TDD_OPNPRC']).replace(',','')))
                     break
@@ -104,6 +108,13 @@ def main():
     results=[]
     for s in selected:
         future=[d for d in days if d>s['signal_date']]
+        expiry=str(s.get('entry_valid_until') or '').replace('-','')
+        if len(expiry)==8 and expiry.isdigit() and expiry>=s['signal_date']:
+            original_days=[d for d in future if d<=expiry]
+            baseline=follow(s,future,prices[s['code']],len(original_days)) if original_days else dict(state='PASS' if a.through>=expiry else 'PENDING_OBSERVATION')
+            if baseline['state']=='PASS' and a.through<expiry:baseline['state']='PENDING_OBSERVATION'
+        else:baseline=dict(state='ORIGINAL_EXPIRY_UNKNOWN')
+        results.append(dict(code=s['code'],name=s.get('name'),signal_date=s['signal_date'],window='ORIGINAL',original_valid_until=s.get('entry_valid_until'),research_extended_window=False,**baseline))
         for window in (1,3,5,10,20):
             results.append(dict(code=s['code'],name=s.get('name'),signal_date=s['signal_date'],
                 window=window,original_valid_until=s.get('entry_valid_until'),
@@ -113,7 +124,7 @@ def main():
     with (root/'followup.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(results)
     stats=[]
-    for window in (1,3,5,10,20):
+    for window in ('ORIGINAL',1,3,5,10,20):
         group=[r for r in results if r['window']==window]
         filled=[r for r in group if 'entry_price' in r and 'peak_return_pct' in r]
         resolved=[r for r in group if r['state'] in ('PASS','INVALIDATED_BEFORE_ENTRY','TOUCH_ASSUMED_FILL','STOP_TRIGGERED','STOP_EXIT_ASSUMED')]
