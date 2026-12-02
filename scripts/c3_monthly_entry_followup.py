@@ -1,0 +1,104 @@
+"""Research only. Never sends orders or Telegram. Daily OHLC is not fill proof."""
+import argparse
+import csv
+import json
+import os
+from pathlib import Path
+from datetime import datetime
+import exchange_calendars as xc
+import c3_balanced_validation as validation
+from c3_source_archive import LiveKRX, ENDPOINTS
+
+def sessions(start, end):
+    return [x.strftime('%Y%m%d') for x in xc.get_calendar('XKRX').sessions_in_range(
+        datetime.strptime(start,'%Y%m%d').date(), datetime.strptime(end,'%Y%m%d').date())]
+
+def follow(signal, days, bars, window):
+    lo, hi, stop = (float(signal[k]) for k in ('entry_low','entry_high','stop_ref'))
+    if not 0 < stop < lo <= hi or (hi-stop)/hi > .05+1e-9:
+        return dict(state='INVALID_GEOMETRY')
+    entry=None
+    for n, day in enumerate(days[:window],1):
+        b=bars.get(day)
+        if b is None:return dict(state='DATA_INCOMPLETE')
+        o,h,l,c=(float(b[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC'))
+        if float(b['ACC_TRDVOL'])<=0:continue
+        if o<=stop:return dict(state='INVALIDATED_BEFORE_ENTRY',date=day)
+        if l<=hi and h>=lo:
+            if o<lo:return dict(state='GAP_BELOW_ZONE_AMBIGUOUS',date=day)
+            entry=o if o<=hi else hi
+            result=dict(state='TOUCH_ASSUMED_FILL',entry_date=day,wait_sessions=n,entry_price=entry,
+                        entry_day_high_excluded=True)
+            peak=max(entry,c); trough=min(entry,c)
+            if c<stop:result.update(state='STOP_TRIGGERED',stop_date=day)
+            for later in days[n:]:
+                b2=bars.get(later)
+                if b2 is None:return dict(result,state='DATA_INCOMPLETE_AFTER_ENTRY')
+                if float(b2['ACC_TRDVOL'])<=0:continue
+                if result['state']=='STOP_TRIGGERED':
+                    result.update(state='STOP_EXIT_ASSUMED',exit_date=later,exit_price=float(b2['TDD_OPNPRC']))
+                    break
+                peak=max(peak,float(b2['TDD_HGPRC']));trough=min(trough,float(b2['TDD_LWPRC']))
+                c=float(b2['TDD_CLSPRC'])
+                if c<stop:result.update(state='STOP_TRIGGERED',stop_date=later)
+            result.update(peak_return_pct=100*(peak/entry-1),adverse_return_pct=100*(trough/entry-1),
+                          mark_return_pct=100*(result.get('exit_price',c)/entry-1))
+            return result
+        if c<stop:return dict(state='INVALIDATED_BEFORE_ENTRY',date=day)
+    return dict(state='PASS' if len(days)>=window else 'PENDING_OBSERVATION')
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--start',default='20261101');p.add_argument('--end',default='20261130')
+    p.add_argument('--through',required=True);p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args()
+    if not a.start<=a.end<=a.through:raise ValueError('INVALID_RANGE')
+    root=a.out.resolve();root.mkdir(parents=True,exist_ok=False)
+    for key in ('TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID'):os.environ.pop(key,None)
+    days=sessions(a.start,a.through);selected=[];daily=[];history={}
+    original=validation.recent_signals
+    def research_history(asof, prior_sessions, receipts, ledger):
+        prior=[d for d in prior_sessions if d<asof][-20:]
+        # Seed only from pre-period receipts/ledger, never actual signals inside replay period.
+        seed=original(a.start, [d for d in prior if d<a.start], receipts, ledger)
+        return seed | {c for d in prior for c in history.get(d,[])}
+    validation.recent_signals=research_history
+    for day in [d for d in days if d<=a.end]:
+        folder=root/day
+        r=validation.run(folder,root/'financial_cache',live=True,asof=day)
+        daily.append(dict(asof=day,status=r.get('status'),decision=r.get('decision'),error=r.get('error')))
+        if r.get('status')=='COMPLETE':
+            s=json.loads((folder/'financial_selection_research.json').read_text())
+            history[day]=[x['code'] for x in s['selected']]
+            selected.extend(dict(x,signal_date=day) for x in s['selected'])
+        validation.write(root/'daily.json',daily)
+        validation.write(root/'signals.json',selected)
+    diag={'requests':[]}; provider=LiveKRX(os.environ['KRX_AUTH_KEY'],root/'evaluation_raw',diag)
+    wanted={x['code'] for x in selected}; prices={c:{} for c in wanted}
+    for day in days:
+        if not wanted:break
+        try:
+            for market, endpoint in ENDPOINTS.items():
+                for row in provider.fetch(day,endpoint):
+                    if row['ISU_CD'] in wanted:prices[row['ISU_CD']][day]=row
+        except Exception:
+            for series in prices.values():series.pop(day,None)
+        validation.write(root/'evaluation_diagnostics.json',diag)
+    results=[]
+    for s in selected:
+        future=[d for d in days if d>s['signal_date']]
+        for window in (1,3,5,10,20):
+            results.append(dict(code=s['code'],name=s.get('name'),signal_date=s['signal_date'],
+                window=window,original_valid_until=s.get('entry_valid_until'),
+                research_extended_window=True,**follow(s,future,prices[s['code']],window)))
+    validation.write(root/'followup.json',results)
+    fields=sorted({k for row in results for k in row}) or ['code','state']
+    with (root/'followup.csv').open('w',encoding='utf-8-sig',newline='') as f:
+        w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(results)
+    validation.write(root/'summary.json',dict(expected_days=len([d for d in days if d<=a.end]),
+        completed_days=sum(x['status']=='COMPLETE' for x in daily),signals=len(selected),
+        observation_through=a.through,telegram_sent=0,orders_enabled=False,
+        status='INCOMPLETE' if any(x['status']!='COMPLETE' for x in daily) else 'REPLAY_COMPLETE',
+        caveats=['OHLC touch is assumed fill, not actual execution','corporate actions require separate validation',
+                 'gross returns, no fees','extended windows are research only']))
+if __name__=='__main__':main()
