@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/c3_monthly_entry_followup.py'
       - 'tests/test_c3_monthly_entry_followup.py'
+      - 'research/monthly_cache/**'
       - '.github/workflows/c3_monthly_entry_research.yml'
   workflow_dispatch:
     inputs:
@@ -29,6 +30,7 @@ jobs:
           sparse-checkout: |
             scripts
             tests
+            research/monthly_cache
             receipts
             reports
             .github/workflows/c3_top5_daily_telegram.yml
@@ -38,6 +40,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pandas numpy matplotlib pillow exchange-calendars requests
+      - run: python -m py_compile scripts/c3_monthly_entry_followup.py research/monthly_cache/monthly_cache.py research/monthly_cache/sitecustomize.py
       - run: python -m unittest discover -s tests -p test_c3_monthly_entry_followup.py -v
       - name: Run isolated historical analysis
         if: github.event_name == 'workflow_dispatch'
