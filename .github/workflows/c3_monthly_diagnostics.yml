@@ -15,7 +15,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: c3-monthly-entry-research
-          run-id: 46882234956
+          run-id: 46891659690
           github-token: ${{ github.token }}
           path: previous
       - name: Extract compact diagnostics
@@ -32,9 +32,11 @@ jobs:
                   dest=out/p.relative_to(root)
                   dest.parent.mkdir(parents=True,exist_ok=True)
                   shutil.copyfile(p,dest)
-          for p in sorted(out.rglob('krx_collection.log')):
-              print(str(p),p.read_text(errors='replace')[-2500:])
-          day=root/'20261105'
+          for p in sorted(root.glob('*/financial_pool_gate.json')):
+              import json
+              v=json.loads(p.read_text())
+              print('FINANCE_DAY',p.parent.name, v.get('status'), v.get('financial_collection_error'), v.get('error'))
+          day=root/'20261102'
           for p in sorted(day.rglob('*.json')):
               if any(k in p.name.lower() for k in ('financial','validation','summary','decision')) and 'raw' not in p.parts and p.stat().st_size<200000:
                   import json
@@ -42,7 +44,7 @@ jobs:
                   def errors(v,path=''):
                       if isinstance(v,dict):
                           for k,x in v.items():
-                              if any(t in k.lower() for t in ('error','reason','status','code','decision')):
+                              if any(t in k.lower() for t in ('error','reason','status','code','decision','message','state')):
                                   if isinstance(x,(str,int,float,bool)) or x is None: print(path+'/'+k,str(x)[:400])
                               if isinstance(x,(dict,list)): errors(x,path+'/'+k)
                       elif isinstance(v,list):
