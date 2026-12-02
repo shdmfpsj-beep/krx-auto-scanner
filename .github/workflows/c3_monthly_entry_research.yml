@@ -27,8 +27,13 @@ on:
       through:
         default: '20261201'
         type: string
+      reuse_run:
+        description: 'Previous research run ID (optional)'
+        default: '46882234956'
+        type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   research:
     runs-on: ubuntu-latest
@@ -60,12 +65,20 @@ jobs:
           PY
       - run: python -m py_compile scripts/c3_balanced_validation.py scripts/c3_monthly_entry_followup.py research/monthly_cache/monthly_cache.py research/monthly_cache/sitecustomize.py
       - run: python -m unittest discover -s tests -p test_c3_monthly_entry_followup.py -v
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.reuse_run != ''
+        with:
+          name: c3-monthly-entry-research
+          run-id: ${{ inputs.reuse_run }}
+          github-token: ${{ github.token }}
+          path: previous_research
       - name: Run isolated historical analysis
         if: github.event_name == 'workflow_dispatch'
         env:
           PYTHONPATH: ${{ github.workspace }}/research/monthly_cache:${{ github.workspace }}/scripts
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
           OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+          C3_RESEARCH_SEED_RAW: ${{ inputs.reuse_run != '' && format('{0}/previous_research/shared_raw', github.workspace) || '' }}
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
           THROUGH: ${{ inputs.through }}
