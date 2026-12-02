@@ -2,6 +2,8 @@
 import argparse
 import csv
 import json
+import hashlib
+import shutil
 import os
 from pathlib import Path
 from datetime import datetime
@@ -21,8 +23,8 @@ def follow(signal, days, bars, window):
     for n, day in enumerate(days[:window],1):
         b=bars.get(day)
         if b is None:return dict(state='DATA_INCOMPLETE')
-        o,h,l,c=(float(b[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC'))
-        if float(b['ACC_TRDVOL'])<=0:continue
+        o,h,l,c=(float(str(b[k]).replace(',','')) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC'))
+        if float(str(b['ACC_TRDVOL']).replace(',',''))<=0:continue
         if o<=stop:return dict(state='INVALIDATED_BEFORE_ENTRY',date=day)
         if l<=hi and h>=lo:
             if o<lo:return dict(state='GAP_BELOW_ZONE_AMBIGUOUS',date=day)
@@ -34,12 +36,12 @@ def follow(signal, days, bars, window):
             for later in days[n:]:
                 b2=bars.get(later)
                 if b2 is None:return dict(result,state='DATA_INCOMPLETE_AFTER_ENTRY')
-                if float(b2['ACC_TRDVOL'])<=0:continue
+                if float(str(b2['ACC_TRDVOL']).replace(',',''))<=0:continue
                 if result['state']=='STOP_TRIGGERED':
-                    result.update(state='STOP_EXIT_ASSUMED',exit_date=later,exit_price=float(b2['TDD_OPNPRC']))
+                    result.update(state='STOP_EXIT_ASSUMED',exit_date=later,exit_price=float(str(b2['TDD_OPNPRC']).replace(',','')))
                     break
-                peak=max(peak,float(b2['TDD_HGPRC']));trough=min(trough,float(b2['TDD_LWPRC']))
-                c=float(b2['TDD_CLSPRC'])
+                peak=max(peak,float(str(b2['TDD_HGPRC']).replace(',','')));trough=min(trough,float(str(b2['TDD_LWPRC']).replace(',','')))
+                c=float(str(b2['TDD_CLSPRC']).replace(',',''))
                 if c<stop:result.update(state='STOP_TRIGGERED',stop_date=later)
             result.update(peak_return_pct=100*(peak/entry-1),adverse_return_pct=100*(trough/entry-1),
                           mark_return_pct=100*(result.get('exit_price',c)/entry-1))
@@ -56,6 +58,15 @@ def main():
     root=a.out.resolve();root.mkdir(parents=True,exist_ok=False)
     for key in ('TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID'):os.environ.pop(key,None)
     days=sessions(a.start,a.through);selected=[];daily=[];history={}
+    os.environ['C3_RESEARCH_RAW_CACHE']=str(root/'shared_raw')
+    os.environ['PYTHONPATH']=str(validation.REPO/'scripts')+os.pathsep+str(validation.REPO/'research/monthly_cache')
+    original_environment=validation.collection_environment
+    def research_environment(folder,asof=None):
+        env=original_environment(folder,asof)
+        env['PYTHONPATH']=str(validation.REPO/'research/monthly_cache')+os.pathsep+str(validation.REPO/'scripts')
+        env.pop('GH_TOKEN',None)
+        return env
+    validation.collection_environment=research_environment
     original=validation.recent_signals
     def research_history(asof, prior_sessions, receipts, ledger):
         prior=[d for d in prior_sessions if d<asof][-20:]
@@ -73,7 +84,8 @@ def main():
             selected.extend(dict(x,signal_date=day) for x in s['selected'])
         validation.write(root/'daily.json',daily)
         validation.write(root/'signals.json',selected)
-    diag={'requests':[]}; provider=LiveKRX(os.environ['KRX_AUTH_KEY'],root/'evaluation_raw',diag)
+    from monthly_cache import CachedKRX
+    diag={'requests':[]}; provider=CachedKRX(os.environ['KRX_AUTH_KEY'],root/'evaluation_raw',diag,root/'shared_raw')
     wanted={x['code'] for x in selected}; prices={c:{} for c in wanted}
     for day in days:
         if not wanted:break
@@ -95,6 +107,19 @@ def main():
     fields=sorted({k for row in results for k in row}) or ['code','state']
     with (root/'followup.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(results)
+    stats=[]
+    for window in (1,3,5,10,20):
+        group=[r for r in results if r['window']==window]
+        filled=[r for r in group if 'entry_price' in r and 'peak_return_pct' in r]
+        resolved=[r for r in group if r['state'] in ('PASS','INVALIDATED_BEFORE_ENTRY','TOUCH_ASSUMED_FILL','STOP_TRIGGERED','STOP_EXIT_ASSUMED')]
+        stats.append(dict(window=window,signals=len(group),resolved=len(resolved),filled=len(filled),
+            pending=sum(r['state']=='PENDING_OBSERVATION' for r in group),
+            ambiguous_or_missing=len(group)-len(resolved)-sum(r['state']=='PENDING_OBSERVATION' for r in group),
+            resolved_fill_rate_pct=100*len(filled)/len(resolved) if resolved else None,
+            average_peak_pct=sum(r['peak_return_pct'] for r in filled)/len(filled) if filled else None,
+            stop_count=sum(r['state'] in ('STOP_TRIGGERED','STOP_EXIT_ASSUMED') for r in filled),
+            target_counts={str(t):sum(r['peak_return_pct']>=t for r in filled) for t in (10,15,20)}))
+    validation.write(root/'window_statistics.json',stats)
     validation.write(root/'summary.json',dict(expected_days=len([d for d in days if d<=a.end]),
         completed_days=sum(x['status']=='COMPLETE' for x in daily),signals=len(selected),
         observation_through=a.through,telegram_sent=0,orders_enabled=False,
