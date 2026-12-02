@@ -34,6 +34,23 @@ jobs:
                   shutil.copyfile(p,dest)
           for p in sorted(out.rglob('krx_collection.log')):
               print(str(p),p.read_text(errors='replace')[-2500:])
+          day=root/'20261105'
+          for p in sorted(day.rglob('*.json')):
+              if any(k in p.name.lower() for k in ('financial','validation','summary','decision')) and 'raw' not in p.parts and p.stat().st_size<200000:
+                  import json
+                  obj=json.loads(p.read_text())
+                  def errors(v,path=''):
+                      if isinstance(v,dict):
+                          for k,x in v.items():
+                              if any(t in k.lower() for t in ('error','reason','status','code','decision')):
+                                  if isinstance(x,(str,int,float,bool)) or x is None: print(path+'/'+k,str(x)[:400])
+                              if isinstance(x,(dict,list)): errors(x,path+'/'+k)
+                      elif isinstance(v,list):
+                          for i,x in enumerate(v): errors(x,path+'/'+str(i))
+                  print('FINANCIAL_DIAGNOSTIC',p.relative_to(root))
+                  errors(obj)
+          cache=root/'shared_raw'
+          print('SHARED_RAW_FILES',sum(p.is_file() for p in cache.glob('*')))
           print('Diagnostic files:',sum(p.is_file() for p in out.rglob('*')))
           PY
       - uses: actions/upload-artifact@v4
