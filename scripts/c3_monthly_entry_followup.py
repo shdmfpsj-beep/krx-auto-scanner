@@ -25,6 +25,9 @@ def follow(signal, days, bars, window):
         if b is None:return dict(state='DATA_INCOMPLETE')
         o,h,l,c=(float(str(b[k]).replace(',','')) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC'))
         if float(str(b['ACC_TRDVOL']).replace(',',''))<=0:continue
+        previous=bars.get(days[n-2]) if n>1 else None
+        if previous and float(str(previous['TDD_CLSPRC']).replace(',',''))>0 and abs(c/float(str(previous['TDD_CLSPRC']).replace(',',''))-1)>.35:
+            return dict(state='PRICE_DISCONTINUITY_REVIEW',date=day)
         if o<=stop:return dict(state='INVALIDATED_BEFORE_ENTRY',date=day)
         if l<=hi and h>=lo:
             if o<lo:return dict(state='GAP_BELOW_ZONE_AMBIGUOUS',date=day)
@@ -54,6 +57,8 @@ def main():
     p.add_argument('--start',default='20261101');p.add_argument('--end',default='20261130')
     p.add_argument('--through',required=True);p.add_argument('--out',type=Path,required=True)
     a=p.parse_args()
+    from zoneinfo import ZoneInfo
+    if a.through>=datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y%m%d'):raise ValueError('OBSERVATION_MUST_BE_COMPLETED_PRIOR_DAY')
     if not a.start<=a.end<=a.through:raise ValueError('INVALID_RANGE')
     root=a.out.resolve();root.mkdir(parents=True,exist_ok=False)
     for key in ('TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID'):os.environ.pop(key,None)
