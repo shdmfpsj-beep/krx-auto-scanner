@@ -93,7 +93,7 @@ def collection_environment(root, asof=None):
     return env
 
 
-def run(root, cache_root, source=None, live=False, asof=None):
+def run(root, cache_root, source=None, live=False, asof=None, selection_only=False):
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     # Guard against accidentally overwriting the existing working outputs.
@@ -202,6 +202,15 @@ def run(root, cache_root, source=None, live=False, asof=None):
             write(root/(name+'.json'), value)
         decisions = decision_report(receipt, geometry, selection, financial)
         save_decisions(root, decisions)
+        if selection_only:
+            summary.update(status='ERROR' if selection['decision']=='ERROR' else 'REVIEW_REQUIRED' if selection['decision']=='REVIEW_REQUIRED' else 'COMPLETE',
+                asof=pool['asof'], decision=selection['decision'], operational_status=selection.get('operational_status'),
+                selected_codes=[x['code'] for x in selection['selected']], technical_candidates=len(pool['candidates']),
+                requested_financial=len(stocks), financial_evidence_status=financial['status'],
+                selection_only=True, delivery_status='NOT_REQUESTED_RESEARCH')
+            write(root/'validation_result.json', summary)
+            print(json.dumps(summary, ensure_ascii=False))
+            return summary
         # Produce diagnostics even when finance is incomplete; no send is possible.
         args = [sys.executable, str(REPO/'scripts/c3_all_candidate_report.py'), '--pool', str(root/'qualified_chart_pool.json'),
                 '--selection', str(root/'financial_selection_research.json'), '--financial', str(root/'financial_pool_gate.json'),
