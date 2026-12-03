@@ -44,6 +44,16 @@ class TestMobilePreview(unittest.TestCase):
         self.assertEqual(contextual[:2],bare[:2])
         self.assertIn('가격 강세와 불일치',contextual[2])
 
+    def test_turnover_persistence_and_price_warning_can_share_one_line(self):
+        r=self.r|{'direction_context':{'label':'ATTENTION_WITH_COUNTEREVIDENCE',
+                  'scope':'DESCRIPTIVE_NOT_SCORE_OR_ADMISSION'},
+                  'attention_persistence_context':{'label':'ONE_DAY_DOMINANT_SHOCK',
+                  'scope':'DESCRIPTIVE_NOT_SCORE_OR_ADMISSION'}}
+        emitted=value_lines(self.asof,r,self.i)
+        self.assertIn('가격 강세와 불일치',emitted[2])
+        self.assertIn('하루 집중',emitted[2])
+        self.assertEqual(emitted[:2],value_lines(self.asof,self.r,self.i)[:2])
+
     def test_missing_financial_approval_cannot_get_footer_entry_numbers(self):
         i=self.i|{'status':'REVIEW_REQUIRED','financial_verdict':'REVIEW_REQUIRED','top5':False}
         r=self.r|{'archived_native_decision':{k:i[k] for k in ('status','financial_verdict','top5')}}

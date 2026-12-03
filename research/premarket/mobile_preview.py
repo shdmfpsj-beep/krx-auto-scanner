@@ -19,6 +19,11 @@ SCHEMA_PREVIEW='NEXTGEN_RESEARCH_MOBILE_PREVIEW_V1'
 PROD_META='c3_candidate'
 META='research_nextgen_preview'
 PROD_SIZE=(1400,1710)
+PERSISTENCE_TEXT={
+    'ONE_DAY_DOMINANT_SHOCK':'하루 집중',
+    'FIRST_SUSTAINED_PICKUP_IN_4_WINDOWS':'최근 누적 확인',
+    'SUSTAINED_PICKUP_OBSERVED_IN_PRIOR_WINDOWS':'이전부터 누적',
+}
 DIRECTION_TEXT={
     'ATTENTION_WITH_COUNTEREVIDENCE':'가격 강세와 불일치',
     'ATTENTION_WITHOUT_PRICE_CONFIRMATION':'가격 강세 미확인',
@@ -96,7 +101,10 @@ def value_lines(asof, row, info):
         direction=row.get('direction_context') or {}
         qualifier=(DIRECTION_TEXT.get(direction.get('label')) if
                    direction.get('scope')=='DESCRIPTIVE_NOT_SCORE_OR_ADMISSION' else None)
-        explanation=qualifier or f'순위 백분위 {move:+.1f}점'
+        shape=row.get('attention_persistence_context') or {}
+        duration=(PERSISTENCE_TEXT.get(shape.get('label')) if
+                  shape.get('scope')=='DESCRIPTIVE_NOT_SCORE_OR_ADMISSION' else None)
+        explanation=' · '.join(x for x in (qualifier,duration) if x) or f'순위 백분위 {move:+.1f}점'
         context=f'거래대금 시장 비중 {share:.2f}배  ·  {explanation}'
     else:
         context='거래대금 변화: 확인 가능한 연속 자료 부족'
