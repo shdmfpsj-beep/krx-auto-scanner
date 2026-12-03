@@ -40,6 +40,12 @@ jobs:
                   return urllib.request.urlopen(req,timeout=15)
               except urllib.error.HTTPError as e:
                   body=e.read(65536)
+                  try:
+                      obj=json.loads(body)
+                      safe={k:str(v)[:300].replace(os.environ['KRX_AUTH_KEY'],'[REDACTED]') for k,v in obj.items() if k.lower() in ('status','code','error','message','errorcode','errormessage','path') and isinstance(v,(str,int))}
+                      print('HTTP_ERROR_FIELDS',json.dumps(safe,ensure_ascii=False))
+                  except (ValueError,AttributeError):
+                      print('HTTP_ERROR_FIELDS_UNAVAILABLE')
                   print('HTTP_DIAGNOSTIC',e.code,'bytes',len(body),'sha256',hashlib.sha256(body).hexdigest(),'content_type',e.headers.get('Content-Type','')[:80])
                   raise
           provider.opener=opener
