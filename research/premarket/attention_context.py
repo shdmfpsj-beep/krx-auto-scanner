@@ -124,6 +124,10 @@ def append_market_observations(rows, table):
 
 def run(asof, price_sources, native_zip, native_sha):
     df,calendar,_,provenance=load_archives(price_sources)
+    return from_price_panel(asof, df, calendar, provenance, native_zip, native_sha)
+
+
+def from_price_panel(asof, df, calendar, provenance, native_zip, native_sha):
     table=metrics_for_date(df,calendar,asof)
     digest=digest_check(native_zip,native_sha)
     with ZipFile(native_zip) as z:

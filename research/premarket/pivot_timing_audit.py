@@ -211,6 +211,10 @@ def scoped_diagnostics(z, asof, selected_codes):
 
 def run(prices, archives):
     _,calendar,bars,provenance=load_archives(prices)
+    return from_price_panel(calendar, bars, provenance, archives)
+
+
+def from_price_panel(calendar, bars, provenance, archives):
     outputs=[]
     for path,sha in archives:
         digest=digest_check(path,sha)
