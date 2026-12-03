@@ -36,6 +36,14 @@ class TestMobilePreview(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'ARCHIVED_RISK'):
             value_lines(self.asof,self.r,self.i)
 
+    def test_optional_direction_label_does_not_change_original_prices(self):
+        bare=value_lines(self.asof,self.r,self.i)
+        r=self.r|{'direction_context':{'label':'ATTENTION_WITH_COUNTEREVIDENCE',
+                  'scope':'DESCRIPTIVE_NOT_SCORE_OR_ADMISSION'}}
+        contextual=value_lines(self.asof,r,self.i)
+        self.assertEqual(contextual[:2],bare[:2])
+        self.assertIn('가격 강세와 불일치',contextual[2])
+
     def test_missing_financial_approval_cannot_get_footer_entry_numbers(self):
         i=self.i|{'status':'REVIEW_REQUIRED','financial_verdict':'REVIEW_REQUIRED','top5':False}
         r=self.r|{'archived_native_decision':{k:i[k] for k in ('status','financial_verdict','top5')}}

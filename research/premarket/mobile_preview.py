@@ -19,6 +19,11 @@ SCHEMA_PREVIEW='NEXTGEN_RESEARCH_MOBILE_PREVIEW_V1'
 PROD_META='c3_candidate'
 META='research_nextgen_preview'
 PROD_SIZE=(1400,1710)
+DIRECTION_TEXT={
+    'ATTENTION_WITH_COUNTEREVIDENCE':'가격 강세와 불일치',
+    'ATTENTION_WITHOUT_PRICE_CONFIRMATION':'가격 강세 미확인',
+    'ATTENTION_AND_PRICE_STRENGTH_ALIGNED':'가격 상대강세 동반',
+}
 
 
 def sha_bytes(b):
@@ -88,7 +93,11 @@ def value_lines(asof, row, info):
         move=observation['turnover_rank_move_5d_pp']
         if not math.isfinite(share) or not math.isfinite(move):
             raise ValueError('ATTENTION_NOT_FINITE')
-        context=f'거래대금 시장 비중 {share:.2f}배  ·  순위 백분위 {move:+.1f}점'
+        direction=row.get('direction_context') or {}
+        qualifier=(DIRECTION_TEXT.get(direction.get('label')) if
+                   direction.get('scope')=='DESCRIPTIVE_NOT_SCORE_OR_ADMISSION' else None)
+        explanation=qualifier or f'순위 백분위 {move:+.1f}점'
+        context=f'거래대금 시장 비중 {share:.2f}배  ·  {explanation}'
     else:
         context='거래대금 변화: 확인 가능한 연속 자료 부족'
     known=structure.get('price_structure_first_known')
