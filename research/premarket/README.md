@@ -56,3 +56,14 @@ python research/premarket/preserve_baseline.py /path/production-result.zip ORIG_
 # 위 명령이 반환한 capsule_sha256으로 --baseline-archive에 입력
 ```
 캡슐은 이미 검증된 원본 ZIP에서 만든 보조 증거이며 원본 파일 자체가 아닙니다. 원본 SHA-256과 캡슐 SHA-256을 구분합니다. 후보·완료 자료가 없는 구형 로그나 HOLD는 변환하지 않습니다.
+
+## 120거래일 공식 KRX 이력 합쳐 검증하기
+
+[공식 120거래일 수집 결과](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/44007670342#artifacts)처럼 매니페스트와 gzip CSV가 함께 있는 기존 산출물은 분석용 ZIP으로 변환할 수 있습니다. 원본 ZIP과 내부 CSV의 SHA-256, 날짜별 KOSPI/KOSDAQ 행수, 종목 중복 및 날짜·시장 일치를 먼저 검사합니다. 분석 시에는 최신 원본과 겹치는 세션의 내용이 같아야 확장합니다. 변환 ZIP은 거래소 원본 자체와 구분합니다.
+
+```sh
+python research/premarket/import_krx_history.py /path/official-120.zip OFFICIAL_SHA256 /tmp/adapted-120.zip
+# 위 명령의 adapted_sha256 값을 --archive에 사용하고 최신 원본도 함께 전달
+```
+
+확장 검증: 2026-05-21~12-02, 132거래일. 다음 1거래일 진입 기준, 후속 관측 가능한 신호일 91일, 후보 455건 중 모형 청산 182건, 비용 후 평균 **-0.80%**. 해당 구간 뒤쪽 155건 중 모형 청산 60건, 평균 **-4.68%**. 당일 거래대금 기준선의 전체 모형 평균 **-1.98%**, 기존 TOP5와 20거래일 후속까지 직접 비교 가능한 기준일 **0일**. 이는 독립 실전 승인 근거가 아닙니다.
