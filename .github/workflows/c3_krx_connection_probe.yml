@@ -1,0 +1,56 @@
+name: C3 KRX Connection Probe (NO SEND)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/c3_krx_connection_probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/c3_source_archive.py
+          sparse-checkout-cone-mode: false
+      - name: Probe both markets on latest and control session
+        env:
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import os, json, socket, time
+          from pathlib import Path
+          from c3_source_archive import LiveKRX, ENDPOINTS, write
+          root=Path('probe')
+          diagnostics={'requests':[]}
+          if not os.environ.get('KRX_AUTH_KEY'):
+              raise SystemExit('KRX_KEY_MISSING')
+          try:
+              print('DNS_OK',len(socket.getaddrinfo('data-dbg.krx.co.kr',443)))
+          except OSError as e:
+              print('DNS_ERROR',type(e).__name__)
+          provider=LiveKRX(os.environ['KRX_AUTH_KEY'],root/'raw',diagnostics)
+          # One bounded request per market/date; no retry storm.
+          import urllib.request
+          def opener(req,timeout):
+              return urllib.request.urlopen(req,timeout=15)
+          provider.opener=opener
+          provider.pause=lambda seconds: None
+          for day in ('20261202','20261201'):
+              for market,endpoint in ENDPOINTS.items():
+                  try:
+                      rows=provider.fetch(day,endpoint)
+                      print('PROBE_OK',day,market,len(rows))
+                  except (OSError,ValueError) as e:
+                      print('PROBE_FAILED',day,market,str(e) if isinstance(e,ValueError) else type(e).__name__)
+          write(root/'diagnostics.json',diagnostics)
+          print(json.dumps(diagnostics,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: krx-probe-diagnostics
+          path: probe/diagnostics.json
+          retention-days: 7
