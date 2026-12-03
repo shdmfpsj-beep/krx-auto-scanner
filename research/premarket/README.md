@@ -43,3 +43,16 @@ python research/premarket/scanner.py backtest \
 - [가격 원본](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/47010922224#artifacts): 2026-09-04~2026-12-02, 60거래일, ZIP SHA-256 대조 완료. 11/27 원본 혼합은 양 시장의 빈 응답이 있는 세션을 발견해 중단했고, 결과 산출에는 사용하지 않았습니다.
 - [TOP5 아카이브 11/25](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/45730549219), [12/01](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/46778830197), [12/02](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/47010922224): 실제 완료 3일을 읽었습니다. 모두 20거래일 후속 관측이 없는 날짜라 실제 TOP5 대비 20일 우위는 판단하지 않습니다.
 - 1일 진입창에 전체 후속 관측 가능한 신호일은 19일. 변동폭 전략 95건 중 모형 청산 35건, 순손익 평균 **-2.99%**, 최악 **-12.05%**. 거래대금 기준선은 모형 청산 26건, 평균 **-7.07%**. 3·5·10일 진입창 모두 변동폭 전략의 전체 모형 평균이 음수였고, 20일 진입창의 충분한 후속 관측은 0건입니다. **운영 신호 추가 불가**입니다.
+
+## 같은 날 비교 및 원본 만료 대비
+
+검증 결과의 `matched_primary`가 다음 거래일만 진입하는 사전 지정 주 비교입니다. 당시 TOP5 실행이 완료됐고 20거래일 보유 및 다음 시가까지 볼 수 있는 동일 기준일만 양쪽에 넣습니다. 확인된 CASH는 0개 기준으로 포함하지만 기록이 없는 날을 CASH로 만들지 않습니다. 신호 5개 슬롯을 동일하게 두어, 체결 모형 평균이 높은 쪽뿐 아니라 미체결과 신호 부재의 차이도 드러냅니다. 슬롯 단위 진단이며 중첩되는 실전 포트폴리오 수익률은 아닙니다. 모호하거나 원본이 끊긴 사례에 -10%를 적용하는 비대칭 스트레스도 별도로 표시하며, 이는 가정이지 손실 한도가 아닙니다.
+
+상대 비교는 최소 검토 요건을 미리 고정합니다: 같은 기준일 60일, 각 군에 모형 청산 30건 이상, 각각 10개 이상의 비교일이 있는 20거래일 구간이 세 개 이상, 연구 쪽에만 손실 스트레스를 줘도 격차가 양수. 충족해도 자동 도입이 아니라 독립 검토 대상입니다.
+
+Actions 보관 기한 전에 당시 TOP5 및 CASH 증거만 비공개로 보존할 수 있습니다. 원본 ZIP 전체나 알림 관련 메타데이터를 공개 저장소에 추가할 필요가 없습니다.
+```sh
+python research/premarket/preserve_baseline.py /path/production-result.zip ORIG_SHA256 /private/prior-evidence.zip
+# 위 명령이 반환한 capsule_sha256으로 --baseline-archive에 입력
+```
+캡슐은 이미 검증된 원본 ZIP에서 만든 보조 증거이며 원본 파일 자체가 아닙니다. 원본 SHA-256과 캡슐 SHA-256을 구분합니다. 후보·완료 자료가 없는 구형 로그나 HOLD는 변환하지 않습니다.

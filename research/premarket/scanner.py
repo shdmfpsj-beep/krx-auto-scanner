@@ -15,6 +15,8 @@ from zipfile import BadZipFile, ZipFile
 
 import pandas as pd
 
+from paired import PRIMARY_ENTRY_WINDOW, paired
+
 MARKETS = {'stk': 'KOSPI', 'ksq': 'KOSDAQ'}
 INPUT = re.compile(r'krx_source/(stk|ksq)_bydd_trd_(\d{8})\.json\Z')
 CODE = re.compile(r'[0-9A-Z]{6}\Z')
@@ -279,6 +281,15 @@ def baseline_by_date(specs, calendar, markets):
             if any(z.namelist().count(f)!=1 or z.getinfo(f).file_size>5_000_000 for f in required):
                 raise ValueError('BASELINE_ARCHIVE_SCHEMA_UNAVAILABLE')
             dec,out=[json.loads(z.read(f)) for f in required]
+            original_sha=actual
+            if 'archive_provenance.json' in z.namelist():
+                if (z.namelist().count('archive_provenance.json')!=1 or
+                        z.getinfo('archive_provenance.json').file_size>4096):
+                    raise ValueError('INVALID_BASELINE_CAPSULE_PROVENANCE')
+                src=json.loads(z.read('archive_provenance.json'))
+                original_sha=src.get('original_sha256','')
+                if src.get('schema')!='C3_PREMARKET_BASELINE_CAPSULE_V1' or not re.fullmatch(r'[0-9a-f]{64}',original_sha):
+                    raise ValueError('INVALID_BASELINE_CAPSULE_PROVENANCE')
         day=dec.get('asof')
         status=out.get('operational_status')
         if (day not in calendar or day!=out.get('asof') or day in dates or
@@ -301,7 +312,7 @@ def baseline_by_date(specs, calendar, markets):
         if len({p.code for p in plans})!=len(plans):
             raise ValueError('DUPLICATE_BASELINE_SYMBOL')
         dates[day]=plans
-        provenance.append({'zip':path.name,'sha256':actual,'asof':day,'status':status})
+        provenance.append({'zip':path.name,'sha256':actual,'original_sha256':original_sha,'asof':day,'status':status})
     return dates,provenance
 
 
@@ -364,6 +375,8 @@ def run(specs, out, mode, requested_asof=None, basepaths=(), admissions=None, en
                 report['cohorts'][name][str(w)]={'comparable_signal_days':len(mature if name in ('compression','turnover_proxy') else mature.intersection(actual)),
                     'mature':summary(r),'later_slice':summary([v for v in r if v['day']>=report['holdout_first_signal_day']]),
                     'all_including_right_censored':summary(results)}
+        mature_primary=used_dates[20:max(20,len(used_dates)-PRIMARY_ENTRY_WINDOW-HOLD)]
+        report['matched_primary']=paired(set(mature_primary).intersection(actual),used_dates,details)
         with (out/'comparison.csv').open('w',encoding='utf-8-sig',newline='') as f:
             wri=csv.writer(f)
             wri.writerow(['cohort','entry_window','scope','signal_days','signals','modeled_exits','ambiguous',
