@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from attention_context import indexed, join_native
 from attention_persistence import SCHEMA_PERSISTENCE
+from entry_context_review import band_relation
 from pivot_timing_audit import audit_band, safe_integer
 from research_replay import native_status, preserve_native
 from scanner import CODE, digest_check, valid_day
@@ -32,16 +33,6 @@ def kst(value):
     if result.utcoffset()!=timedelta(hours=9):
         raise ValueError('KST_TIMESTAMP_REQUIRED')
     return result
-
-
-def band_relation(close, lo, hi, stop):
-    if close<=stop:
-        return 'AT_OR_BELOW_ARCHIVED_STOP',lo-close
-    if close<lo:
-        return 'SNAPSHOT_CLOSE_BELOW_BAND',lo-close
-    if close>hi:
-        return 'SNAPSHOT_CLOSE_ABOVE_BAND_NO_CHASE',close-hi
-    return 'SNAPSHOT_CLOSE_IN_BAND_NOT_FILL',0
 
 
 def explain(row, duplicate, check_time):
