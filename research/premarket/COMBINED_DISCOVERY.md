@@ -300,3 +300,14 @@ matching raw row. The other 40 and 107 were not adjudicated by native
 admission; 21 and 66 had enough comparable history, and none met the
 same-session research intersection. This difference is a coverage
 measurement, not evidence that an eligible security was excluded.
+
+### Rejected for integration: quiet pullback and stronger close
+
+`quiet_reclaim.py` tests a separate observation, not an admission
+rule: two negative, market-relative sessions on reduced turnover
+share, followed by a higher close in the upper part of its range
+and a return of turnover share. It uses continuous as-of observations
+and does not infer order flow. The idea passes a controlled positive
+fixture but produced **zero** observations on both December 2 and
+December 3 before native gating. Do not add this branch to the
+candidate selector or fit its thresholds to those two dates.
