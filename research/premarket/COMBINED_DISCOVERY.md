@@ -141,3 +141,23 @@ outside-pool native-scope names, respectively. None passed the current
 independent price criterion. The research shortlist stayed empty and
 native TOP5 remained 0, 1 and 0. This is not evidence of predictive
 improvement and does not justify changing the limits.
+
+### Early internal higher-low band before a major uptrend
+
+A first defended retest can now also provide an offline research band
+in the native UP_CANDIDATE state, without changing that state. It must
+have a verified origin, an upward internal direction without degree
+conflict, and a strictly higher confirmed internal low tied to the
+active native zone. The floor must be usable before the recovery, and
+it cannot be moved or used to replace an invalidated or refused valid
+native plan. Use the first defended retest, actual quoted prices, a
+confirmed higher resistance, whole-band 5% risk cap, and no chase. All
+other research admission and financial requirements still apply.
+
+In a separate December 2 snapshot (native run 47010922224), 137 names
+were in additional native scope: 75 were UP_CANDIDATE, of which 13 had
+verified origin and upward internal direction. One name passed the
+independent turnover and price intersection, but no research band
+qualified. The new path passes a controlled test, not an actual
+candidate in that snapshot. Native TOP5 remained zero. This check
+does not support a performance or deployability claim.

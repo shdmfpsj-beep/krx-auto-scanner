@@ -145,13 +145,20 @@ def higher_low_band(r,days,bars,close):
 
 
 def defended_retest_band(r,days,bars,close):
-    """Use a previously confirmed active zone; freeze its floor before retest."""
+    """Use a previously confirmed active zone; freeze its floor before retest.
+
+    Before major trend confirmation require native verified origin and a
+    confirmed internal higher low, without upgrading the native trend state."""
     if len(days)<10:
         return None
     code=r['code']
     structure=r.get('structure') or {}
     latest=structure.get('latest') or {}
-    if latest.get('direction')!='UPTREND' or latest.get('protected_low_active') is not True:
+    mature=latest.get('direction')=='UPTREND' and latest.get('protected_low_active') is True
+    early=(latest.get('direction')=='UP_CANDIDATE' and latest.get('origin_verified') is True
+           and latest.get('internal_direction')=='UP' and latest.get('degree_conflict') is False
+           and latest.get('future_pivots_used') is False)
+    if not (mature or early):
         return None
     previous=r.get('representative_plan') or {}
     if previous.get('valid') is True or INVALID_PLAN.intersection(
@@ -159,6 +166,7 @@ def defended_retest_band(r,days,bars,close):
         return None
     pivots=structure.get('pivots',[])
     by_low={p['id']:value for p in pivots if (value:=safe_pivot(p,'L',days,code,bars))}
+    internal={p['id'] for p in pivots if p.get('degree')=='INTERNAL' and p['id'] in by_low}
     highs=[value[2] for p in pivots if (value:=safe_pivot(p,'H',days,code,bars))]
     supported=[]
     for zone in r.get('confirmed_support_candidates',[]):
@@ -171,8 +179,17 @@ def defended_retest_band(r,days,bars,close):
             continue
         pivot=max(lows,key=lambda x:(x[0],x[1]))
         stop=pivot[2]
-        protected=latest.get('protected_low')
-        if (protected is None or not (protected<=stop<close) or not zone['low']<=stop<=zone['high']):
+        if mature:
+            protected=latest.get('protected_low')
+            if protected is None or protected>stop:
+                continue
+        else:
+            internal_before=sorted((by_low[i] for i in internal
+                                    if by_low[i][0]<pivot[0] and by_low[i][1]<=pivot[1]),reverse=True)
+            if (not internal_before or stop<=internal_before[0][2] or not
+                    any(by_low[i]==pivot for i in internal.intersection(zone.get('source_ids',[])))):
+                continue
+        if not (stop<close and zone['low']<=stop<=zone['high']):
             continue
         # A zone confirmed today cannot justify a retest observed today.
         available=max(pivot[1],known+1)
@@ -196,7 +213,8 @@ def defended_retest_band(r,days,bars,close):
         if not higher:
             continue
         band=finish_band(audit_band(lo,hi,stop),min(higher),close,
-                         'FIRST_DEFENDED_NATIVE_ZONE_RETEST',days[available],days[-1])
+                         'FIRST_DEFENDED_NATIVE_ZONE_RETEST' if mature else
+                         'EARLY_INTERNAL_HIGHER_LOW_RETEST_RESEARCH',days[available],days[-1])
         if band is not None:
             supported.append((available,-band['planned_risk_pct_at_upper'],lo,band))
     if not supported:
