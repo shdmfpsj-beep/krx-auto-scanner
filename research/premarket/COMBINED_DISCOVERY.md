@@ -285,3 +285,18 @@ exact fixed price geometry. A change to those inputs requires a new
 request. This is not financial review: it makes no API calls, accepts
 no purported verdict and cannot promote a row. On the December 2
 archive it correctly produced an empty queue.
+
+### Raw-data and native-universe coverage
+
+The combined output distinguishes valid current KRX rows from names
+actually evaluated by the native scanner. A valid raw-only row does
+not establish an eligible instrument, independent finance, or a valid
+entry; only aggregate counts can appear for such names. A different
+market identity for the same code fails rather than silently joining.
+
+December 3 contained 909 valid KOSPI price rows and 1,749 KOSDAQ rows.
+The native receipt covered 869 and 1,642 respectively, all with a
+matching raw row. The other 40 and 107 were not adjudicated by native
+admission; 21 and 66 had enough comparable history, and none met the
+same-session research intersection. This difference is a coverage
+measurement, not evidence that an eligible security was excluded.

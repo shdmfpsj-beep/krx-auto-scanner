@@ -351,6 +351,33 @@ def independent_components(att, strength, staged, movement):
     return tuple(flags)
 
 
+def raw_native_coverage(attention, native_markets, direction, staged, transitions):
+    """Keep observable raw-only names out of eligible scope without hiding their count."""
+    counts={m:Counter() for m in ('KOSPI','KOSDAQ')}
+    for code,market in native_markets.items():
+        counts[market]['NATIVE_SNAPSHOT_ROWS']+=1
+        if code not in attention:
+            counts[market]['NATIVE_WITHOUT_VALID_CURRENT_PRICE_ROW']+=1
+    for code,(market,close,a) in attention.items():
+        m=counts[market]
+        m['VALID_RAW_CURRENT_ROWS']+=1
+        if code in native_markets:
+            if native_markets[code]!=market:
+                raise ValueError('RAW_NATIVE_MARKET_IDENTITY_MISMATCH')
+            m['NATIVE_RAW_INTERSECTION']+=1
+            continue
+        m['RAW_ONLY_NO_NATIVE_ADMISSION']+=1
+        if a.get('data')=='OBSERVED':
+            m['RAW_ONLY_COMPARABLE_HISTORY']+=1
+        s=staged.get(code)
+        t=transitions.get(code)
+        if any(p and p[:2]!=(market,close) for p in (s,t)):
+            raise ValueError('RAW_ONLY_SIGNAL_IDENTITY_MISMATCH')
+        if component(a,direction.get(code),s[2] if s else None,t[2] if t else None):
+            m['RAW_ONLY_SAME_SESSION_SIGNAL_NOT_A_CANDIDATE']+=1
+    return {m:dict(c) for m,c in counts.items()}
+
+
 def route_recovery(days,bars,code,geometry,retained):
     recovery=first_recovery(days,bars,code,geometry)
     if recovery is None or (retained is not None and
@@ -405,7 +432,7 @@ def _run_verified_panel(panel,native,native_sha):
     counts=Counter()
     funnel=Counter()
     component_counts=Counter()
-    seen=set()
+    seen={}
     with ZipFile(native) as z, z.open('nextgen_full_market.jsonl') as rows:
         for line in rows:
             if len(line)>2_000_000:
@@ -414,7 +441,9 @@ def _run_verified_panel(panel,native,native_sha):
             code=r['code']
             if code in seen or r.get('asof')!=asof or not CODE.fullmatch(code):
                 raise ValueError('NATIVE_MARKET_ASOF_OR_IDENTITY_MISMATCH')
-            seen.add(code)
+            if r.get('market') not in ('KOSPI','KOSDAQ'):
+                raise ValueError('UNKNOWN_NATIVE_MARKET')
+            seen[code]=r['market']
             gate=admission_block(r,code in native_codes,code in blocked)
             if gate is None:
                 counts['ADDITIONAL_NATIVE_SCOPE']+=1
@@ -505,12 +534,13 @@ def _run_verified_panel(panel,native,native_sha):
                            'retained_turnover_evidence':retained,
                            'market_share_dispersion_evidence':displacement_evidence,
                            'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
-    if not native_codes.keys()<=seen or not seen:
+    if not native_codes.keys()<=seen.keys() or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
     extras=prioritize(extras)
     digest_check(native,native_sha)
     return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
             'observed_market_rows':len(seen),'diagnostics':dict(counts),
+            'raw_native_coverage':raw_native_coverage(attention,seen,direction,staged,transitions),
             'opportunity_gate_audit':{'component_counts':dict(component_counts),
                 'first_blocker_by_component_combination':{
                     ' / '.join(k):v for k,v in sorted(funnel.items())},
