@@ -270,3 +270,10 @@ name passed the turnover and price evidence screen; it failed the
 confirmed entry geometry check. The additional technical shortlist
 and approvals were both zero. This is an archived comparison, not
 a live deployment or evidence of improved realized outcome.
+
+The pilot passes one checksum-validated, in-memory KRX panel from its
+exact-date handoff to combined selection instead of reading the same
+raw archive twice. The public CLI still requires raw archive paths
+and expected digests; an externally supplied parsed panel is not
+accepted. Exact-date checks and native archive validation still run.
+The archived December 2 pilot output was byte-for-byte unchanged.

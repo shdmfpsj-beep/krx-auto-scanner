@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from combined_discovery import run as combine
+from combined_discovery import _run_verified_panel as combine
 from discovery_coverage import snapshot
 from research_replay import native_status
 from scanner import digest_check, load_archives, valid_day
@@ -23,7 +23,8 @@ def hold(result, why):
 def run(price_specs, asof, native_spec=None):
     if not valid_day(asof):
         raise ValueError('INVALID_REQUESTED_MARKET_DATE')
-    frame, calendar, bars, provenance=load_archives(price_specs)
+    panel=load_archives(price_specs)
+    frame, calendar, bars, provenance=panel
     result={'schema':ROLE,'requested_asof':asof,'latest_observed_market_date':calendar[-1],
             'price_sources':provenance,'live_selection_changed':False,'delivery_enabled':False,
             'trade_approved':False}
@@ -54,7 +55,7 @@ def run(price_specs, asof, native_spec=None):
             else:
                 if i<59:
                     return hold(result,'NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
-                combined=combine(price_specs,native,native_sha)
+                combined=combine(panel,native,native_sha)
                 if combined['asof']!=asof:
                     raise ValueError('RESEARCH_RESULT_ASOF_MISMATCH')
                 return result|{'state':'NATIVE_JOINED_RESEARCH_ONLY','result':combined,

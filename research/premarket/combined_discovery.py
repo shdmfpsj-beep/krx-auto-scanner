@@ -360,6 +360,11 @@ def route_recovery(days,bars,code,geometry,retained):
 
 
 def run(prices,native,native_sha):
+    return _run_verified_panel(load_archives(prices),native,native_sha)
+
+
+def _run_verified_panel(panel,native,native_sha):
+    # Internal call only: panel is the in-memory result of scanner.load_archives.
     digest_check(native,native_sha)
     with ZipFile(native) as z:
         dec=json.loads(z.read('candidate_decisions.json'))
@@ -385,7 +390,7 @@ def run(prices,native,native_sha):
             set(selected)!={code for code,d in decisions.items() if d.get('top5') is True} or
             len(original)!=count or any(decisions[code].get('financial_verdict')!='PASS' for code in selected)):
         raise ValueError('NATIVE_TOP5_RECEIPT_MISMATCH')
-    frame,calendar,bars,provenance=load_archives(prices)
+    frame,calendar,bars,provenance=panel
     attention=metrics_for_date(frame,calendar,asof)
     _,direction=benchmark_window(frame,calendar,asof)
     staged,_=observe_stages(frame,calendar,asof)
