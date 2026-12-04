@@ -56,3 +56,24 @@ Next investigate the earlier price phase separately from the already
 strong top-quartile phase, rather than relaxing thresholds on these same
 examples. Preserve the finance, structure, heat, duplicate and position
 gates and evaluate a few independent data slices before any approval.
+
+## Complementary emerging-rank path
+
+A new alternative path is evaluated only when the original five-day
+top-quartile price requirement is false. Compare market percentile in two
+consecutive three-return windows using the exact same seven-date
+comparable cohort. Early emergence is prior rank at/below 50, recent
+rank 60–under 85, gain at least 20 rank points, positive three-session
+return no greater than 6%, and at least one percentage point over the
+observed market median. The stock still needs independent share or timed
+turnover evidence, the same native scope and protected band, and a recent
+verified support-band retest followed by two rising closes. A retest
+cannot precede the original setup's known usability. No additional
+turnover score or skip of an existing gate.
+
+Of the previously unselected native-scope names on December 1 and 3,
+respectively 1 of 161 and 11 of 96 met the rank-change condition. No
+name passed the combined research route on either day. No higher return,
+future spread, fills or successful market candidate are implied. Unit
+coverage includes comparable cohort changes, later data exclusion,
+first support recovery, and rejection when no turnover evidence exists.

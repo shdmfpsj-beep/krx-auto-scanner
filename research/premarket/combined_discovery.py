@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 from attention_context import indexed, metrics_for_date
 from direction_context import benchmark_window
+from emerging_price import first_recovery, rank_transitions
 from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
 from research_replay import native_status
 from scanner import CODE, comparable, digest_check, load_archives
@@ -20,17 +21,22 @@ ATTENTION={'OBSERVED_ATTENTION_PICKUP','OBSERVED_LEADER_SHARE_PICKUP'}
 INVALID_PLAN={'SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER','PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER'}
 
 
-def component(att, strength, staged):
+def component(att, strength, staged, rank=None):
     if (att.get('data')!='OBSERVED' or att.get('flag')=='PRICE_ALREADY_EXPANDED'
             or att['prior20_median_daily_turnover_krw']<2_000_000_000
-            or strength is None or not strength['positive_and_top_quartile']):
+            or strength is None):
         return None
     if staged and staged['stage'] in ('ADVANCE_ALREADY_EXTENDED','COMPRESSED_SETUP_LOST'):
         return None
-    if staged and staged['stage'] in EARLY_STAGES:
-        return 'SEQUENCED_TURNOVER_AND_PRICE_STRENGTH'
-    if att.get('flag') in ATTENTION:
-        return 'MARKET_SHARE_PICKUP_AND_PRICE_STRENGTH'
+    timing=bool(staged and staged['stage'] in EARLY_STAGES)
+    share=att.get('flag') in ATTENTION
+    if strength['positive_and_top_quartile']:
+        if timing:
+            return 'SEQUENCED_TURNOVER_AND_PRICE_STRENGTH'
+        if share:
+            return 'MARKET_SHARE_PICKUP_AND_PRICE_STRENGTH'
+    elif (timing or share) and rank and rank['transition_pass']:
+        return 'EMERGING_RELATIVE_RANK_AFTER_TURNOVER'
     return None
 
 
@@ -66,7 +72,10 @@ def checked_plan(r, days, bars, close):
         return None
     if p.get('state') not in ('ENTRY_READY','NEAR_ENTRY'):
         return None
-    return finish_band(band,r1,close,'EXISTING_NATIVE_GEOMETRY',p['trigger_date'],days[-1])
+    if p['signal_use_session_index']>=len(days):
+        return None
+    return finish_band(band,r1,close,'EXISTING_NATIVE_GEOMETRY',
+                       days[p['signal_use_session_index']],days[-1])
 
 
 def safe_pivot(p, kind, days, code, bars):
@@ -178,6 +187,7 @@ def run(prices,native,native_sha):
     attention=metrics_for_date(frame,calendar,asof)
     _,direction=benchmark_window(frame,calendar,asof)
     staged,_=observe_stages(frame,calendar,asof)
+    transitions=rank_transitions(frame,calendar,asof)
     days=calendar[calendar.index(asof)-59:calendar.index(asof)+1]
     if len(days)!=60:
         raise ValueError('NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
@@ -214,7 +224,13 @@ def run(prices,native,native_sha):
                 counts['TIMED_PICKUP_IN_ADDITIONAL_SCOPE']+=1
             if relative and relative['positive_and_top_quartile']:
                 counts['TOP_QUARTILE_IN_ADDITIONAL_SCOPE']+=1
-            route=component(a,relative,s[2])
+            move=transitions.get(code)
+            if move and move[:2]!=(market,close):
+                raise ValueError('SHADOW_RANK_IDENTITY_MISMATCH')
+            movement=move[2] if move else None
+            if movement and movement['transition_pass']:
+                counts['EMERGING_RANK_IN_ADDITIONAL_SCOPE']+=1
+            route=component(a,relative,s[2],movement)
             geometry=checked_plan(r,days,bars,close) or higher_low_band(r,days,bars,close)
             if geometry is not None:
                 counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
@@ -225,10 +241,19 @@ def run(prices,native,native_sha):
             if geometry is None:
                 counts['NO_SAFE_APPROACHABLE_CONFIRMED_BAND']+=1
                 continue
+            recovery=None
+            if route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER':
+                recovery=first_recovery(days,bars,code,geometry)
+                if recovery is None:
+                    counts['EMERGING_ROUTE_NO_CONFIRMED_FIRST_RECOVERY']+=1
+                    continue
             counts[geometry['band_basis']]+=1
+            counts['SHORTLIST_'+route]+=1
             extras.append({'code':code,'source':'RESEARCH_TECHNICAL_SHORTLIST_PENDING_INDEPENDENT_FINANCE',
                            'route':route,'research_plan':geometry,'finance_state':'NOT_ADJUDICATED_IN_NATIVE_POOL',
                            'relative_5d_pp':relative['relative_to_median_5d_pp'],
+                           'emerging_rank_and_recovery':
+                              movement|recovery if recovery is not None else None,
                            'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
     if not native_codes.keys()<=seen or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
