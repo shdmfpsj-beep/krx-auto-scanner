@@ -143,6 +143,75 @@ def higher_low_band(r,days,bars,close):
     return finish_band(audit_band(lo,hi,stop),min(highs),close,'NEW_CONFIRMED_HIGHER_LOW_GEOMETRY',days[available],days[-1])
 
 
+def defended_retest_band(r,days,bars,close):
+    """Use a previously confirmed active zone; freeze its floor before retest."""
+    if len(days)<10:
+        return None
+    code=r['code']
+    structure=r.get('structure') or {}
+    latest=structure.get('latest') or {}
+    if latest.get('direction')!='UPTREND' or latest.get('protected_low_active') is not True:
+        return None
+    previous=r.get('representative_plan') or {}
+    if previous.get('valid') is True or INVALID_PLAN.intersection(
+            (r.get('reasons') or [])+(previous.get('reasons') or [])):
+        return None
+    pivots=structure.get('pivots',[])
+    by_low={p['id']:value for p in pivots if (value:=safe_pivot(p,'L',days,code,bars))}
+    highs=[value[2] for p in pivots if (value:=safe_pivot(p,'H',days,code,bars))]
+    supported=[]
+    for zone in r.get('confirmed_support_candidates',[]):
+        known=zone.get('known')
+        if (zone.get('active') is not True or type(known) is not int or
+                not len(days)-9<=known<len(days)-2):
+            continue
+        lows=[by_low[i] for i in zone.get('source_ids',[]) if i in by_low and by_low[i][1]-1<=known]
+        if not lows:
+            continue
+        pivot=max(lows,key=lambda x:(x[0],x[1]))
+        stop=pivot[2]
+        protected=latest.get('protected_low')
+        if (protected is None or not (protected<=stop<close) or not zone['low']<=stop<=zone['high']):
+            continue
+        # A zone confirmed today cannot justify a retest observed today.
+        available=max(pivot[1],known+1)
+        series=[bars.get((d,code)) for d in days[available:]]
+        if (len(series)<2 or None in series or
+                any(not comparable(a,b) for a,b in zip(series,series[1:]))):
+            continue
+        if any(b.l<=stop for b in series):
+            continue
+        touched=[j for j,b in enumerate(series[:-1]) if stop<b.l<=zone['high'] and b.h>=zone['low']]
+        if touched!=[len(series)-2]:
+            continue
+        retest,today=series[-2:]
+        if (today.c!=close or not today.c>max(retest.c,retest.o) or
+                today.l<retest.l or retest.c<zone['low']):
+            continue
+        # Both bounds come from traded prices, never a newly invented tick.
+        lo=retest.l
+        hi=max(price for price in (retest.l,retest.c,today.l) if price<=zone['high'])
+        higher=[x for x in highs if x>max(close,hi)]
+        if not higher:
+            continue
+        band=finish_band(audit_band(lo,hi,stop),min(higher),close,
+                         'FIRST_DEFENDED_NATIVE_ZONE_RETEST',days[available],days[-1])
+        if band is not None:
+            supported.append((available,-band['planned_risk_pct_at_upper'],lo,band))
+    if not supported:
+        return None
+    band=max(supported,key=lambda x:x[:3])[-1]
+    return band|{'first_support_retest_session':days[-2]}
+
+
+def assess_geometry(r,days,bars,close):
+    existing=checked_plan(r,days,bars,close)
+    if existing is not None or (r.get('representative_plan') or {}).get('valid') is True:
+        # In particular, do not make a refused existing plan pass by moving its stop.
+        return existing
+    return higher_low_band(r,days,bars,close) or defended_retest_band(r,days,bars,close)
+
+
 def finish_band(band,r1,close,source,known,asof=None):
     lo,hi=band['entry_low'],band['entry_high']
     if (not band['whole_native_band_within_cap'] or r1<=max(hi,close) or close<lo
@@ -231,7 +300,7 @@ def run(prices,native,native_sha):
             if movement and movement['transition_pass']:
                 counts['EMERGING_RANK_IN_ADDITIONAL_SCOPE']+=1
             route=component(a,relative,s[2],movement)
-            geometry=checked_plan(r,days,bars,close) or higher_low_band(r,days,bars,close)
+            geometry=assess_geometry(r,days,bars,close)
             if geometry is not None:
                 counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
                 counts['BAND_ONLY_'+geometry['band_basis']]+=1

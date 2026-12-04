@@ -77,3 +77,25 @@ name passed the combined research route on either day. No higher return,
 future spread, fills or successful market candidate are implied. Unit
 coverage includes comparable cohort changes, later data exclusion,
 first support recovery, and rejection when no turnover evidence exists.
+
+### First defended-zone retest: alternate research band
+
+If there is no current valid NEXTGEN plan, the prototype may examine the
+first actual retest of a prior confirmed, active support zone in a native
+uptrend. It validates the zone's attached low pivot against raw OHLC and
+freezes the stop there *before* observing the retest. No earlier or
+same-confirmation retest, repeated retest, stale/non-comparable window,
+or print at/below that stop is accepted. The retest must be followed by
+a higher close without a lower session low. Entry edges are prices
+already observed in those bars inside the zone, not guessed ticks;
+resistance comes from an earlier usable raw-confirmed high pivot. The
+whole-band 5% cap, no-chase band distance and existing admission rules
+remain. A valid original plan refused by its current checks is not
+replaced with a different stop to let it pass. A previously invalidated
+thesis is not resurrected.
+
+The 2026-11-30 and 2026-12-01 archived technical runs preserved native
+TOP5 counts 0 and 1, and produced zero new bands or selections across
+131 and 161 outside-pool names in native opportunity scope. The
+successful numeric retest-and-reclaim path is proven only on controlled
+input. No predictive or performance conclusion is warranted.
