@@ -161,3 +161,22 @@ independent turnover and price intersection, but no research band
 qualified. The new path passes a controlled test, not an actual
 candidate in that snapshot. Native TOP5 remained zero. This check
 does not support a performance or deployability claim.
+
+### Recaptured resistance as support
+
+An additional, separately labelled research band uses a recent close
+above a previously confirmed ceiling, followed by the first controlled
+retest and a renewed higher close. The old ceiling and confirmed floor
+must have been available before the crossing. The entry bounds are
+observed retest quotes. The ceiling cannot stand in for upside:
+a distinct, higher pre-existing resistance must be confirmed. Keep
+the original risk, no-chase, approval and no-backdating guards.
+
+The one December 2 row with independent turnover and price evidence
+was rejected for no confirmed first resistance; its actively confirmed
+support was materially below the close. The new route did not add a
+candidate, and it did not fabricate an upside level for that case.
+November 27 was examined as an independent archival date but is a
+HOLD_DATA_INCOMPLETE outcome, not an eligible CASH/TOP5 replay. No
+performance or deployment conclusion follows from the two controlled
+tests or the single completed archive check.

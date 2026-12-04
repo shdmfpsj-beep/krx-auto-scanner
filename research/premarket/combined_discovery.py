@@ -223,12 +223,75 @@ def defended_retest_band(r,days,bars,close):
     return band|{'first_support_retest_session':days[-2]}
 
 
+def recaptured_resistance_band(r,days,bars,close):
+    """Freeze a known ceiling and a confirmed floor before a first retest."""
+    if len(days)<10:
+        return None
+    code=r['code']
+    plan=r.get('representative_plan') or {}
+    if plan.get('valid') is True or INVALID_PLAN.intersection(
+            (r.get('reasons') or [])+(plan.get('reasons') or [])):
+        return None
+    structure=r.get('structure') or {}
+    latest=structure.get('latest') or {}
+    if (latest.get('direction')!='UPTREND' or latest.get('protected_low_active') is not True
+            or latest.get('degree_conflict') is not False or latest.get('future_pivots_used') is not False):
+        return None
+    try:
+        protected=safe_integer(latest.get('protected_low'))
+    except ValueError:
+        return None
+    pivots=structure.get('pivots',[])
+    highs=[q for p in pivots if (q:=safe_pivot(p,'H',days,code,bars))]
+    lows=[q for p in pivots if (q:=safe_pivot(p,'L',days,code,bars))]
+    end=len(days)-1
+    result=[]
+    for trigger in (end-3,end-2):
+        prev,breakout,*later=[bars.get((d,code)) for d in days[trigger-1:]]
+        series=[prev,breakout,*later]
+        if None in series or any(not comparable(x,y) for x,y in zip(series,series[1:])):
+            continue
+        retest,today=later[-2:]
+        if today.c!=close or today.c<=max(retest.c,retest.o):
+            continue
+        for i,known,ceiling in highs:
+            # Need a contemporaneously known horizontal level and a real crossing.
+            if not (known<trigger and trigger-i<=20 and
+                    prev.c<=ceiling<breakout.c and 100*breakout.c<=103*ceiling):
+                continue
+            floors=[q for q in lows if i<q[0] and q[1]<trigger and protected<=q[2]<ceiling]
+            if not floors:
+                continue
+            _,floor_available,stop=max(floors)
+            intact=[bars.get((d,code)) for d in days[floor_available:trigger+1]]
+            if (None in intact or any(not comparable(x,y) for x,y in zip(intact,intact[1:]))
+                    or any(x.c<=stop for x in intact) or breakout.l<=stop):
+                continue
+            if (any(x.c<ceiling or x.l<=stop for x in later)
+                    or any(x.l<=ceiling for x in later[:-2])
+                    or not (stop<retest.l<=ceiling) or today.l<retest.l):
+                continue
+            # Do not pretend the recaptured ceiling is remaining upside.
+            above=[p for _,u,p in highs if u<trigger and p>max(today.c,retest.c,ceiling)]
+            if not above:
+                continue
+            band=finish_band(audit_band(retest.l,retest.c,stop),min(above),close,
+                             'RECAPTURED_RESISTANCE_FIRST_RETEST_RESEARCH',
+                             days[trigger],days[-1])
+            if band is not None:
+                result.append(band|{'first_support_retest_session':days[-2],
+                                    'recaptured_resistance':ceiling})
+    return min(result,key=lambda b:(b['planned_risk_pct_at_upper'],
+                                   -b['headroom_to_resistance_pct_from_upper'])) if result else None
+
+
 def assess_geometry(r,days,bars,close):
     existing=checked_plan(r,days,bars,close)
     if existing is not None or (r.get('representative_plan') or {}).get('valid') is True:
         # In particular, do not make a refused existing plan pass by moving its stop.
         return existing
-    return higher_low_band(r,days,bars,close) or defended_retest_band(r,days,bars,close)
+    return (higher_low_band(r,days,bars,close) or defended_retest_band(r,days,bars,close)
+            or recaptured_resistance_band(r,days,bars,close))
 
 
 def finish_band(band,r1,close,source,known,asof=None):
