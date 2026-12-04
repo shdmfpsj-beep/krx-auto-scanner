@@ -356,3 +356,16 @@ but cannot be substituted for that plan's confirmed first resistance.
 The current research route found no valid approach to the fixed
 support. Neither case justifies raising the risk cap, recutting a
 stop, or counting a previous price touch as an entry after discovery.
+
+### Native P5 break-of-structure evidence
+
+The shadow research reader recognizes the existing native `BOS_UP:<index>`
+source only for P5. It verifies the dated trace, prior phase and new epoch,
+mature linked major pivots, raw breakout close and protected higher low,
+and reconstructs the original support band from the source's 14-session
+true ranges. It never changes the original stop or its fixed entry bounds.
+Expiry, approachability, resistance and the 5% planned-risk cap continue
+to apply. No other native source format is accepted through this path.
+Three archived December 1–3 P5 support records can be verified this way;
+all three were still too far above their valid bands, so this created no
+new entry or finance approval.

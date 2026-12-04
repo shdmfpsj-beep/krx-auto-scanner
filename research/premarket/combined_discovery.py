@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from attention_context import indexed, metrics_for_date
+from bos_support import verify_p5_bos
 from direction_context import benchmark_window
 from emerging_price import first_recovery, rank_transitions
 from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
@@ -65,13 +66,18 @@ def checked_plan(r, days, bars, close):
                 p.get('signal_use_session_index')!=p['trigger']+1):
             return None
         enriched=checked_pivots(r['structure']['pivots'],days,days)
-        known,_=resolve_support(o['initial_support'],enriched,days)
+        source = o['initial_support'].get('source_ids')
+        if (p.get('pattern') == 'P5' and isinstance(source,list) and len(source)==1
+                and isinstance(source[0],str) and source[0].startswith('BOS_UP:')):
+            known=verify_p5_bos(r,p,days,bars,enriched)
+        else:
+            known,_=resolve_support(o['initial_support'],enriched,days)
         if known>p['trigger'] or o['initial_support']!=p.get('support'):
             return None
         window=[bars.get((d,r['code'])) for d in days[known:]]
         if not window or None in window or any(not comparable(a,b) for a,b in zip(window,window[1:])):
             return None
-    except (ValueError,KeyError,TypeError):
+    except (ValueError,KeyError,TypeError,IndexError,AttributeError):
         return None
     if p.get('state') not in ('ENTRY_READY','NEAR_ENTRY'):
         return None
