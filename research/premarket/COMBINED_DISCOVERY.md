@@ -337,3 +337,22 @@ price intersection; it did not have a confirmed, approachable price
 band. Additional technical shortlist and approvals both remained
 zero. This separate date confirms the value of distinguishing a
 technical signal from valid entry, not a case for relaxing entry.
+
+### Two actual signal intersections did not share an entry failure
+
+The final chosen route (not unused fallback attempts) on November 27
+was same-session turnover pickup and relative price strength. It was
+still in native DOWNTREND with no active protected low. The closest
+confirmed active support zone was 2.57% below the close and its linked
+raw low 3.98% below the close. Distance alone therefore did not justify
+an entry without confirmation of a reversal.
+
+On December 2 the final route was retained turnover followed by
+emerging relative rank, with a protected native uptrend. The closest
+confirmed active support-zone ceiling was 7.71% below the close and its
+linked raw low 8.80% below it. Native recorded `NO_CONFIRMED_R1` for
+its representative geometry. Raw older overhead pivots did exist
+but cannot be substituted for that plan's confirmed first resistance.
+The current research route found no valid approach to the fixed
+support. Neither case justifies raising the risk cap, recutting a
+stop, or counting a previous price touch as an entry after discovery.
