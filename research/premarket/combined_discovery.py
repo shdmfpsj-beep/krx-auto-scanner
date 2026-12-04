@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Shadow candidate selection and support-based entry geometry on pinned NEXTGEN data."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+from attention_context import indexed, metrics_for_date
+from direction_context import benchmark_window
+from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
+from research_replay import native_status
+from scanner import CODE, comparable, digest_check, load_archives
+from staged_attention import observe as observe_stages
+
+SCHEMA='NEXTGEN_COMBINED_DISCOVERY_RESEARCH_V1'
+EARLY_STAGES={'EARLY_TURNOVER_AFTER_COMPRESSION','WAITING_FOR_PRICE_CONFIRMATION',
+               'PRICE_FOLLOWTHROUGH_OBSERVED'}
+ATTENTION={'OBSERVED_ATTENTION_PICKUP','OBSERVED_LEADER_SHARE_PICKUP'}
+INVALID_PLAN={'SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER','PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER'}
+
+
+def component(att, strength, staged):
+    if (att.get('data')!='OBSERVED' or att.get('flag')=='PRICE_ALREADY_EXPANDED'
+            or att['prior20_median_daily_turnover_krw']<2_000_000_000
+            or strength is None or not strength['positive_and_top_quartile']):
+        return None
+    if staged and staged['stage'] in ('ADVANCE_ALREADY_EXTENDED','COMPRESSED_SETUP_LOST'):
+        return None
+    if staged and staged['stage'] in EARLY_STAGES:
+        return 'SEQUENCED_TURNOVER_AND_PRICE_STRENGTH'
+    if att.get('flag') in ATTENTION:
+        return 'MARKET_SHARE_PICKUP_AND_PRICE_STRENGTH'
+    return None
+
+
+def checked_plan(r, days, bars, close):
+    """Respect existing fixed geometry when it exists; never recut an archived plan."""
+    p=r.get('representative_plan') or {}
+    if p.get('valid') is not True or p.get('reasons'):
+        return None
+    if p.get('trigger_date') not in days[-5:] or p.get('signal_not_backdated') is not True:
+        return None
+    try:
+        g=p['geometry']
+        o=p['original_plan']
+        if g.get('valid') is not True or o['code']!=r['code'] or o['first_selected_date']!=days[-1]:
+            return None
+        band=audit_band(g['entry_low'],g['entry_high'],g['stop'])
+        r1=safe_integer(o['initial_r1'])
+        if (g['entry_low'],g['entry_high'],g['stop'])!=tuple(o[k] for k in (
+                'initial_entry_low','initial_entry_high','initial_structural_stop')):
+            return None
+        if (o.get('signal_observed_date')!=p.get('trigger_date') or
+                p.get('trigger')!=days.index(p['trigger_date']) or
+                p.get('signal_use_session_index')!=p['trigger']+1):
+            return None
+        enriched=checked_pivots(r['structure']['pivots'],days,days)
+        known,_=resolve_support(o['initial_support'],enriched,days)
+        if known>p['trigger'] or o['initial_support']!=p.get('support'):
+            return None
+        window=[bars.get((d,r['code'])) for d in days[known:]]
+        if not window or None in window or any(not comparable(a,b) for a,b in zip(window,window[1:])):
+            return None
+    except (ValueError,KeyError,TypeError):
+        return None
+    if p.get('state') not in ('ENTRY_READY','NEAR_ENTRY'):
+        return None
+    return finish_band(band,r1,close,'EXISTING_NATIVE_GEOMETRY',p['trigger_date'],days[-1])
+
+
+def safe_pivot(p, kind, days, code, bars):
+    try:
+        i=p['center']
+        k=p['confirmed']
+        u=p['available_from']
+        if not all(type(x) is int for x in (i,k,u)) or not 0<=i<k<u<len(days):
+            return None
+        if p['kind']!=kind or (p['occurred_date'],p['confirmed_date'],p['usable_date'])!=(days[i],days[k],days[u]):
+            return None
+        q=bars.get((days[i],code))
+        value=safe_integer(p['price'])
+        if q is None or (q.l if kind=='L' else q.h)!=value:
+            return None
+    except (ValueError,KeyError,TypeError):
+        return None
+    return i,u,value
+
+
+def higher_low_band(r,days,bars,close):
+    """Build a separate research band from confirmed higher-low and actual quoted prices."""
+    code=r['code']
+    latest=(r.get('structure') or {}).get('latest') or {}
+    p=r.get('representative_plan') or {}
+    if latest.get('direction')!='UPTREND' or latest.get('protected_low_active') is not True:
+        return None
+    if INVALID_PLAN.intersection((r.get('reasons') or [])+(p.get('reasons') or [])):
+        return None
+    # Only an active support zone tied to a real low pivot is usable.
+    zones=[z for z in r.get('confirmed_support_candidates',[]) if
+           z.get('active') is True and type(z.get('known')) is int and z['known']<=len(days)-1]
+    pivots=(r.get('structure') or {}).get('pivots',[])
+    lows=sorted((q[0],q[1],q[2],p['id']) for p in pivots
+                if (q:=safe_pivot(p,'L',days,code,bars)))
+    if len(lows)<2:
+        return None
+    first,last=lows[-2:]
+    if first[0]==last[0]:
+        lows=[p for p in lows if p[0]<last[0]]
+        if not lows:
+            return None
+        first=lows[-1]
+    center,available,stop,pivot_id=last
+    if (stop<=first[2] or len(days)-1-available>5 or close<=stop or
+            latest.get('protected_low') is None or stop<latest['protected_low']):
+        return None
+    linked=[z for z in zones if pivot_id in z.get('source_ids',[]) and z['low']<=stop<=z['high']]
+    if not linked:
+        return None
+    cap=min(z['high'] for z in linked)
+    recent=[bars.get((d,code)) for d in days[center:]]
+    if None in recent or any(not comparable(a,b) for a,b in zip(recent,recent[1:])):
+        return None
+    if any(q.c<=stop for q in recent[1:]):
+        return None
+    # Only previously observed quoted prices, from a shallow pullback above the fixed stop.
+    quotes={x for q in recent[1:] for x in (q.l,q.c) if stop<x<=cap and 100*(x-stop)<=5*x}
+    if not quotes:
+        return None
+    lo,hi=min(quotes),max(quotes)
+    highs=[q[2] for p in pivots if (q:=safe_pivot(p,'H',days,code,bars)) and q[2]>hi]
+    if not highs:
+        return None
+    return finish_band(audit_band(lo,hi,stop),min(highs),close,'NEW_CONFIRMED_HIGHER_LOW_GEOMETRY',days[available],days[-1])
+
+
+def finish_band(band,r1,close,source,known,asof=None):
+    lo,hi=band['entry_low'],band['entry_high']
+    if (not band['whole_native_band_within_cap'] or r1<=max(hi,close) or close<lo
+            or 100*max(close-hi,0)>2*hi):
+        return None
+    return {'entry_low':lo,'entry_high':hi,'structural_stop':band['fixed_stop'],
+            'resistance_reference':r1,'setup_first_usable_on':known,'band_computed_asof':asof or known,
+            'band_basis':source,'planned_risk_pct_at_upper':band['risk_pct_at_original_upper'],
+            'headroom_to_resistance_pct_from_upper':round(100*(r1-hi)/hi,3),
+            'entry_state':'IN_BAND_AT_SNAPSHOT_NOT_FILL' if close<=hi else 'WAIT_FOR_PULLBACK_INTO_BAND_OR_PASS',
+            'expiry_policy':'NEXT_REGULAR_SESSION_ONLY_RESEARCH_ASSUMPTION',
+            'stop_policy':'CLOSE_BELOW_FIXED_STOP_NO_REALIZED_LOSS_GUARANTEE'}
+
+
+def run(prices,native,native_sha):
+    digest_check(native,native_sha)
+    with ZipFile(native) as z:
+        dec=json.loads(z.read('candidate_decisions.json'))
+        pool=json.loads(z.read('qualified_chart_pool.json'))
+        dup=json.loads(z.read('duplicate_signal_audit.json'))
+        selection=json.loads(z.read('financial_selection_research.json'))
+    asof=dec['asof']
+    status,count=native_status(native,asof)
+    if (pool.get('asof')!=asof or dec.get('operational_status')!=status or
+            dec.get('schema')!='C3_CANDIDATE_DECISIONS_V1' or pool.get('schema')!='C3_NEXTGEN_OPERATING_V2'):
+        raise ValueError('NATIVE_SNAPSHOT_SCHEMA_OR_ASOF_MISMATCH')
+    decisions=indexed(dec['candidates'])
+    native_codes=indexed(pool['candidates'])
+    if not decisions.keys()<=native_codes.keys():
+        raise ValueError('NATIVE_POOL_DECISION_MISMATCH')
+    blocked=dup.get('blocked_codes')
+    if dup.get('sessions')!=20 or not isinstance(blocked,list) or any(
+            not isinstance(x,str) or not CODE.fullmatch(x) for x in blocked):
+        raise ValueError('NATIVE_DUPLICATE_EVIDENCE_INVALID')
+    selected=indexed(selection['selected'])
+    original=[{'code':code,'source':'UNCHANGED_NATIVE_TOP5','research_plan':None} for code in selected]
+    if (selection.get('asof')!=asof or selection.get('operational_status')!=status or
+            set(selected)!={code for code,d in decisions.items() if d.get('top5') is True} or
+            len(original)!=count or any(decisions[code].get('financial_verdict')!='PASS' for code in selected)):
+        raise ValueError('NATIVE_TOP5_RECEIPT_MISMATCH')
+    frame,calendar,bars,provenance=load_archives(prices)
+    attention=metrics_for_date(frame,calendar,asof)
+    _,direction=benchmark_window(frame,calendar,asof)
+    staged,_=observe_stages(frame,calendar,asof)
+    days=calendar[calendar.index(asof)-59:calendar.index(asof)+1]
+    if len(days)!=60:
+        raise ValueError('NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
+    extras=[]
+    counts=Counter()
+    seen=set()
+    with ZipFile(native) as z, z.open('nextgen_full_market.jsonl') as rows:
+        for line in rows:
+            if len(line)>2_000_000:
+                raise ValueError('NATIVE_MARKET_LINE_TOO_LARGE')
+            r=json.loads(line)
+            code=r['code']
+            if code in seen or r.get('asof')!=asof or not CODE.fullmatch(code):
+                raise ValueError('NATIVE_MARKET_ASOF_OR_IDENTITY_MISMATCH')
+            seen.add(code)
+            if code in native_codes or code in blocked:
+                continue
+            if (r.get('pharmaceutical_biotech_excluded') is not False or r.get('overheated') is not False
+                    or r.get('opportunity_scope') is not True or r.get('trade_approved') is not False):
+                continue
+            counts['ADDITIONAL_NATIVE_SCOPE']+=1
+            point=attention.get(code)
+            if not point or point[:2]!=(r['market'],r['metrics']['close']):
+                counts['PRICE_IDENTITY_OR_HISTORY_UNAVAILABLE']+=1
+                continue
+            market,close,a=point
+            relative=direction.get(code)
+            s=staged.get(code,(None,None,None))
+            if s[2] is not None and s[:2]!=(market,close):
+                raise ValueError('SHADOW_STAGED_IDENTITY_MISMATCH')
+            if a.get('flag') in ATTENTION:
+                counts['SHARE_PICKUP_IN_ADDITIONAL_SCOPE']+=1
+            if s[2] is not None and s[2]['stage'] in EARLY_STAGES:
+                counts['TIMED_PICKUP_IN_ADDITIONAL_SCOPE']+=1
+            if relative and relative['positive_and_top_quartile']:
+                counts['TOP_QUARTILE_IN_ADDITIONAL_SCOPE']+=1
+            route=component(a,relative,s[2])
+            geometry=checked_plan(r,days,bars,close) or higher_low_band(r,days,bars,close)
+            if geometry is not None:
+                counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
+                counts['BAND_ONLY_'+geometry['band_basis']]+=1
+            if not route:
+                continue
+            counts['ADDITIONAL_SIGNAL_PASSED']+=1
+            if geometry is None:
+                counts['NO_SAFE_APPROACHABLE_CONFIRMED_BAND']+=1
+                continue
+            counts[geometry['band_basis']]+=1
+            extras.append({'code':code,'source':'RESEARCH_TECHNICAL_SHORTLIST_PENDING_INDEPENDENT_FINANCE',
+                           'route':route,'research_plan':geometry,'finance_state':'NOT_ADJUDICATED_IN_NATIVE_POOL',
+                           'relative_5d_pp':relative['relative_to_median_5d_pp'],
+                           'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
+    if not native_codes.keys()<=seen or not seen:
+        raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
+    extras.sort(key=lambda r:(
+        r['research_plan']['headroom_to_resistance_pct_from_upper']<10,
+        -r['relative_5d_pp'],-r['research_plan']['headroom_to_resistance_pct_from_upper'],r['code']))
+    digest_check(native,native_sha)
+    return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
+            'observed_market_rows':len(seen),'diagnostics':dict(counts),
+            'research_shortlist_size':len(extras),'rows':original+extras[:5],
+            'price_sources':provenance,'native_sha256':native_sha,'trade_approved':False,
+            'live_selection_changed':False,'delivery_enabled':False}
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--archive',nargs=2,action='append',required=True)
+    p.add_argument('--native',type=Path,required=True)
+    p.add_argument('--native-sha',required=True)
+    p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args()
+    result=run([(Path(f),h) for f,h in a.archive],a.native,a.native_sha)
+    with a.out.open('x',encoding='utf-8') as f:
+        json.dump(result,f,ensure_ascii=False,allow_nan=False,indent=2)
+        f.write('\n')
+
+
+if __name__=='__main__':
+    main()

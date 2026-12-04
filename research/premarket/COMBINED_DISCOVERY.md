@@ -1,0 +1,58 @@
+# NEXTGEN combined candidate discovery (research)
+
+This is a **selection prototype**, not an explanation overlay. It reads the
+price/archive extracts and the whole-market NEXTGEN diagnostics, keeps
+existing original TOP5 in the original order and evaluates only previously
+unselected names *outside the original candidate pool*. It writes one
+research list with distinct provenance. An alternative candidate, if any,
+has **no production or independent financial approval** and is not fit
+for trading. The live workflow, starting score, decisions, receipts and
+Telegram are not called or changed.
+
+For alternative selection we require the native opportunity scope, no
+biotech exclusion, no native heat, no archived 20-day duplicate and a
+comparable liquid market series. One turnover family accepts either
+market-share pickup or the staged quiet-price-to-turnover sequence. A
+separate price family requires positive 5-day strength in the top quartile
+of comparable same-market names. Two turnover variants never get two
+votes. A research band has to be separately confirmed: either reuse a
+qualified original plan as-is, or use a more recent confirmed higher low
+in an active native structure, observed quotes above its structural stop,
+and the nearest previously confirmed swing-high reference. No original
+stop is edited. New research band uses an exact 5% maximum at the upper
+edge, the 2% near-entry gap, already reached resistance exclusion, and no
+adjustment for a future session. The output uses a next-regular-session
+research assumption without representing fills or trading instructions.
+Relative strength is a research ranking signal, not a calibrated gain
+forecast; resistance headroom is not expected return.
+
+## Initial point-in-time technical runs
+
+| As-of | Valid archived market rows | Additional native scope | Share / timed pickup* | Top-quartile price* | Additional intersection and bands |
+|---|---:|---:|---:|---:|---:|
+| 2026-12-01 | 2,507 | 161 | 3 / 0 | 30 | 0 |
+| 2026-12-03 | 2,511 | 96 | 0 / 1 | 21 | 0 |
+
+* Intermediate component counts, not approved candidates. Neither date
+passed the conjunctive research gate. The native outcomes stayed TOP5 1
+and CASH 0 respectively. On 12-03, a duplicate appears in the upstream
+chart pool but not in its final decision array. The prototype requires
+every decision to be present in the pool; it excludes **the whole pool**
+from the alternative path, including the duplicate. Do not infer missing
+finance to be PASS. The latest actual
+[December 3 archive path](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/47223551444)
+was externally generated and verified by published hash; this test did
+not rerun it. The positive higher-low calculation is covered by a
+constructed case, not asserted to have identified a new actual buy.
+Two snapshots cannot establish actual improvements.
+
+```sh
+python combined_discovery.py --archive "$PINNED_PRICE_ZIP" "$PRICE_SHA" \
+  --native "$PINNED_NEXTGEN_ZIP" --native-sha "$NATIVE_SHA" \
+  --out "$NEW_PRIVATE_RESEARCH_JSON"
+```
+
+Next investigate the earlier price phase separately from the already
+strong top-quartile phase, rather than relaxing thresholds on these same
+examples. Preserve the finance, structure, heat, duplicate and position
+gates and evaluate a few independent data slices before any approval.
