@@ -99,3 +99,23 @@ TOP5 counts 0 and 1, and produced zero new bands or selections across
 131 and 161 outside-pool names in native opportunity scope. The
 successful numeric retest-and-reclaim path is proven only on controlled
 input. No predictive or performance conclusion is warranted.
+
+### Opportunity loss before geometry
+
+The offline output now includes the first applicable gate for each observed
+component combination, including rows outside the native opportunity scope.
+Each row contributes to one combination and one gate; component totals alone
+can overlap. Turnover variants are deduplicated. This census does not
+change rankings or make thin, overheated or unreviewed names eligible.
+
+Across the three pinned samples, turnover evidence appeared in 92, 129 and
+84 rows (November 30, December 1 and December 3). Among them the first
+native blocker was insufficient/unverified native liquidity for 61, 68
+and 51, heat for 23, 43 and 22, and other hard gates for most of the rest.
+In the permissible outside-pool scope, 0, 3 and 1 turnover rows reached the
+research intersection check; none had both the required independent price
+signal and the turnover signal. This attributes these empty shortlists to
+early universe/overlap scarcity, not solely to entry-range strictness.
+Native TOP5 counts remained 0, 1 and 0, and no new research band was selected.
+Observed turnover is not buying flow. The 20-session point-in-time liquidity
+requirement has not been relaxed.

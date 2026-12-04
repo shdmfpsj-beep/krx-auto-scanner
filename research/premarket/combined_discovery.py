@@ -226,6 +226,47 @@ def finish_band(band,r1,close,source,known,asof=None):
             'stop_policy':'CLOSE_BELOW_FIXED_STOP_NO_REALIZED_LOSS_GUARANTEE'}
 
 
+def admission_block(row, in_pool, duplicate):
+    """Return the first hard constraint; never substitute a missing boolean."""
+    if duplicate:
+        return 'NATIVE_20_SESSION_DUPLICATE'
+    if in_pool:
+        return 'ALREADY_IN_NATIVE_PIPELINE'
+    if row.get('pharmaceutical_biotech_excluded') is not False:
+        return 'BIO_EXCLUDED_OR_UNKNOWN'
+    if row.get('overheated') is not False:
+        return 'NATIVE_HEAT_OR_UNKNOWN'
+    if row.get('trade_approved') is not False:
+        return 'UNEXPECTED_NATIVE_APPROVAL_STATE'
+    if row.get('opportunity_scope') is not True:
+        m=row.get('metrics') or {}
+        value,rs=m.get('value20'),m.get('rs')
+        if not isinstance(value,(int,float)) or value<1_000_000_000:
+            return 'NATIVE_LIQUIDITY_OR_UNKNOWN'
+        if not isinstance(rs,(int,float)) or rs<=0:
+            return 'NATIVE_20_SESSION_RELATIVE_STRENGTH'
+        return 'OTHER_NATIVE_SCOPE_NOT_MET'
+    return None
+
+
+def independent_components(att, strength, staged, movement):
+    """Descriptive opportunity census before native scope masks a finding."""
+    if att.get('data')!='OBSERVED':
+        return ()
+    pressure=(att.get('flag') in ATTENTION or
+              bool(staged and staged.get('stage') in EARLY_STAGES))
+    price=bool(strength and strength.get('positive_and_top_quartile'))
+    emerging=bool(movement and movement.get('transition_pass'))
+    flags=[]
+    if pressure:
+        flags.append('TURNOVER')
+    if price:
+        flags.append('ESTABLISHED_PRICE')
+    if emerging and not price:
+        flags.append('EMERGING_PRICE')
+    return tuple(flags)
+
+
 def run(prices,native,native_sha):
     digest_check(native,native_sha)
     with ZipFile(native) as z:
@@ -262,6 +303,8 @@ def run(prices,native,native_sha):
         raise ValueError('NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
     extras=[]
     counts=Counter()
+    funnel=Counter()
+    component_counts=Counter()
     seen=set()
     with ZipFile(native) as z, z.open('nextgen_full_market.jsonl') as rows:
         for line in rows:
@@ -272,31 +315,38 @@ def run(prices,native,native_sha):
             if code in seen or r.get('asof')!=asof or not CODE.fullmatch(code):
                 raise ValueError('NATIVE_MARKET_ASOF_OR_IDENTITY_MISMATCH')
             seen.add(code)
-            if code in native_codes or code in blocked:
-                continue
-            if (r.get('pharmaceutical_biotech_excluded') is not False or r.get('overheated') is not False
-                    or r.get('opportunity_scope') is not True or r.get('trade_approved') is not False):
-                continue
-            counts['ADDITIONAL_NATIVE_SCOPE']+=1
+            gate=admission_block(r,code in native_codes,code in blocked)
+            if gate is None:
+                counts['ADDITIONAL_NATIVE_SCOPE']+=1
             point=attention.get(code)
-            if not point or point[:2]!=(r['market'],r['metrics']['close']):
-                counts['PRICE_IDENTITY_OR_HISTORY_UNAVAILABLE']+=1
+            if not point or point[:2]!=(r['market'],(r.get('metrics') or {}).get('close')):
+                if gate is None:
+                    counts['PRICE_IDENTITY_OR_HISTORY_UNAVAILABLE']+=1
                 continue
             market,close,a=point
             relative=direction.get(code)
             s=staged.get(code,(None,None,None))
             if s[2] is not None and s[:2]!=(market,close):
                 raise ValueError('SHADOW_STAGED_IDENTITY_MISMATCH')
+            move=transitions.get(code)
+            if move and move[:2]!=(market,close):
+                raise ValueError('SHADOW_RANK_IDENTITY_MISMATCH')
+            movement=move[2] if move else None
+            flags=independent_components(a,relative,s[2],movement)
+            if flags:
+                for f in flags:
+                    component_counts[f]+=1
+                key='+'.join(flags)
+                if gate is not None:
+                    funnel[(key,gate)]+=1
+            if gate is not None:
+                continue
             if a.get('flag') in ATTENTION:
                 counts['SHARE_PICKUP_IN_ADDITIONAL_SCOPE']+=1
             if s[2] is not None and s[2]['stage'] in EARLY_STAGES:
                 counts['TIMED_PICKUP_IN_ADDITIONAL_SCOPE']+=1
             if relative and relative['positive_and_top_quartile']:
                 counts['TOP_QUARTILE_IN_ADDITIONAL_SCOPE']+=1
-            move=transitions.get(code)
-            if move and move[:2]!=(market,close):
-                raise ValueError('SHADOW_RANK_IDENTITY_MISMATCH')
-            movement=move[2] if move else None
             if movement and movement['transition_pass']:
                 counts['EMERGING_RANK_IN_ADDITIONAL_SCOPE']+=1
             route=component(a,relative,s[2],movement)
@@ -305,9 +355,12 @@ def run(prices,native,native_sha):
                 counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
                 counts['BAND_ONLY_'+geometry['band_basis']]+=1
             if not route:
+                if flags:
+                    funnel[(key,'INDEPENDENT_SIGNAL_INTERSECTION_NOT_MET')]+=1
                 continue
             counts['ADDITIONAL_SIGNAL_PASSED']+=1
             if geometry is None:
+                funnel[(key,'NO_SAFE_APPROACHABLE_CONFIRMED_BAND')]+=1
                 counts['NO_SAFE_APPROACHABLE_CONFIRMED_BAND']+=1
                 continue
             recovery=None
@@ -315,7 +368,10 @@ def run(prices,native,native_sha):
                 recovery=first_recovery(days,bars,code,geometry)
                 if recovery is None:
                     counts['EMERGING_ROUTE_NO_CONFIRMED_FIRST_RECOVERY']+=1
+                    funnel[(key,'NO_CONFIRMED_FIRST_RECOVERY')]+=1
                     continue
+            if flags:
+                funnel[(key,'RESEARCH_BAND_PENDING_INDEPENDENT_FINANCE')]+=1
             counts[geometry['band_basis']]+=1
             counts['SHORTLIST_'+route]+=1
             extras.append({'code':code,'source':'RESEARCH_TECHNICAL_SHORTLIST_PENDING_INDEPENDENT_FINANCE',
@@ -332,6 +388,10 @@ def run(prices,native,native_sha):
     digest_check(native,native_sha)
     return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
             'observed_market_rows':len(seen),'diagnostics':dict(counts),
+            'opportunity_gate_audit':{'component_counts':dict(component_counts),
+                'first_blocker_by_component_combination':{
+                    ' / '.join(k):v for k,v in sorted(funnel.items())},
+                'role':'RESEARCH_DIAGNOSTIC_NO_NEW_CANDIDATE_ADMISSION'}, 
             'research_shortlist_size':len(extras),'rows':original+extras[:5],
             'price_sources':provenance,'native_sha256':native_sha,'trade_approved':False,
             'live_selection_changed':False,'delivery_enabled':False}
