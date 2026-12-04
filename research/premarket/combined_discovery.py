@@ -11,6 +11,7 @@ from direction_context import benchmark_window
 from emerging_price import first_recovery, rank_transitions
 from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
 from research_replay import native_status
+from research_rank import prioritize
 from retained_turnover import RETENTION_SESSIONS, retained_observation, sequential_route
 from scanner import CODE, comparable, digest_check, load_archives
 from share_dispersion import displacement
@@ -501,9 +502,7 @@ def run(prices,native,native_sha):
                            'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
     if not native_codes.keys()<=seen or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
-    extras.sort(key=lambda r:(
-        r['research_plan']['headroom_to_resistance_pct_from_upper']<10,
-        -r['relative_5d_pp'],-r['research_plan']['headroom_to_resistance_pct_from_upper'],r['code']))
+    extras=prioritize(extras)
     digest_check(native,native_sha)
     return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
             'observed_market_rows':len(seen),'diagnostics':dict(counts),

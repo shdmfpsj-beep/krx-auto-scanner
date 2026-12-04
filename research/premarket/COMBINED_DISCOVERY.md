@@ -237,3 +237,20 @@ held for missing raw data. A December 3 request supplying only prices
 produced aggregate observations, while a December 3 request with the
 matching native archive produced the same unchanged zero native TOP5
 and no additional technical shortlist.
+
+### Research shortlist priority, after admission only
+
+Among already-admitted research bands, treat exact first-resistance
+headroom of at least 10% as a priority, not an exclusion. Within that
+group and the remaining group separately, rank bands in tiers by
+planned risk at the existing upper entry price and headroom to the
+old resistance. A band that is worse in both, or no better in one and
+worse in the other, cannot outrank the band that dominates it.
+When risks and headroom trade off, relative price strength breaks
+the tie. No weighted score, changed prices, admission or live order
+is created. The native sequence is untouched.
+
+Three controlled tests cover precedence, a real trade-off, exact
+rather than rounded headroom, and rejecting an already unsafe row.
+The December 3 archived check still produces no research bands and
+zero native TOP5, so it cannot demonstrate live ranking improvement.
