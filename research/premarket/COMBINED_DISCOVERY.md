@@ -324,3 +324,16 @@ and 3, neither bucket contained a matched same-session signal in the
 extra native scope. The lower bucket would not uncover a confirmed
 entry in those samples. This does not evaluate retained or staged
 routes or support lowering a threshold.
+
+### Independent November 27 completed replay
+
+The completed [November 27 operational receipt](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/46425907536)
+contains the full native market snapshot and its own 60-session raw
+panel. It is distinct from earlier November 27 HOLD and older CASH
+receipts that should not be reused as comparable full-market inputs.
+The exact-date pilot preserves native TOP5 at zero. Of 183 names
+meeting additional native scope, one met the research turnover and
+price intersection; it did not have a confirmed, approachable price
+band. Additional technical shortlist and approvals both remained
+zero. This separate date confirms the value of distinguishing a
+technical signal from valid entry, not a case for relaxing entry.
