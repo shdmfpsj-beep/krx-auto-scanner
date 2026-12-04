@@ -311,3 +311,16 @@ and does not infer order flow. The idea passes a controlled positive
 fixture but produced **zero** observations on both December 2 and
 December 3 before native gating. Do not add this branch to the
 candidate selector or fit its thresholds to those two dates.
+
+### Narrow trade-value-floor check (no rule change)
+
+`liquidity_boundary_study.py` counts an observational KRW 1–2 billion
+prior-median band against the existing KRW 2 billion research floor.
+It requires existing native opportunity scope, ordinary comparable
+raw data, the same current share pickup and top-quartile relative
+price rules, all from the same exact close. It emits aggregate counts
+only and preserves the production and research floors. On December 2
+and 3, neither bucket contained a matched same-session signal in the
+extra native scope. The lower bucket would not uncover a confirmed
+entry in those samples. This does not evaluate retained or staged
+routes or support lowering a threshold.
