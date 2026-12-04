@@ -219,3 +219,21 @@ and 10 came from liquidity-peer persistence alone. The 16 are not
 new actionable candidates. The observed complementarity is grounds
 for a limited independent admissibility check, not wider production
 admission or an expected return claim.
+
+### Read-only handoff when the current market receipt is missing
+
+`discovery_handoff.py` takes the intended regular-session date and
+checksum-pinned archives. It never rebrands the previous market date
+as today's data. With no exact-date raw prices it returns
+`HOLD_RESEARCH_INPUT`, not CASH. With valid prices but no complete,
+same-date native receipt it returns an aggregate observation only, no
+symbol list, entry price, or shortlist count. A verified same-date
+native archive can use the existing combined runner, which applies
+all normal historical identity, native-scope, and finance protections.
+The wrapper has no delivery or production write hooks.
+
+Against the retained December 3 archive, a December 4 request correctly
+held for missing raw data. A December 3 request supplying only prices
+produced aggregate observations, while a December 3 request with the
+matching native archive produced the same unchanged zero native TOP5
+and no additional technical shortlist.
