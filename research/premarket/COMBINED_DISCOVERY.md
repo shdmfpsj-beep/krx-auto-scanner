@@ -200,3 +200,22 @@ an observation worth checking for 1 and 0 names in additional native
 scope. No new signal intersection or research shortlist was added.
 Native TOP5 remained zero on both dates. Neither forecast quality nor
 production usefulness has yet been established.
+
+### Point-in-time independence check for the turnover routes
+
+The separate `discovery_coverage.py` tool supports up to six explicit
+dates and counts mutually exclusive overlaps of the three turnover
+routes with their price-confirmation requirements, using KRX prices
+and turnover only. It intentionally cannot assert industry exclusions,
+native approval, valid entry prices, or financial decisions where a
+full native receipt is unavailable. It never measures later returns.
+
+On three earlier fixed snapshots, the same-session route produced
+18, 18 and 9 observations (September 23, October 21 and November 18).
+Earlier retained turnover and liquidity-peer persistence together
+added **7, 6 and 3** otherwise unobserved signals. Across the snapshots,
+6 of those 16 stock-date observations came from prior turnover alone
+and 10 came from liquidity-peer persistence alone. The 16 are not
+new actionable candidates. The observed complementarity is grounds
+for a limited independent admissibility check, not wider production
+admission or an expected return claim.
