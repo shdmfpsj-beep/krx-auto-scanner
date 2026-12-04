@@ -11,6 +11,7 @@ from direction_context import benchmark_window
 from emerging_price import first_recovery, rank_transitions
 from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
 from research_replay import native_status
+from retained_turnover import RETENTION_SESSIONS, retained_observation, sequential_route
 from scanner import CODE, comparable, digest_check, load_archives
 from staged_attention import observe as observe_stages
 
@@ -267,6 +268,14 @@ def independent_components(att, strength, staged, movement):
     return tuple(flags)
 
 
+def route_recovery(days,bars,code,geometry,retained):
+    recovery=first_recovery(days,bars,code,geometry)
+    if recovery is None or (retained is not None and
+            recovery['support_retested_asof']<retained['turnover_observed_asof']):
+        return None
+    return recovery
+
+
 def run(prices,native,native_sha):
     digest_check(native,native_sha)
     with ZipFile(native) as z:
@@ -301,6 +310,8 @@ def run(prices,native,native_sha):
     days=calendar[calendar.index(asof)-59:calendar.index(asof)+1]
     if len(days)!=60:
         raise ValueError('NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
+    attention_history={d:(attention if d==asof else metrics_for_date(frame,calendar,d))
+                       for d in days[-(RETENTION_SESSIONS+1):]}
     extras=[]
     counts=Counter()
     funnel=Counter()
@@ -350,6 +361,15 @@ def run(prices,native,native_sha):
             if movement and movement['transition_pass']:
                 counts['EMERGING_RANK_IN_ADDITIONAL_SCOPE']+=1
             route=component(a,relative,s[2],movement)
+            retained=None
+            if route is None:
+                retained=retained_observation(days,bars,code,market,attention_history)
+                if retained is not None:
+                    counts['RETAINED_TURNOVER_IN_ADDITIONAL_SCOPE']+=1
+                    flags=flags+('RETAINED_TURNOVER',)
+                    component_counts['RETAINED_TURNOVER']+=1
+                    key='+'.join(flags)
+                    route=sequential_route(retained,relative,s[2],movement)
             geometry=assess_geometry(r,days,bars,close)
             if geometry is not None:
                 counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
@@ -364,8 +384,8 @@ def run(prices,native,native_sha):
                 counts['NO_SAFE_APPROACHABLE_CONFIRMED_BAND']+=1
                 continue
             recovery=None
-            if route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER':
-                recovery=first_recovery(days,bars,code,geometry)
+            if route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER' or retained is not None:
+                recovery=route_recovery(days,bars,code,geometry,retained)
                 if recovery is None:
                     counts['EMERGING_ROUTE_NO_CONFIRMED_FIRST_RECOVERY']+=1
                     funnel[(key,'NO_CONFIRMED_FIRST_RECOVERY')]+=1
@@ -378,7 +398,8 @@ def run(prices,native,native_sha):
                            'route':route,'research_plan':geometry,'finance_state':'NOT_ADJUDICATED_IN_NATIVE_POOL',
                            'relative_5d_pp':relative['relative_to_median_5d_pp'],
                            'emerging_rank_and_recovery':
-                              movement|recovery if recovery is not None else None,
+                              (movement or {})|recovery if recovery is not None else None,
+                           'retained_turnover_evidence':retained,
                            'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
     if not native_codes.keys()<=seen or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')

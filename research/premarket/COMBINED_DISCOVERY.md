@@ -119,3 +119,25 @@ early universe/overlap scarcity, not solely to entry-range strictness.
 Native TOP5 counts remained 0, 1 and 0, and no new research band was selected.
 Observed turnover is not buying flow. The 20-session point-in-time liquidity
 requirement has not been relaxed.
+
+### Earlier turnover and later price evidence
+
+The research shortlist now tests a distinct sequential path if current
+turnover and price evidence do not already qualify together. A raw,
+market-normalized turnover pickup can be retained for 1–3 trading
+sessions. Each intervening daily observation must match the stock, market
+and close and retain valid comparable price and turnover data. The
+intervening candles must not break the original low or move more than
+3.5% above the original close by their highs. Earlier evidence is never
+backdated as an eligible candidate or used in place of the current native
+admission gates. Current relative strength and a fresh first support
+recovery at or after the turnover event are required, with the same
+fixed structural stop, whole-band 5% cap and finance review state.
+Current market turnover is not investor flow.
+
+In the three existing pinned technical checks (November 30, December 1
+and December 3), retained turnover passed this raw screen for 0, 1 and 1
+outside-pool native-scope names, respectively. None passed the current
+independent price criterion. The research shortlist stayed empty and
+native TOP5 remained 0, 1 and 0. This is not evidence of predictive
+improvement and does not justify changing the limits.
