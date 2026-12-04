@@ -180,3 +180,23 @@ November 27 was examined as an independent archival date but is a
 HOLD_DATA_INCOMPLETE outcome, not an eligible CASH/TOP5 replay. No
 performance or deployment conclusion follows from the two controlled
 tests or the single completed archive check.
+
+### Repeated turnover-share displacement among liquidity peers
+
+Use a fixed cohort of continuous, comparable bars on the same exchange
+and in one of two prior-median-turnover bands. Compare each of the last
+three observed daily shares to its prior, disjoint 20-session median.
+A pickup needs at least 1.25 times its own baseline and a top-decile
+ratio among liquidity peers on at least two days, including the latest.
+An exchange-wide rise in won turnover with unchanged stock shares
+cannot generate this signal. It is a fallback within the same candidate
+pipeline, not a score bonus for names already qualified by another
+turnover route. Current price confirmation, first reliable support
+recovery and all current native gates are still required; this is not
+evidence of investor net buying.
+
+On completed December 2 and December 3 archives, the new signal added
+an observation worth checking for 1 and 0 names in additional native
+scope. No new signal intersection or research shortlist was added.
+Native TOP5 remained zero on both dates. Neither forecast quality nor
+production usefulness has yet been established.

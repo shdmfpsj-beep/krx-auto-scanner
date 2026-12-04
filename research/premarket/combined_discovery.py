@@ -13,6 +13,7 @@ from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve
 from research_replay import native_status
 from retained_turnover import RETENTION_SESSIONS, retained_observation, sequential_route
 from scanner import CODE, comparable, digest_check, load_archives
+from share_dispersion import displacement
 from staged_attention import observe as observe_stages
 
 SCHEMA='NEXTGEN_COMBINED_DISCOVERY_RESEARCH_V1'
@@ -388,6 +389,7 @@ def run(prices,native,native_sha):
     _,direction=benchmark_window(frame,calendar,asof)
     staged,_=observe_stages(frame,calendar,asof)
     transitions=rank_transitions(frame,calendar,asof)
+    dispersed=displacement(frame,calendar,asof)
     days=calendar[calendar.index(asof)-59:calendar.index(asof)+1]
     if len(days)!=60:
         raise ValueError('NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
@@ -451,6 +453,19 @@ def run(prices,native,native_sha):
                     component_counts['RETAINED_TURNOVER']+=1
                     key='+'.join(flags)
                     route=sequential_route(retained,relative,s[2],movement)
+            displacement_evidence=None
+            if route is None and code in dispersed and dispersed[code][:2]==(market,close):
+                alternate=sequential_route(dispersed[code][2],relative,s[2],movement)
+                if (a.get('data')=='OBSERVED' and a.get('flag')!='PRICE_ALREADY_EXPANDED'
+                        and a['prior20_median_daily_turnover_krw']>=2_000_000_000):
+                    flags=flags+('DISPERSED_SHARE_PICKUP',)
+                    component_counts['DISPERSED_SHARE_PICKUP']+=1
+                    key='+'.join(flags)
+                    counts['DISPERSED_SHARE_IN_ADDITIONAL_SCOPE']+=1
+                    if alternate:
+                        route='LIQUID_PEER_SHARE_DISPLACEMENT_AND_PRICE'
+                        displacement_evidence=dispersed[code][2]
+                        retained=None
             geometry=assess_geometry(r,days,bars,close)
             if geometry is not None:
                 counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
@@ -465,7 +480,8 @@ def run(prices,native,native_sha):
                 counts['NO_SAFE_APPROACHABLE_CONFIRMED_BAND']+=1
                 continue
             recovery=None
-            if route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER' or retained is not None:
+            if (route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER' or retained is not None
+                    or displacement_evidence is not None):
                 recovery=route_recovery(days,bars,code,geometry,retained)
                 if recovery is None:
                     counts['EMERGING_ROUTE_NO_CONFIRMED_FIRST_RECOVERY']+=1
@@ -481,6 +497,7 @@ def run(prices,native,native_sha):
                            'emerging_rank_and_recovery':
                               (movement or {})|recovery if recovery is not None else None,
                            'retained_turnover_evidence':retained,
+                           'market_share_dispersion_evidence':displacement_evidence,
                            'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
     if not native_codes.keys()<=seen or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
