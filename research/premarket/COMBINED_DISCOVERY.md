@@ -277,3 +277,11 @@ raw archive twice. The public CLI still requires raw archive paths
 and expected digests; an externally supplied parsed panel is not
 accepted. Exact-date checks and native archive validation still run.
 The archived December 2 pilot output was byte-for-byte unchanged.
+
+`finance_review_prep.py` can prepare a local, unsent request for each
+research band included in the same-date pilot. The identifier is
+bound to the issuer code, target date, verified native artifact and
+exact fixed price geometry. A change to those inputs requires a new
+request. This is not financial review: it makes no API calls, accepts
+no purported verdict and cannot promote a row. On the December 2
+archive it correctly produced an empty queue.
