@@ -254,3 +254,19 @@ Three controlled tests cover precedence, a real trade-off, exact
 rather than rounded headroom, and rejecting an already unsafe row.
 The December 3 archived check still produces no research bands and
 zero native TOP5, so it cannot demonstrate live ranking improvement.
+
+### Offline pilot comparison
+
+`pilot_compare.py` applies the exact-date handoff directly to pinned
+archives and exports separate counts for existing TOP5, additional
+technical-only observations and additional approvals. A missing input
+prints a limitation and null counts, not a misleading zero. Duplicate
+or wrongly labelled rows fail. No price plans or operational records
+are exported by this compact comparison; no production or delivery
+hook is created.
+
+On the completed December 2 receipt, native TOP5 was zero. One new
+name passed the turnover and price evidence screen; it failed the
+confirmed entry geometry check. The additional technical shortlist
+and approvals were both zero. This is an archived comparison, not
+a live deployment or evidence of improved realized outcome.
