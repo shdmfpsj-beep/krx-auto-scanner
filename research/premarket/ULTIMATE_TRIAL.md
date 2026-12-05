@@ -49,3 +49,28 @@ python ultimate_trial.py --asof YYYYMMDD \
 추격 기준을 충족하지 못했고, 기존 NEXTGEN은 12월 1일에 이 종목을
 검토 목록에 넣었다(재무 미확인). 이것은 조기 관찰 사례이며
 신규 매수 후보나 수익 성과가 아니다.
+
+## Read-only follow-up of a prior WATCH
+
+Use `watch_followup.py` to replay up to five consecutive observed exchange
+sessions after a pinned WATCH report. Supply the origin ZIP containing the
+official raw market rows and its completed NEXTGEN receipt, then one separate
+same-format ZIP and hash for each subsequent session in chronological order:
+
+```sh
+python watch_followup.py --anchor ORIGIN.zip ORIGIN_SHA256 \
+  --follow NEXT_SESSION.zip NEXT_SHA256 \
+  --out watch_followup.json
+```
+
+This regenerates the origin WATCH rather than trusting manually supplied
+levels. The follow-up rejects a skipped session, mismatched receipt or symbol,
+revised overlapping price bar, or invalid native receipt. Turnover and share
+observations are independent of the technical entry and are not inferred net
+flows. After a close above the original WATCH range, only a separately dated
+higher low and confirmed rebound can create a new research plan. The
+original range remains unchanged. New plans are next-session only, must
+respect the whole-band 5% cap and native safety gates, and still require
+independent issuer review. Missing later archives are not trade outcomes.
+This is a separate offline command; it does not update TOP5, approve trades,
+send notifications, or write the production ledger.
