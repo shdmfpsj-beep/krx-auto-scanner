@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 from attention_context import indexed, metrics_for_date
 from bos_support import verify_p5_bos
+from compressed_reversal import ROUTE as REPAIR_ROUTE, setup as compressed_setup
 from direction_context import benchmark_window
 from emerging_price import first_recovery, rank_transitions
 from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
@@ -392,6 +393,21 @@ def route_recovery(days,bars,code,geometry,retained):
     return recovery
 
 
+def compressed_band(row, days, bars, evidence):
+    if (any(k in INVALID_PLAN for k in (row.get('reasons') or [])) or
+            (row.get('representative_plan') or {}).get('valid') is True):
+        return None
+    stop,lo,close=(evidence[k] for k in ('support_low','old_ceiling','current_close'))
+    cut=days.index(evidence['base_first'])
+    high=[level for p in (row.get('structure') or {}).get('pivots',[])
+          if (mapped:=safe_pivot(p,'H',days,row['code'],bars))
+          for _,usable,level in [mapped] if usable<cut and level>close]
+    if not high:
+        return None
+    return finish_band(audit_band(lo,close,stop),min(high),close,
+                       REPAIR_ROUTE,days[-1],days[-1])
+
+
 def run(prices,native,native_sha):
     return _run_verified_panel(load_archives(prices),native,native_sha)
 
@@ -434,6 +450,11 @@ def _run_verified_panel(panel,native,native_sha):
         raise ValueError('NEEDS_FULL_NATIVE_60_SESSION_WINDOW')
     attention_history={d:(attention if d==asof else metrics_for_date(frame,calendar,d))
                        for d in days[-(RETENTION_SESSIONS+1):]}
+    panel_slice=frame[frame.day.isin(days[-25:])]
+    turnover_by_key={(d,m,k):int(v) for d,m,k,v in
+                     panel_slice[['day','market','code','turn']].itertuples(index=False,name=None)}
+    market_turnover={m:grp.groupby('day').turn.sum().to_dict()
+                     for m,grp in panel_slice.groupby('market')}
     extras=[]
     counts=Counter()
     funnel=Counter()
@@ -474,6 +495,27 @@ def _run_verified_panel(panel,native,native_sha):
                 key='+'.join(flags)
                 if gate is not None:
                     funnel[(key,gate)]+=1
+            if (gate in (None,'NATIVE_20_SESSION_RELATIVE_STRENGTH')
+                    and a.get('data')=='OBSERVED' and a.get('flag')!='PRICE_ALREADY_EXPANDED'):
+                evo=compressed_setup(days,bars,code,
+                     {d:turnover_by_key.get((d,market,code)) for d in days[-25:]},
+                     market_turnover.get(market,{}),relative)
+                if evo:
+                    counts['COMPRESSED_REPAIR_SIGNAL']+=1
+                    if gate=='NATIVE_20_SESSION_RELATIVE_STRENGTH':
+                        counts['COMPRESSED_REPAIR_OUTSIDE_NATIVE_RS20']+=1
+                    new_band=compressed_band(r,days,bars,evo)
+                    if new_band is None:
+                        counts['COMPRESSED_REPAIR_NO_SAFE_BAND']+=1
+                    else:
+                        counts['COMPRESSED_REPAIR_SAFE_BAND']+=1
+                        counts['SHORTLIST_'+REPAIR_ROUTE]+=1
+                        extras.append({'code':code,'source':'RESEARCH_TECHNICAL_SHORTLIST_PENDING_INDEPENDENT_FINANCE',
+                            'route':REPAIR_ROUTE,'research_plan':new_band,
+                            'finance_state':'NOT_ADJUDICATED_IN_NATIVE_POOL',
+                            'relative_5d_pp':relative['relative_to_median_5d_pp'],
+                            'turnover_share_multiple':evo['turnover_share_multiple']})
+                        continue
             if gate is not None:
                 continue
             if a.get('flag') in ATTENTION:
