@@ -6,6 +6,7 @@ from discovery_handoff import run
 from finance_review_prep import prepare
 from pilot_compare import EXTRA, mobile_summary
 from watch_followup import run as run_followup
+from turnover_price_lead import ROUTE as PAID_PRICE_ROUTE
 
 
 def package(handoff):
@@ -44,6 +45,21 @@ def package(handoff):
             'entry_state':plan['entry_state'], 'expiry_policy':plan['expiry_policy'],
             'outside_band':'PASS', 'finance':'PENDING_INDEPENDENT_ISSUER_REVIEW',
             'unsent_local_review_id':local_ids[row['code']], 'trade_approved':False})
+        if row['route']==PAID_PRICE_ROUTE:
+            x=row.get('paid_price_lead_evidence') or {}
+            if (x.get('asof')!=summary['asof'] or x.get('net_flow_inferred') is not False or
+                    not x.get('first','')<x.get('last','')<summary['asof']):
+                raise ValueError('INVALID_PAID_PRICE_EVIDENCE_TIMING')
+            result['research_entry_plans'][-1]['traded_price_lead']={
+                'first_session':x['first'],'last_session':x['last'],
+                'paid_price_change_pct':round(x['paid_price_gain_pct'],3),
+                'observed_is_not_investor_net_buying':True}
+    result['paid_price_lead_summary']={
+        'role':'EXPERIMENTAL_RESEARCH_NO_RETURN_OR_FILL_CLAIM',
+        'paired_input':handoff['result'].get('paid_price_source_coverage',{}),
+        'observed':handoff['result'].get('diagnostics',{}).get('PAID_PRICE_LEAD_OBSERVATION',0),
+        'without_usable_fixed_band':handoff['result'].get('diagnostics',{}).get(
+            'PAID_PRICE_LEAD_NO_APPROACHABLE_FIXED_BAND',0)}
     return result
 
 

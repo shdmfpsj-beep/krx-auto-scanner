@@ -19,6 +19,8 @@ from retained_turnover import RETENTION_SESSIONS, retained_observation, sequenti
 from scanner import CODE, comparable, digest_check, load_archives
 from share_dispersion import displacement
 from staged_attention import observe as observe_stages
+from turnover_price_lead import (ROUTE as PAID_PRICE_ROUTE, observed_averages,
+                                 selection_evidence as paid_price_evidence)
 
 SCHEMA='NEXTGEN_COMBINED_DISCOVERY_RESEARCH_V1'
 EARLY_STAGES={'EARLY_TURNOVER_AFTER_COMPRESSION','WAITING_FOR_PRICE_CONFIRMATION',
@@ -409,6 +411,26 @@ def compressed_band(row, days, bars, evidence):
                        REPAIR_ROUTE,days[-1],days[-1])
 
 
+def lead_fixed_band(r, days, bars, close):
+    previous=r.get('representative_plan') or {}
+    if INVALID_PLAN.intersection((r.get('reasons') or [])+(previous.get('reasons') or [])):
+        return None
+    band=assess_geometry(r,days,bars,close)
+    if band and band['entry_state']=='IN_BAND_AT_SNAPSHOT_NOT_FILL':
+        return band
+    return None
+
+
+def paid_candidate(code, geometry, relative, attention, paid):
+    """A technical research alternative, not an approved order or a new pool."""
+    return {'code':code,'source':'RESEARCH_TECHNICAL_SHORTLIST_PENDING_INDEPENDENT_FINANCE',
+            'route':PAID_PRICE_ROUTE,'research_plan':geometry,
+            'finance_state':'NOT_ADJUDICATED_IN_NATIVE_POOL',
+            'relative_5d_pp':relative['relative_to_median_5d_pp'],
+            'turnover_share_multiple':attention['market_share_5d_vs_prior20_multiple'],
+            'paid_price_lead_evidence':paid}
+
+
 def run(prices,native,native_sha):
     return _run_verified_panel(load_archives(prices),native,native_sha)
 
@@ -456,6 +478,7 @@ def _run_verified_panel(panel,native,native_sha):
                      panel_slice[['day','market','code','turn']].itertuples(index=False,name=None)}
     market_turnover={m:grp.groupby('day').turn.sum().to_dict()
                      for m,grp in panel_slice.groupby('market')}
+    paid_averages,paid_source=observed_averages(native,days,bars,turnover_by_key)
     extras=[]
     watch_geometry=[]
     counts=Counter()
@@ -532,7 +555,23 @@ def _run_verified_panel(panel,native,native_sha):
                             'relative_5d_pp':relative['relative_to_median_5d_pp'],
                             'turnover_share_multiple':evo['turnover_share_multiple']})
                         continue
+            # Add the independent timing route to the same per-symbol decision.
+            # Keep valid native geometry and require the close inside the bounded
+            # band; rejected or missing geometry can never become a price plan.
+            paid=None
+            paid_band=None
+            if gate in (None,'NATIVE_20_SESSION_RELATIVE_STRENGTH') and paid_averages:
+                px_values={d:turnover_by_key.get((d,market,code),0) for d in days[-24:]}
+                paid=paid_price_evidence(r,days,bars,paid_averages,px_values,relative,a,gate)
+                if paid:
+                    counts['PAID_PRICE_LEAD_OBSERVATION']+=1
+                    paid_band=lead_fixed_band(r,days,bars,close)
+                    if paid_band is None:
+                        counts['PAID_PRICE_LEAD_NO_APPROACHABLE_FIXED_BAND']+=1
             if gate is not None:
+                if paid_band:
+                    counts['SHORTLIST_'+PAID_PRICE_ROUTE]+=1
+                    extras.append(paid_candidate(code,paid_band,relative,a,paid))
                 continue
             if a.get('flag') in ATTENTION:
                 counts['SHARE_PICKUP_IN_ADDITIONAL_SCOPE']+=1
@@ -570,6 +609,10 @@ def _run_verified_panel(panel,native,native_sha):
                 counts['SAFE_APPROACHABLE_BAND_IN_ADDITIONAL_SCOPE']+=1
                 counts['BAND_ONLY_'+geometry['band_basis']]+=1
             if not route:
+                if paid_band:
+                    counts['SHORTLIST_'+PAID_PRICE_ROUTE]+=1
+                    extras.append(paid_candidate(code,paid_band,relative,a,paid))
+                    continue
                 if flags:
                     funnel[(key,'INDEPENDENT_SIGNAL_INTERSECTION_NOT_MET')]+=1
                 continue
@@ -585,6 +628,9 @@ def _run_verified_panel(panel,native,native_sha):
                 if recovery is None:
                     counts['EMERGING_ROUTE_NO_CONFIRMED_FIRST_RECOVERY']+=1
                     funnel[(key,'NO_CONFIRMED_FIRST_RECOVERY')]+=1
+                    if paid_band:
+                        counts['SHORTLIST_'+PAID_PRICE_ROUTE]+=1
+                        extras.append(paid_candidate(code,paid_band,relative,a,paid))
                     continue
             if flags:
                 funnel[(key,'RESEARCH_BAND_PENDING_INDEPENDENT_FINANCE')]+=1
@@ -608,6 +654,7 @@ def _run_verified_panel(panel,native,native_sha):
     digest_check(native,native_sha)
     return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
             'observed_market_rows':len(seen),'diagnostics':dict(counts),
+            'paid_price_source_coverage':paid_source,
             'raw_native_coverage':raw_native_coverage(attention,seen,direction,staged,transitions),
             'opportunity_gate_audit':{'component_counts':dict(component_counts),
                 'first_blocker_by_component_combination':{
