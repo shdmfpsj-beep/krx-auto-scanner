@@ -57,3 +57,19 @@ class UltimateTrialTest(unittest.TestCase):
         h['result']['rows'][1]['research_plan']['entry_high']=106
         with self.assertRaisesRegex(ValueError,'REVIEW_BAND_DOES_NOT_MATCH_ASOF_OR_RISK_LIMIT'):
             package(h)
+
+    def test_watch_frozen_support_never_enqueues_finance_or_entry(self):
+        h=self.fixture()
+        r=h['result']
+        plan=r['rows'][1].pop('research_plan')
+        r['rows']=r['rows'][:1]
+        r['research_shortlist_size']=h['research_shortlist_size']=0
+        r['research_watch_only']=[{'code':'000002','market':'KOSPI',
+            'state':'WATCH_ONLY_NO_ENTRY_NO_FINANCE',
+            'price_structure_reference':plan,'trade_approved':False}]
+        v=package(h)
+        self.assertEqual(v['comparison']['native_top5_count'],1)
+        self.assertEqual(v['research_entry_plans'],[])
+        self.assertEqual(v['review_state'],'NO_TECHNICALLY_ELIGIBLE_RESEARCH_ROWS')
+        self.assertFalse(v['research_watch_only'][0]['trade_approved'])
+        self.assertNotIn('entry_low',v['research_watch_only'][0])

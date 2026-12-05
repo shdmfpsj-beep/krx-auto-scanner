@@ -14,6 +14,7 @@ from emerging_price import first_recovery, rank_transitions
 from pivot_timing_audit import audit_band, safe_integer, checked_pivots, resolve_support
 from research_replay import native_status
 from research_rank import prioritize
+from rising_shelf import ROUTE as SHELF_ROUTE, observe as shelf_observe
 from retained_turnover import RETENTION_SESSIONS, retained_observation, sequential_route
 from scanner import CODE, comparable, digest_check, load_archives
 from share_dispersion import displacement
@@ -456,6 +457,7 @@ def _run_verified_panel(panel,native,native_sha):
     market_turnover={m:grp.groupby('day').turn.sum().to_dict()
                      for m,grp in panel_slice.groupby('market')}
     extras=[]
+    watch_geometry=[]
     counts=Counter()
     funnel=Counter()
     component_counts=Counter()
@@ -497,9 +499,23 @@ def _run_verified_panel(panel,native,native_sha):
                     funnel[(key,gate)]+=1
             if (gate in (None,'NATIVE_20_SESSION_RELATIVE_STRENGTH')
                     and a.get('data')=='OBSERVED' and a.get('flag')!='PRICE_ALREADY_EXPANDED'):
-                evo=compressed_setup(days,bars,code,
-                     {d:turnover_by_key.get((d,market,code)) for d in days[-25:]},
-                     market_turnover.get(market,{}),relative)
+                turnover={d:turnover_by_key.get((d,market,code)) for d in days[-25:]}
+                totals=market_turnover.get(market,{})
+                watch=shelf_observe(days,bars,code,turnover,totals,relative,watch_only=True)
+                p=r.get('representative_plan') or {}
+                if (watch and watch[0]=='WATCH_SETUP_ONLY' and
+                        not p.get('valid') and not INVALID_PLAN.intersection(
+                            (r.get('reasons') or [])+(p.get('reasons') or []))):
+                    evidence=watch[1]
+                    band=finish_band(audit_band(evidence['lo'],evidence['hi'],evidence['stop']),
+                        evidence['r1'],close,SHELF_ROUTE,evidence['support_first_usable_on'],asof)
+                    if band and band['entry_state']=='IN_BAND_AT_SNAPSHOT_NOT_FILL':
+                        counts['RESEARCH_WATCH_STRUCTURE_NO_CONFIRMED_INTERSECTION']+=1
+                        watch_geometry.append({'code':code,'market':market,
+                            'state':'WATCH_ONLY_NO_ENTRY_NO_FINANCE',
+                            'price_structure_reference':band,
+                            'trade_approved':False,'expires_asof_next_update':True})
+                evo=compressed_setup(days,bars,code,turnover,totals,relative)
                 if evo:
                     counts['COMPRESSED_REPAIR_SIGNAL']+=1
                     if gate=='NATIVE_20_SESSION_RELATIVE_STRENGTH':
@@ -585,6 +601,10 @@ def _run_verified_panel(panel,native,native_sha):
     if not native_codes.keys()<=seen.keys() or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
     extras=prioritize(extras)
+    shortlist_codes={r['code'] for r in extras}
+    watches=sorted((r for r in watch_geometry if r['code'] not in shortlist_codes),
+                   key=lambda r:(-r['price_structure_reference']['headroom_to_resistance_pct_from_upper'],
+                                r['price_structure_reference']['planned_risk_pct_at_upper'],r['code']))
     digest_check(native,native_sha)
     return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
             'observed_market_rows':len(seen),'diagnostics':dict(counts),
@@ -594,6 +614,7 @@ def _run_verified_panel(panel,native,native_sha):
                     ' / '.join(k):v for k,v in sorted(funnel.items())},
                 'role':'RESEARCH_DIAGNOSTIC_NO_NEW_CANDIDATE_ADMISSION'}, 
             'research_shortlist_size':len(extras),'rows':original+extras[:5],
+            'research_watch_only_count':len(watches),'research_watch_only':watches[:5],
             'price_sources':provenance,'native_sha256':native_sha,'trade_approved':False,
             'live_selection_changed':False,'delivery_enabled':False}
 

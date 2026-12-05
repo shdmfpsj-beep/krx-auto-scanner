@@ -12,10 +12,19 @@ def package(handoff):
     summary = mobile_summary(handoff)
     finance = prepare(handoff)
     result = {'version':'ULTIMATE_RESEARCH_TRIAL_0_1', 'comparison':summary,
-              'research_entry_plans':[], 'review_state':finance['state'],
+              'research_entry_plans':[], 'research_watch_only':[], 'review_state':finance['state'],
               'trade_approved':False,'delivery_enabled':False,'live_selection_changed':False}
     if summary['status']!='VERIFIED_ARCHIVED_COMPARISON':
         return result
+    # This output cannot be passed to the finance request or entry path.
+    for w in handoff['result'].get('research_watch_only',[]):
+        if w.get('state')!='WATCH_ONLY_NO_ENTRY_NO_FINANCE' or w.get('trade_approved') is not False:
+            raise ValueError('INVALID_RESEARCH_WATCH')
+        b=w['price_structure_reference']
+        result['research_watch_only'].append({'code':w['code'],'market':w['market'],
+             'state':'WATCH_ONLY_NO_ENTRY_NO_FINANCE','asof_close_in_observed_reaction':True,
+             'support_reference':b['structural_stop'],'resistance_reference':b['resistance_reference'],
+             'trade_approved':False})
     local_ids={request['code']:request['request_id'] for request in finance['requests']}
     for row in handoff['result']['rows']:
         if row['source']!=EXTRA:
