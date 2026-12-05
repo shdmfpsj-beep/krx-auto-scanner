@@ -4,7 +4,7 @@ from combined_discovery import finish_band
 from discovery_handoff import ROLE
 from pilot_compare import EXTRA, NATIVE
 from pivot_timing_audit import audit_band
-from ultimate_trial import package
+from ultimate_trial import evaluate, join_archived_watch_study, package
 
 DATE='20261202'
 FLAGS=dict(trade_approved=False,delivery_enabled=False,live_selection_changed=False)
@@ -73,3 +73,29 @@ class UltimateTrialTest(unittest.TestCase):
         self.assertEqual(v['review_state'],'NO_TECHNICALLY_ELIGIBLE_RESEARCH_ROWS')
         self.assertFalse(v['research_watch_only'][0]['trade_approved'])
         self.assertNotIn('entry_low',v['research_watch_only'][0])
+
+    def test_optional_later_study_does_not_leak_plans_or_change_earlier_selection(self):
+        v=package(self.fixture())
+        v['research_watch_only']=[{'code':'000003','market':'KOSPI'}]
+        old=copy.deepcopy(v)
+        study=dict(FLAGS,schema='ULTIMATE_WATCH_FOLLOWUP_V1',origin=DATE,asof='20261203',
+            verified_followup_sessions=1,awaiting_further_archives=True,
+            rows=[{'code':'000003','market':'KOSPI','state':'NEW_PLAN','trade_approved':False,
+                   'technical_plan':{'dummy_later_price':123}}])
+        joined=join_archived_watch_study(v,study)
+        self.assertEqual(v,old)
+        self.assertEqual(joined['research_entry_plans'],v['research_entry_plans'])
+        self.assertEqual(joined['later_watch_study']['rows'],[{'code':'000003','state':'NEW_PLAN',
+            'consists_of_later_evidence':True,'used_in_origin_selection':False}])
+        study['rows'][0]['code']='000004'
+        with self.assertRaisesRegex(ValueError,'WATCH_STUDY_ORIGIN_CODES_DIVERGE'):
+            join_archived_watch_study(v,study)
+
+    def test_requires_native_and_rejects_misdated_later_section(self):
+        with self.assertRaisesRegex(ValueError,'FOLLOWUP_REQUIRES_SAME_DATE_NATIVE_ARCHIVE'):
+            evaluate(DATE,[],None,[('x','sha')])
+        v=package(self.fixture())
+        study=dict(FLAGS,schema='ULTIMATE_WATCH_FOLLOWUP_V1',origin='20261127',asof=DATE,
+                   verified_followup_sessions=2,rows=[],awaiting_further_archives=True)
+        with self.assertRaisesRegex(ValueError,'WATCH_STUDY_NOT_TIED_TO_VERIFIED_ORIGIN'):
+            join_archived_watch_study(v,study)

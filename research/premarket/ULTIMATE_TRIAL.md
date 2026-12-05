@@ -74,3 +74,10 @@ respect the whole-band 5% cap and native safety gates, and still require
 independent issuer review. Missing later archives are not trade outcomes.
 This is a separate offline command; it does not update TOP5, approve trades,
 send notifications, or write the production ledger.
+
+Pass repeatable `--follow ZIP SHA256` options to `ultimate_trial.py` itself
+if one file should contain both the original date's selection and a separate
+later WATCH study. This requires `--native` for the exact origin. Later
+closes and follow-up prices never feed into the origin selection; the
+optional section contains research milestones only. Use the separate
+`watch_followup.py` command for the dated research detail.
