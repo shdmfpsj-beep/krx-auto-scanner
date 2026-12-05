@@ -369,3 +369,22 @@ to apply. No other native source format is accepted through this path.
 Three archived December 1–3 P5 support records can be verified this way;
 all three were still too far above their valid bands, so this created no
 new entry or finance approval.
+
+### New on the cutoff vs new over the preceding three sessions
+
+The 16 alternative-only price/turnover observations across September 23,
+October 21, and November 18 mean "not detected by the same-session route
+on that date," not "first discovered." Applying the unchanged routes
+independently to each of the three earlier trading sessions:
+
+| Cutoff | Alternative only on cutoff | Not seen by any route over prior 3 sessions | Seen by same-session route | Seen by earlier alternative only |
+| --- | ---: | ---: | ---: | ---: |
+| 2026-09-23 | 7 | 3 | 4 | 0 |
+| 2026-10-21 | 6 | 2 | 3 | 1 |
+| 2026-11-18 | 3 | 1 | 1 | 1 |
+| Combined | 16 | 6 | 8 | 2 |
+
+These are stock-date counts with comparable prior observations. The six
+temporally distinct observations neither prove a lead over the live
+NEXTGEN selection nor imply a subsequent entry, return, or finance approval.
+No rule or threshold was fitted to these three cutoffs.
