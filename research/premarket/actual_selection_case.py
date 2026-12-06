@@ -53,3 +53,30 @@ def quote_reach(low,high,stop,bar):
     if bar.c<=stop or bar.l<=stop:
         return 'BAND_AND_STOP_TOUCHED_NOT_A_FILL'
     return 'IN_RANGE_AT_OPEN_NOT_A_FILL' if low<=bar.o<=high else 'BAND_TOUCHED_NOT_A_FILL'
+
+
+def publication_reach(low, high, stop, bar, session_open, valid_until, available_at=None):
+    """Separate OHLC price reach from availability; never infer fills.
+
+    Pass verified timezone-aware regular-session cutoffs and the actual
+    user-channel send time when present, not the signal as-of date or job start.
+    Without intraday data a late publication cannot be put before a daily low.
+    """
+    stamps=[session_open,valid_until]+([available_at] if available_at is not None else [])
+    if any(x.utcoffset() is None for x in stamps) or session_open>=valid_until:
+        raise ValueError('INVALID_SESSION_TIMES')
+    reach=quote_reach(low,high,stop,bar)
+    overlaps=bool(bar and bar.h>=low and bar.l<=high)
+    boundary_only=bool(overlaps and (bar.h==low or bar.l==high))
+    if available_at is None:
+        timing='PUBLICATION_UNVERIFIED'
+    elif available_at>=valid_until:
+        timing='PUBLISHED_AT_OR_AFTER_EXPIRY'
+    elif not overlaps:
+        timing='NO_DAY_OVERLAP' if bar else 'NO_VERIFIED_PRICE'
+    elif available_at>session_open:
+        timing='OVERLAP_TIME_VS_PUBLICATION_UNVERIFIED'
+    else:
+        timing='AVAILABLE_BEFORE_OR_AT_OPEN'
+    return {'price_reach':reach,'boundary_only':boundary_only,'publication_timing':timing,
+            'fill_established':False}

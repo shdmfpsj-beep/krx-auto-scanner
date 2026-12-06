@@ -25,3 +25,18 @@ class NativeSelectionAudit(TestCase):
         self.assertIsNone(x['ma'][60])
         self.assertEqual(x['ma'][20],100)
         self.assertEqual(x['relative_to_same_market_median_pp'],-1)
+
+    def test_publication_after_open_never_infers_late_touch(self):
+        from datetime import datetime
+        from actual_selection_case import publication_reach
+        op,expire,sent=map(datetime.fromisoformat,['2026-12-02T09:00:00+09:00',
+           '2026-12-02T15:30:00+09:00','2026-12-02T00:40:10+00:00'])
+        daily=Bar(138600,143500,137500,142900,58492759,2.81)
+        got=publication_reach(135500,137500,130700,daily,op,expire,sent)
+        self.assertTrue(got['boundary_only'])
+        self.assertFalse(got['fill_established'])
+        self.assertEqual(got['publication_timing'],'OVERLAP_TIME_VS_PUBLICATION_UNVERIFIED')
+        self.assertEqual(publication_reach(135500,137500,130700,daily,op,expire)['publication_timing'],
+                         'PUBLICATION_UNVERIFIED')
+        self.assertEqual(publication_reach(135500,137500,130700,daily,op,expire,expire)['publication_timing'],
+                         'PUBLISHED_AT_OR_AFTER_EXPIRY')
