@@ -1,5 +1,5 @@
 import unittest
-from november_case_study import evidence,match
+from november_case_study import evidence,match,prior_holdout_days
 from scanner import Bar
 
 class CaseStudy(unittest.TestCase):
@@ -33,3 +33,8 @@ class CaseStudy(unittest.TestCase):
         a={'liquidity':4_000_000_000,'cap':100_000_000_000}
         self.assertIsNone(match(a,[dict(a,code='X',cap=200_000_000_000)]))
         self.assertEqual(match(a,[dict(a,code='Z',cap=110_000_000_000),dict(a,code='X')])['code'],'X')
+
+    def test_prior_holdout_needs_25_history_closes_and_ends_before_november(self):
+        days=[f'202610{i:02d}' for i in range(1,32)]+[f'202611{i:02d}' for i in range(1,8)]
+        self.assertEqual(prior_holdout_days(days),['20261025','20261026'])
+        self.assertEqual(prior_holdout_days(days[9:]),[])

@@ -24,3 +24,28 @@
 고점이 눌린 상태에서 저점이 세 번 높아지는 모양은 드물게 발견됐으나,
 발견 당시에는 확인된 비추격 진입범위가 없었다. 관찰 가설이며 실전 채택이나
 미래 성과의 증거가 아니다. 같은 사례의 임계값을 사후에 다시 맞추지 않는다.
+
+### Separate October comparison (unchanged signal)
+
+Repeat the identical detector, entry prices, outcome definitions, matching rule
+and per-window case de-duplication with `--october-holdout`. This chooses all
+October as-of dates with 25 closes available at cutoff and five subsequent
+closes strictly before November: October 15–23 (7 sessions) in the pinned 60-day
+archive. No November rows are used in the October features or labels.
+
+| Fixed rule | Rapid moves (138) | Matched controls (138) |
+| --- | ---: | ---: |
+| Three rising lows below a capped high | 4 | 2 |
+| Turnover lead alone | 49 | 36 |
+| Quiet accepted rotation | 3 | 2 |
+| Standalone non-chase price band with stop at most 5% at its upper end | 0 | 0 |
+
+The rising-lows pattern also appears without a rapid move. It still belongs in
+WATCH only, not a promotion rule or a score override. Four rapid-move
+observations lacked a qualifying positive, unextended cutoff close. In the
+controls one likewise lacked that close and the other opened beyond the
+previous quote rather than crossing it from below. Turnover alone changed
+direction between the October and November cohorts. None of these comparisons
+establish live selection, trade eligibility, or returns. This is a separate
+time-window robustness check, not prospective validation: no threshold or
+entry retuning was performed and no standalone selection route was enabled.

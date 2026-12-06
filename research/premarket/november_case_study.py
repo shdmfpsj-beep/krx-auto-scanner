@@ -68,9 +68,18 @@ def features_count(records):
             'rotation_and_staircase','fixed_price_shape','joint_price_and_rotation')
     return {x:sum(bool(r[x]) for r in records) for x in fields}
 
-def study(source):
+def prior_holdout_days(days):
+    """Freeze all eligible October dates with outcome windows ending before November."""
+    return [d for i,d in enumerate(days) if d.startswith('202610')
+            and i>=24 and i+5<len(days) and days[i+5]<'20261101']
+
+
+def study(source, *, october_holdout=False):
     f,days,bars,_=load_archives([source])
-    month=[d for d in days if d.startswith('202611')]
+    month=(prior_holdout_days(days) if october_holdout else
+           [d for d in days if d.startswith('202611')])
+    if not month:
+        raise ValueError('NO_SEPARATE_OCTOBER_HOLDOUT_WINDOW' if october_holdout else 'NO_NOVEMBER_WINDOW')
     observed={d for d in month if days.index(d)+5<len(days)}
     eligible_codes={d:list(map(tuple,r[['market','code']].to_numpy())) for d,r in f.groupby('day')}
     turn={(d,k):(m,int(v)) for d,m,k,v in f[['day','market','code','turn']].itertuples(index=False,name=None)}
@@ -88,7 +97,8 @@ def study(source):
             continue
         # Non-overlapping post-event windows on either side of the split:
         # November 13 to 19 becomes a buffer, not used to fit or corroborate.
-        phase='EARLY' if d<='20261112' else ('LATE' if d>='20261120' else 'BUFFER')
+        phase=('OCTOBER_HOLDOUT' if october_holdout else
+               ('EARLY' if d<='20261112' else ('LATE' if d>='20261120' else 'BUFFER')))
         hist=days[i-24:i+1]; outcome=days[i+1:i+6]
         if len(hist)!=25 or len(outcome)!=5:raise ValueError('INSUFFICIENT_WINDOW')
         by_market=defaultdict(lambda:{'cases':[],'controls':[]})
@@ -124,20 +134,23 @@ def study(source):
                 case_seen.add((phase,a['code']))
                 matched.append((phase,a,b))
                 avail.remove(b)
-    out={'verified_november_price_sessions':month,'full_5_future_closes_available':[d for d in month if d in observed],
+    out={('october_holdout_asof_sessions' if october_holdout else 'verified_november_price_sessions'):month,'full_5_future_closes_available':[d for d in month if d in observed],
          'right_censored':[d for d in month if d not in observed], 'invalid_rows':invalid,
          'group_market_counts_by_date':dict(samples), 'comparison':{}}
-    for phase in ('EARLY','LATE'):
+    for phase in (('OCTOBER_HOLDOUT',) if october_holdout else ('EARLY','LATE')):
         a=[a for group,a,b in matched if phase==group]; b=[b for group,a,b in matched if phase==group]
         out['comparison'][phase]={'pairs':len(a),'case_dates':len({r['asof'] for r in a}),
               'case_market':dict(Counter(x['market'] for x in a)),
-              'case_staircase_geometry':dict(Counter(x['geometry_state'] for x in a if x['staircase'])),'before_case':features_count(a),'before_control':features_count(b)}
+              'case_staircase_geometry':dict(Counter(x['geometry_state'] for x in a if x['staircase'])),
+              **({'control_staircase_geometry':dict(Counter(x['geometry_state'] for x in b if x['staircase']))} if october_holdout else {}),
+              'before_case':features_count(a),'before_control':features_count(b)}
     return out,matched
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--archive',nargs=2,required=True,metavar=('ZIP','SHA256'))
+    cli.add_argument('--october-holdout',action='store_true',help='Use the fixed pre-November comparison window')
     args=cli.parse_args()
     file,sha=args.archive
-    out,_=study((Path(file),sha))
+    out,_=study((Path(file),sha),october_holdout=args.october_holdout)
     print(json.dumps(out,ensure_ascii=False,sort_keys=True))
