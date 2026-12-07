@@ -15,9 +15,18 @@ class CombinedDiscoveryTests(TestCase):
         self.assertIsNone(component(att,st,{'stage':'ADVANCE_ALREADY_EXTENDED'}))
         self.assertIsNone(component(att|{'flag':'PRICE_ALREADY_EXPANDED'},st,
                                     {'stage':'EARLY_TURNOVER_AFTER_COMPRESSION'}))
-        self.assertEqual(component(att|{'flag':'NO_PICKUP_BY_RESEARCH_RULE'},st,
-                                   {'stage':'EARLY_TURNOVER_AFTER_COMPRESSION'}),
-                         'SEQUENCED_TURNOVER_AND_PRICE_STRENGTH')
+        lead={'stage':'EARLY_TURNOVER_AFTER_COMPRESSION','setup_observed':'20261201',
+              'turnover_observed':'20261202','known_asof':'20261202'}
+        quiet=att|{'flag':'NO_PICKUP_BY_RESEARCH_RULE'}
+        self.assertIsNone(component(quiet,st,lead))
+        self.assertIsNone(component(quiet,st,lead|{'stage':'WAITING_FOR_PRICE_CONFIRMATION',
+                                                  'known_asof':'20261203'}))
+        confirmed=lead|{'stage':'PRICE_FOLLOWTHROUGH_OBSERVED',
+                        'followthrough_observed':'20261203','known_asof':'20261203'}
+        self.assertEqual(component(quiet,st,confirmed),'SEQUENCED_TURNOVER_AND_PRICE_STRENGTH')
+        self.assertIsNone(component(quiet,st,confirmed|{'followthrough_observed':'20261202'}))
+        self.assertIsNone(component(quiet,st,confirmed|{'followthrough_observed':'20261204'}))
+        self.assertEqual(component(att,st,lead),'MARKET_SHARE_PICKUP_AND_PRICE_STRENGTH')
 
     def test_band_does_not_chase_and_does_not_round_into_five_percent(self):
         self.assertIsNone(finish_band(audit_band(101,107,100),120,105,'test','20261203'))

@@ -16,7 +16,7 @@ from research_replay import native_status
 from research_rank import prioritize
 from rising_shelf import ROUTE as SHELF_ROUTE, observe as shelf_observe
 from retained_turnover import RETENTION_SESSIONS, retained_observation, sequential_route
-from scanner import CODE, comparable, digest_check, load_archives
+from scanner import CODE, comparable, digest_check, load_archives, valid_day
 from share_dispersion import displacement
 from staged_attention import observe as observe_stages
 from turnover_price_lead import (ROUTE as PAID_PRICE_ROUTE, observed_averages,
@@ -29,6 +29,16 @@ ATTENTION={'OBSERVED_ATTENTION_PICKUP','OBSERVED_LEADER_SHARE_PICKUP'}
 INVALID_PLAN={'SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER','PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER'}
 
 
+def staged_followthrough(staged):
+    """A sequenced route requires distinct, already-observed dated milestones."""
+    if not staged or staged.get('stage')!='PRICE_FOLLOWTHROUGH_OBSERVED':
+        return False
+    times=tuple(staged.get(k) for k in (
+        'setup_observed','turnover_observed','followthrough_observed','known_asof'))
+    return (all(isinstance(d,str) and valid_day(d) for d in times)
+            and times[0]<times[1]<times[2]<=times[3])
+
+
 def component(att, strength, staged, rank=None):
     if (att.get('data')!='OBSERVED' or att.get('flag')=='PRICE_ALREADY_EXPANDED'
             or att['prior20_median_daily_turnover_krw']<2_000_000_000
@@ -36,7 +46,7 @@ def component(att, strength, staged, rank=None):
         return None
     if staged and staged['stage'] in ('ADVANCE_ALREADY_EXTENDED','COMPRESSED_SETUP_LOST'):
         return None
-    timing=bool(staged and staged['stage'] in EARLY_STAGES)
+    timing=staged_followthrough(staged)
     share=att.get('flag') in ATTENTION
     if strength['positive_and_top_quartile']:
         if timing:
@@ -508,7 +518,7 @@ def _run_verified_panel(panel,native,native_sha):
             market,close,a=point
             relative=direction.get(code)
             s=staged.get(code,(None,None,None))
-            if s[2] is not None and s[:2]!=(market,close):
+            if s[2] is not None and (s[:2]!=(market,close) or s[2].get('known_asof')!=asof):
                 raise ValueError('SHADOW_STAGED_IDENTITY_MISMATCH')
             move=transitions.get(code)
             if move and move[:2]!=(market,close):

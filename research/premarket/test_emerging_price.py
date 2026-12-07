@@ -48,10 +48,14 @@ class EmergingPriceTests(TestCase):
 
     def test_emerging_branch_is_distinct_from_existing_high_strength_path(self):
         a={'data':'OBSERVED','flag':'NO_PICKUP_BY_RESEARCH_RULE','prior20_median_daily_turnover_krw':10**10}
-        t={'stage':'EARLY_TURNOVER_AFTER_COMPRESSION'}
+        t={'stage':'PRICE_FOLLOWTHROUGH_OBSERVED','setup_observed':'20261201',
+           'turnover_observed':'20261202','followthrough_observed':'20261203',
+           'known_asof':'20261203'}
         rank={'transition_pass':True}
         self.assertEqual(component(a,{'positive_and_top_quartile':False},t,rank),
                          'EMERGING_RELATIVE_RANK_AFTER_TURNOVER')
         self.assertIsNone(component(a,{'positive_and_top_quartile':False},None,rank))
+        self.assertIsNone(component(a,{'positive_and_top_quartile':False},
+                                    t|{'stage':'WAITING_FOR_PRICE_CONFIRMATION'},rank))
         self.assertEqual(component(a,{'positive_and_top_quartile':True},t,rank),
                          'SEQUENCED_TURNOVER_AND_PRICE_STRENGTH')
