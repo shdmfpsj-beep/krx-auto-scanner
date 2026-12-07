@@ -60,6 +60,20 @@ class PivotTimingTest(unittest.TestCase):
         self.assertEqual(next_session_observation(p,before,Bar(1000,1010,980,1000,200,0)),
                          'DAY_NOT_COMPARABLE_OR_CORPORATE_ACTION')
 
+    def test_gap_below_band_distinguishes_miss_touch_and_ambiguous_recovery(self):
+        p=audit_band(970,990,950)
+        before=Bar(1000,1010,989,1000,100,0)
+        cases=(
+            (Bar(960,969,952,965,100,-3.5),'PASS_BAND_NOT_REACHED'),
+            (Bar(960,970,952,965,100,-3.5),'TOUCH_ONLY_NOT_A_FILL'),
+            (Bar(960,980,952,970,100,-3.0),'AMBIGUOUS_OPEN_BELOW_BAND'),
+            (Bar(960,970,948,965,100,-3.5),'AMBIGUOUS_OPEN_BELOW_BAND'),
+            (Bar(950,970,945,965,100,-3.5),'PASS_OPEN_AT_OR_BELOW_STOP'),
+        )
+        for bar,want in cases:
+            with self.subTest(bar=bar):
+                self.assertEqual(next_session_observation(p,before,bar),want)
+
     def test_join_does_not_add_future_bar_or_create_an_unverified_price_band(self):
         h={'asof':'20261201','native_sha256':'abc','schema':SCHEMA,'order_enabled':False,
            'delivery_enabled':False,'selection_modified':False,'rows':[

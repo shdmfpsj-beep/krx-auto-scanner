@@ -105,6 +105,10 @@ def next_session_observation(band, before, after):
     if after.o<=stop:
         return 'PASS_OPEN_AT_OR_BELOW_STOP'
     if after.o<lo:
+        if after.h<lo:
+            return 'PASS_BAND_NOT_REACHED'
+        if after.h==lo and after.l>stop:
+            return 'TOUCH_ONLY_NOT_A_FILL'
         return 'AMBIGUOUS_OPEN_BELOW_BAND'
     if after.l<=stop:
         return 'AMBIGUOUS_BAND_AND_STOP_SAME_DAY'
