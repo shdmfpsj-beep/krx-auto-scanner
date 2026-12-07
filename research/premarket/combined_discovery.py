@@ -398,11 +398,21 @@ def raw_native_coverage(attention, native_markets, direction, staged, transition
     return {m:dict(c) for m,c in counts.items()}
 
 
-def route_recovery(days,bars,code,geometry,retained):
+def route_recovery(days,bars,code,geometry,retained,displacement_evidence=None):
     recovery=first_recovery(days,bars,code,geometry)
     if recovery is None or (retained is not None and
             recovery['support_retested_asof']<retained['turnover_observed_asof']):
         return None
+    if displacement_evidence is not None:
+        unusual=displacement_evidence.get('unusual_share_sessions')
+        # These are end-of-day measurements. A same-day intraday retest
+        # cannot be said to follow the first observed turnover pulse.
+        latest=list(days[-3:])
+        if (not isinstance(unusual,list) or len(unusual)<2 or
+                unusual!=[day for day in latest if day in unusual] or
+                unusual[-1]!=latest[-1] or unusual[0]>=recovery['support_retested_asof']):
+            return None
+        return recovery|{'first_unusual_turnover_session':unusual[0]}
     return recovery
 
 
@@ -635,7 +645,7 @@ def _run_verified_panel(panel,native,native_sha):
             recovery=None
             if (route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER' or retained is not None
                     or displacement_evidence is not None):
-                recovery=route_recovery(days,bars,code,geometry,retained)
+                recovery=route_recovery(days,bars,code,geometry,retained,displacement_evidence)
                 if recovery is None:
                     counts['EMERGING_ROUTE_NO_CONFIRMED_FIRST_RECOVERY']+=1
                     funnel[(key,'NO_CONFIRMED_FIRST_RECOVERY')]+=1

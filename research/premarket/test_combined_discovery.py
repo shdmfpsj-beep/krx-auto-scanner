@@ -1,7 +1,7 @@
 from datetime import date,timedelta
 from unittest import TestCase
 
-from combined_discovery import component, finish_band, higher_low_band, safe_pivot
+from combined_discovery import component, finish_band, higher_low_band, route_recovery, safe_pivot
 from pivot_timing_audit import audit_band
 from scanner import Bar
 
@@ -71,3 +71,23 @@ class CombinedDiscoveryTests(TestCase):
         self.assertIsNone(higher_low_band(r,days,bars,103))
         p=r['structure']['pivots'][0]|{'kind':'L','price':96}
         self.assertIsNone(safe_pivot(p,'L',days,r['code'],bars))
+
+    def test_liquid_peer_share_requires_retest_after_first_observed_close(self):
+        days=['20261201','20261202','20261203','20261204']
+        recovery={'support_retested_asof':'20261203','first_two_close_recovery_asof':'20261204'}
+        code='123456'
+        closes=[104,100,102,104]
+        bars={(day,code):Bar(c,c+2,c-1,c,1000,round(100*(c/closes[i-1]-1),2) if i else 0)
+              for i,(day,c) in enumerate(zip(days,closes))}
+        band={'entry_low':101,'entry_high':104,'structural_stop':99,
+              'setup_first_usable_on':'20261202'}
+        def check(sessions):
+            return route_recovery(days,bars,code,band,None,
+                                  {'unusual_share_sessions':sessions})
+        self.assertIsNone(check(['20261203','20261204']))
+        self.assertIsNone(check(['20261204','20261202']))
+        self.assertIsNone(check(['20261202','20261202','20261204']))
+        self.assertIsNone(check(['20261202','20261205']))
+        self.assertEqual(check(['20261202','20261204']),
+                         recovery|{'first_unusual_turnover_session':'20261202'})
+        self.assertEqual(route_recovery(days,bars,code,band,None),recovery)
