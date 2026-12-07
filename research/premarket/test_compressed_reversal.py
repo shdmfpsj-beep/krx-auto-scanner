@@ -62,3 +62,6 @@ class CompressionTest(unittest.TestCase):
         self.assertEqual((ok['entry_low'],ok['entry_high'],ok['structural_stop'],ok['resistance_reference']),
                          (103,104,100,121))
         self.assertIsNone(compressed_band(r,days,bars,e|{'support_low':98}))
+        rejected=r|{'representative_plan':{'valid':False,
+                    'reasons':['PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER']}}
+        self.assertIsNone(compressed_band(rejected,days,bars,e))

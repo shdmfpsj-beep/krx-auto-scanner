@@ -60,3 +60,41 @@ research WATCH. Only one archived name clears the common policy: no model
 rank comparison is meaningful for this snapshot. The existing TOP5 did not
 change. Do not infer that a December 7 bar reached the research band before
 the actual session is complete and the source is verified.
+
+## Research CPU environment and November evidence
+
+On Linux x86_64 (glibc 2.28 or later), with NumPy, SciPy, pandas and
+scikit-learn already available, install the optional pinned CPU wheels into
+an isolated directory. This is not used by production or the mobile preview.
+
+```sh
+python -m pip install --no-deps --require-hashes --target /tmp/ultimate-cpu \\
+  -r research/premarket/ml_cpu_optional.txt
+PYTHONPATH=/tmp/ultimate-cpu python research/premarket/november_cpu_benchmark.py \\
+  --archive SOURCE.zip --sha256 SOURCE_SHA256
+```
+
+Training label endpoints exclude November (latest label October 30). The
+21-date benchmark ranks the same price-only technical cohort. It does not
+certify independent financial review, issuer exclusion, the operational
+20-session duplicate record, execution, or regular-session data scope.
+The 5-session +10% closing-price endpoint is not a fill or realized return.
+Unobserved outcomes are censored and denominators are reported per model.
+
+A separate all-November check of the existing compression signal on the
+[pinned KRX artifact](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/47645104668/artifacts/15986295322)
+found 79 symbol-day observations; 76 failed the fixed 5% geometry check,
+2 of the remaining 3 never reached their band on the next session and 1
+opened below the band with ambiguous access. No R1 or issuer eligibility
+is inferred. The complete same-date archived operational comparison was
+available on November 30 only; November 27 was a separate later replay.
+
+Independently gated technical routes now rank an observed in-band snapshot
+before a pullback waiting case. They remain unapproved research rows.
+The compressed-repair route no longer revives a previously invalidated
+structure. Existing native selection and approval gates are unchanged.
+
+For a standalone PNG of an archived original TOP5, repeat
+`--chart CODE CHART.png` up to five times on the mobile preview command.
+This exports only candidate pixels already verified for the HTML preview;
+WATCH, REVIEW and unapproved experimental charts are not exported.

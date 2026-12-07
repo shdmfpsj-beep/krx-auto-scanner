@@ -61,7 +61,7 @@ def _native_names(z, asof):
     return rows
 
 
-def render(z, trial, asof):
+def render(z, trial, asof, *, chart_codes=(), chart_sink=None):
     """Use only images and identities reconciled to a pinned archive, not new charts."""
     out = json.loads(z.read('execution_outcome.json'))
     manifest = json.loads(z.read('all_candidate_report/manifest.json'))
@@ -78,6 +78,10 @@ def render(z, trial, asof):
     if (len(groups['top5']) != n or set(groups['top5']) != set(manifest['selected_codes'])
             or sum(map(len,groups.values())) != len(set().union(*groups.values()))):
         raise ValueError('NATIVE_CHANNEL_MEMBERSHIP_NOT_MATCHED')
+    requested=set(chart_codes)
+    if (bool(requested) != (chart_sink is not None) or len(requested) != len(chart_codes)
+            or not requested.issubset(groups['top5'])):
+        raise ValueError('STANDALONE_CHART_REQUIRES_ARCHIVED_TOP5')
     watch, review = _study_codes(trial,asof,n)
     native_codes = set().union(*groups.values())
     if native_codes & (set(watch)|set(review)):
@@ -114,7 +118,10 @@ def render(z, trial, asof):
                 clean = Image.frombytes('RGBA', source.size, source.convert('RGBA').tobytes())
             pixels = io.BytesIO()
             clean.save(pixels, format='PNG', optimize=True)
-            enc = base64.b64encode(pixels.getvalue()).decode('ascii')
+            png = pixels.getvalue()
+            if code in requested:
+                chart_sink[code] = png
+            enc = base64.b64encode(png).decode('ascii')
             image = f'<details><summary>기존 차트 1장 보기</summary><img alt="{shown} 보관 차트" src="data:image/png;base64,{enc}"></details>'
         return f'<li><strong>{shown} ({code})</strong><p>기존 NEXTGEN 기록</p>{image}</li>'
 
@@ -129,12 +136,34 @@ def render(z, trial, asof):
     return f"""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"><title>ULTIMATE 연구 미리보기</title><style>body{{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:auto;padding:1rem;background:#f7f8fb;color:#152138}}section{{background:#fff;border:1px solid #dbe0ea;border-radius:10px;padding:.55rem 1rem;margin:1rem 0}}li{{margin-bottom:.8rem}}p{{margin:.2rem 0}}img{{display:block;width:100%;height:auto}}</style><main><h1>ULTIMATE 연구 미리보기</h1><p>{day} 종가 기준 · 보관 자료 · 실전 발송 화면 아님</p><p>신규 승인 0건. 당일 봉 또는 구간 접촉은 실제 체결을 뜻하지 않습니다.</p>{sections}</main></html>"""
 
 
+def chart_outputs(pairs, page):
+    """Reject destination aliases, pre-existing files, and duplicate requests."""
+    if len(pairs) > 5:
+        raise ValueError('STANDALONE_CHART_LIMIT')
+    result = {}
+    paths = {page.resolve()}
+    if pairs and (page.exists() or page.is_symlink() or not page.parent.is_dir()):
+        raise ValueError('PREVIEW_OUTPUT_UNAVAILABLE')
+    for code,dest in pairs:
+        path = Path(dest)
+        key = path.resolve()
+        if (not _CODE.fullmatch(code) or code in result or key in paths
+                or path.suffix.lower() != '.png' or path.exists() or path.is_symlink()
+                or not path.parent.is_dir()):
+            raise ValueError('STANDALONE_CHART_OUTPUT_INVALID_OR_ALREADY_PRESENT')
+        result[code] = path
+        paths.add(key)
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--asof',required=True)
     p.add_argument('--native',nargs=2,required=True,metavar=('ZIP','SHA256'))
     p.add_argument('--trial',nargs=2,required=True,metavar=('JSON','SHA256'))
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--chart',action='append',default=[],nargs=2,metavar=('NATIVE_TOP5_CODE','PNG'),
+                   help='also export this verified original chart without metadata (repeatable)')
     args = p.parse_args()
     if not valid_day(args.asof):
         p.error('invalid trade date')
@@ -142,10 +171,21 @@ def main():
     trial,tsha = Path(args.trial[0]),args.trial[1]
     verify_native_evidence(native,nsha,args.asof)
     digest_check(trial,tsha)
+    try:
+        destinations = chart_outputs(args.chart,args.out)
+    except (ValueError,OSError,RuntimeError) as err:
+        p.error(str(err))
+    captured = {} if destinations else None
     with ZipFile(native) as z:
-        page = render(z,json.loads(trial.read_text(encoding='utf-8')),args.asof)
+        page = render(z,json.loads(trial.read_text(encoding='utf-8')),args.asof,
+                      chart_codes=tuple(destinations),chart_sink=captured)
+    if destinations and set(captured) != set(destinations):
+        raise ValueError('STANDALONE_CHARTS_NOT_CAPTURED')
     with args.out.open('x',encoding='utf-8') as sink:
         sink.write(page+'\n')
+    for code,path in destinations.items():
+        with path.open('xb') as sink:
+            sink.write(captured[code])
 
 
 if __name__ == '__main__':

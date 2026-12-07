@@ -397,8 +397,9 @@ def route_recovery(days,bars,code,geometry,retained):
 
 
 def compressed_band(row, days, bars, evidence):
-    if (any(k in INVALID_PLAN for k in (row.get('reasons') or [])) or
-            (row.get('representative_plan') or {}).get('valid') is True):
+    previous=row.get('representative_plan') or {}
+    if (previous.get('valid') is True or INVALID_PLAN.intersection(
+            (row.get('reasons') or []) + (previous.get('reasons') or []))):
         return None
     stop,lo,close=(evidence[k] for k in ('support_low','old_ceiling','current_close'))
     cut=days.index(evidence['base_first'])

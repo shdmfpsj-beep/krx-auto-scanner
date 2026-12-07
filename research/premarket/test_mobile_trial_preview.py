@@ -1,5 +1,15 @@
+import base64
+import hashlib
+import io
+import json
+import re
 import unittest
-from mobile_trial_preview import _by_code, _study_codes
+from unittest.mock import patch
+from pathlib import Path
+from zipfile import ZipFile
+
+from PIL import Image, PngImagePlugin
+from mobile_trial_preview import _by_code, _study_codes, chart_outputs, render
 
 
 def comparison():
@@ -42,6 +52,54 @@ class MobileTrialTests(unittest.TestCase):
         for ids in (['000001','000001'],['<bad>'],[123456]):
             with self.subTest(ids=ids),self.assertRaisesRegex(ValueError,'CODE'):
                 _by_code([{'code':v} for v in ids])
+
+
+    def test_standalone_is_native_pixels_only_and_matches_html_chart(self):
+        meta=PngImagePlugin.PngInfo()
+        meta.add_text('sentinel','archive-only')
+        raw=io.BytesIO()
+        Image.new('RGB',(1400,1710),color=(1,2,3)).save(raw,format='PNG',pnginfo=meta)
+        original=raw.getvalue()
+        attached={'code':'002790','image':'native.png','image_sha256':hashlib.sha256(original).hexdigest()}
+        outcome={'asof':'20261204','program_status':'COMPLETED','operational_status':'TOP5_READY',
+                 'selected_count':1,'delivery_channels':{'top5':{'images':[attached]},
+                 'watch5':{'images':[]},'review':{'images':[]}}}
+        item={'code':'002790','name':'Native','top5':True,'geometry_validated':True,
+              'financial_verdict':'PASS','image':'native.png','entry_low':96,'entry_high':100,'stop_ref':95}
+        manifest={'asof':'20261204','schema':'C3_ALL_CANDIDATES_V2','selected_codes':['002790'],
+                  'candidates':[item]}
+        with ZipFile(io.BytesIO(),'w') as z:
+            z.writestr('execution_outcome.json',json.dumps(outcome))
+            z.writestr('all_candidate_report/manifest.json',json.dumps(manifest))
+            z.writestr('all_candidate_report/native.png',original)
+            captured={}
+            with patch('mobile_trial_preview._native_names',return_value={'002790':'Native','005300':'Watch','004370':'Review'}):
+                page=render(z,comparison(),'20261204',chart_codes=('002790',),chart_sink=captured)
+            with Image.open(io.BytesIO(captured['002790'])) as clean, Image.open(io.BytesIO(original)) as src:
+                self.assertEqual((clean.size,clean.info),((1400,1710),{}))
+                self.assertEqual(clean.tobytes(),src.convert('RGBA').tobytes())
+            self.assertEqual(base64.b64decode(re.search(r'data:image/png;base64,([^"]+)',page).group(1)),captured['002790'])
+            for code in ('005300','004370'):
+                with self.subTest(code=code),self.assertRaisesRegex(ValueError,'ARCHIVED_TOP5'):
+                    render(z,comparison(),'20261204',chart_codes=(code,),chart_sink={})
+
+    def test_standalone_destinations_are_distinct_and_preflighted(self):
+        page=Path('/tmp/ultimate-mobile-standalone-test.html')
+        a='/tmp/ultimate-mobile-standalone-code-a.png'
+        b='/tmp/ultimate-mobile-standalone-code-b.png'
+        pair=[('002790',a),('005300',b)]
+        real_resolve=Path.resolve
+        with patch.object(Path,'exists',return_value=False),patch.object(Path,'is_symlink',return_value=False):
+            self.assertEqual(chart_outputs(pair,page),{code:Path(dest) for code,dest in pair})
+            for invalid in ([pair[0],pair[0]],[pair[0],('005300',a)],
+                            [pair[0],('005300',a.replace('/tmp/','/tmp/../tmp/'))],
+                            [('002790',str(page))],pair*3):
+                with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                    chart_outputs(invalid,page)
+            def names(path,*args,**kwargs):
+                return Path(a) if path == Path(b) else real_resolve(path,*args,**kwargs)
+            with patch.object(Path,'resolve',names),self.assertRaisesRegex(ValueError,'INVALID'):
+                chart_outputs(pair,page)
 
 
 if __name__=='__main__':
