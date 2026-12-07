@@ -1,9 +1,10 @@
 """Read only: classify the next-session bar against a frozen research band."""
 import argparse
 import json
-from datetime import datetime
+from datetime import datetime, time
 from pathlib import Path
 from zipfile import ZipFile
+from zoneinfo import ZoneInfo
 
 from evidence_pin import verify_native_evidence
 from pivot_timing_audit import audit_band, next_session_observation
@@ -18,9 +19,17 @@ def origin(view, receipt, code):
         raise ValueError('NOT_A_PINNED_RESEARCH_COMPARISON')
     policy=receipt['session_policy']
     expected=policy['entry_session']
-    expiry=datetime.fromisoformat(policy['entry_valid_until'])
+    try:
+        expiry=datetime.fromisoformat(policy['entry_valid_until'])
+        expiry_kst=(expiry.astimezone(ZoneInfo('Asia/Seoul'))
+                    if expiry.utcoffset() is not None else None)
+    except (KeyError,TypeError,ValueError,OverflowError) as err:
+        raise ValueError('ORIGIN_SESSION_POLICY_MISMATCH') from err
+    # A regular full-day bar cannot witness a partial or extended entry window.
+    # Special session hours require a separate, independently timed source.
     if (policy.get('asof')!=day or not valid_day(expected) or expected<=day
-            or expiry.utcoffset() is None or expiry.strftime('%Y%m%d')!=expected):
+            or expiry_kst is None or expiry_kst.strftime('%Y%m%d')!=expected
+            or expiry_kst.time()!=time(15,30)):
         raise ValueError('ORIGIN_SESSION_POLICY_MISMATCH')
     plans=[p for p in view['research_entry_plans'] if p.get('code')==code]
     if len(plans)!=1 or plans[0].get('trade_approved') is not False or plans[0].get('outside_band')!='PASS':

@@ -49,3 +49,18 @@ class EntryTests(TestCase):
         self.receipt['session_policy']['entry_session']='20261208'
         with self.assertRaisesRegex(ValueError,'SESSION_POLICY'):
             origin(self.view,self.receipt,self.code)
+
+    def test_full_regular_bar_cannot_witness_a_partial_or_other_session(self):
+        for expiry in ('2026-12-07T13:00:00+09:00',
+                       '2026-12-07T16:30:00+09:00',
+                       '2026-12-07T15:30:00+00:00',
+                       '2026-12-07T15:30:00',
+                       'not-a-time'):
+            with self.subTest(expiry=expiry):
+                self.receipt['session_policy']['entry_valid_until']=expiry
+                with self.assertRaisesRegex(ValueError,'SESSION_POLICY'):
+                    origin(self.view,self.receipt,self.code)
+
+    def test_equivalent_utc_close_accepted(self):
+        self.receipt['session_policy']['entry_valid_until']='2026-12-07T06:30:00+00:00'
+        self.assertEqual(origin(self.view,self.receipt,self.code)[:2],(self.day,self.next))
