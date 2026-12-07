@@ -9,7 +9,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from PIL import Image, PngImagePlugin
-from mobile_trial_preview import _by_code, _study_codes, chart_outputs, render
+from mobile_trial_preview import _by_code, _study_codes, chart_outputs, render, research_details
 
 
 def comparison():
@@ -82,6 +82,19 @@ class MobileTrialTests(unittest.TestCase):
             for code in ('005300','004370'):
                 with self.subTest(code=code),self.assertRaisesRegex(ValueError,'ARCHIVED_TOP5'):
                     render(z,comparison(),'20261204',chart_codes=(code,),chart_sink={})
+
+    def test_research_geometry_is_labeled_without_inventing_r2(self):
+        row={'entry_low':98,'entry_high':100,'structural_stop_close_rule':95,
+             'first_resistance':112,'outside_band':'PASS',
+             'observed_market_relative_5d_pp':.8,'observed_turnover_share_multiple':1.2}
+        out=research_details(row)
+        self.assertIn('112원 / 미확인',out)
+        self.assertIn('5.00%',out)
+        self.assertIn('미도달 PASS',out)
+        for bad in ({'structural_stop_close_rule':94},{'first_resistance':99},
+                    {'second_resistance':111},{'outside_band':'BUY'}):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                research_details({**row,**bad})
 
     def test_standalone_destinations_are_distinct_and_preflighted(self):
         page=Path('/tmp/ultimate-mobile-standalone-test.html')

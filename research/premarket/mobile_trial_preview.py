@@ -6,6 +6,7 @@ import html
 import io
 import json
 import re
+from math import isfinite
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -13,6 +14,7 @@ from PIL import Image
 
 from evidence_pin import verify_native_evidence
 from scanner import digest_check, valid_day
+from pivot_timing_audit import audit_band, safe_integer
 
 _CODE = re.compile(r'^[0-9A-Z]{6}$')
 _SAFE_PNG = re.compile(r'^[0-9A-Za-z_]+\.png$')
@@ -61,7 +63,54 @@ def _native_names(z, asof):
     return rows
 
 
-def render(z, trial, asof, *, chart_codes=(), chart_sink=None):
+def price_text(value):
+    if type(value) not in (int,float) or not isfinite(value) or value <= 0:
+        return '미확인'
+    return f'{value:,.0f}원'
+
+
+def metrics_html(fields):
+    return '<dl>'+''.join(f'<dt>{html.escape(k)}</dt><dd>{html.escape(v)}</dd>'
+                          for k,v in fields)+'</dl>'
+
+
+def signed_stat(v, unit):
+    if type(v) not in (int,float) or not isfinite(v):
+        return '미확인'
+    return f'{v:+.3f}{unit}' if unit=='%p' else f'{v:.3f}{unit}'
+
+
+def research_details(row):
+    geometry=audit_band(row['entry_low'],row['entry_high'],row['structural_stop_close_rule'])
+    lo,hi,stop=(geometry[k] for k in ('entry_low','entry_high','fixed_stop'))
+    r1=safe_integer(row['first_resistance'])
+    r2=row.get('second_resistance')
+    if (not geometry['whole_native_band_within_cap'] or r1<=hi
+            or (r2 is not None and safe_integer(r2)<=r1)
+            or row.get('outside_band')!='PASS'):
+        raise ValueError('INVALID_PREVIEW_RESEARCH_GEOMETRY')
+    route=str(row.get('independent_signal') or '')
+    names={'COMPRESSED_REPAIR_WITH_RELATIVE_TURNOVER':'가격 압축 해소·거래대금 증가·상대강도 회복'}
+    return metrics_html([
+        ('선정 근거',names.get(route,route or '미확인')),
+        ('당시 매수범위',f'{lo:,}~{hi:,}원'),
+        ('구조 지지 하단 / 종가 손절',price_text(stop)),
+        ('구간 상단 기준 계획 손절 위험',f"{geometry['risk_pct_at_original_upper']:.2f}%"),
+        ('저항 R1 / R2',f'{price_text(r1)} / {price_text(r2)}'),
+        ('R1까지 가격 여력',f'{100*(r1-hi)/hi:.2f}% (예상 수익률 아님)'),
+        ('시장 대비 5일 상대강도',signed_stat(row.get('observed_market_relative_5d_pp'),'%p')),
+        ('시장 내 거래대금 점유율 변화',signed_stat(row.get('observed_turnover_share_multiple'),'배')),
+        ('유효기간','기준일 다음 정규장 15:30까지 · 미도달 PASS'),
+    ])
+
+
+def chart_markup(png,label):
+    enc=base64.b64encode(png).decode('ascii')
+    name=html.escape(label)
+    return f'<details><summary>{name} 보기</summary><img alt="{name}" src="data:image/png;base64,{enc}"></details>'
+
+
+def render(z, trial, asof, *, chart_codes=(), chart_sink=None, research_chart=None, research_sink=None):
     """Use only images and identities reconciled to a pinned archive, not new charts."""
     out = json.loads(z.read('execution_outcome.json'))
     manifest = json.loads(z.read('all_candidate_report/manifest.json'))
@@ -121,19 +170,42 @@ def render(z, trial, asof, *, chart_codes=(), chart_sink=None):
             png = pixels.getvalue()
             if code in requested:
                 chart_sink[code] = png
-            enc = base64.b64encode(png).decode('ascii')
-            image = f'<details><summary>기존 차트 1장 보기</summary><img alt="{shown} 보관 차트" src="data:image/png;base64,{enc}"></details>'
-        return f'<li><strong>{shown} ({code})</strong><p>기존 NEXTGEN 기록</p>{image}</li>'
+            image = chart_markup(png, '기존 NEXTGEN 보관 차트')
+        extra=''
+        if k=='top5':
+            extra=metrics_html([
+                ('당시 매수범위',f'{lo:,}~{hi:,}원'),
+                ('구조 지지 / 종가 손절',f"{price_text(c.get('support'))} / {price_text(stop)}"),
+                ('구간 상단 기준 계획 손절 위험',f'{100*(hi-stop)/hi:.2f}%'),
+                ('저항 R1 / R2',f"{price_text(c.get('r1_ref'))} / {price_text(c.get('r2_ref'))}"),
+                ('기존 선정 근거',str(c.get('hypothesis') or '미확인')),
+                ('유효기간',str(c.get('entry_valid_until') or '미확인')),
+            ])
+        note={'top5':'기존 NEXTGEN 선정 당시 기록 · 현재 매수 신호 아님',
+              'watch5':'기존 NEXTGEN · 관찰, 신규 진입가 없음',
+              'review':'기존 NEXTGEN · 독립 재무 검토 필요'}[k]
+        return f'<li><strong>{shown} ({code})</strong><p>{note}</p>{extra}{image}</li>'
 
-    def study(code,label):
-        return f'<li><strong>{esc(names[code])} ({code})</strong><p>{label}</p></li>'
+    def study(code,label,details=''):
+        return f'<li><strong>{esc(names[code])} ({code})</strong><p>{label}</p>{details}</li>'
+
+    def research_card(code,row):
+        extra=''
+        if 'entry_low' in row or research_chart is not None:
+            extra=research_details(row)
+        if research_chart is not None:
+            png=research_chart(z,asof,code,names[code],row)
+            if research_sink is not None:
+                research_sink[code]=png
+            extra+=chart_markup(png,'ULTIMATE 연구 차트 · 매수 미승인')
+        return study(code,'ULTIMATE 기술 후보 · 독립 재무 미승인 · 실전 매수 및 체결 아님',extra)
 
     top = ''.join(native('top5',k) for k in groups['top5']) or '<li>CASH: 기존 적격 TOP5 없음</li>'
-    w = ''.join(native('watch5',k) for k in groups['watch5'])+''.join(study(k,'연구 관찰 · 진입가 없음') for k in watch)
-    r = ''.join(native('review',k) for k in groups['review'])+''.join(study(k,'연구 기술 후보 · 독립 재무 미승인 · 정식 후보/체결 아님') for k in review)
+    w = ''.join(native('watch5',k) for k in groups['watch5'])+''.join(study(k,'ULTIMATE 관찰 · 진입가 없음') for k in watch)
+    r = ''.join(native('review',k) for k in groups['review'])+''.join(research_card(k,row) for k,row in review.items())
     sections = ''.join(f'<section><h2>{tag}</h2><ul>{rows or "<li>없음</li>"}</ul></section>' for tag,rows in [('TOP5',top),('WATCH',w),('REVIEW',r)])
     day = f'{asof[:4]}-{asof[4:6]}-{asof[6:]}'
-    return f"""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"><title>ULTIMATE 연구 미리보기</title><style>body{{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:auto;padding:1rem;background:#f7f8fb;color:#152138}}section{{background:#fff;border:1px solid #dbe0ea;border-radius:10px;padding:.55rem 1rem;margin:1rem 0}}li{{margin-bottom:.8rem}}p{{margin:.2rem 0}}img{{display:block;width:100%;height:auto}}</style><main><h1>ULTIMATE 연구 미리보기</h1><p>{day} 종가 기준 · 보관 자료 · 실전 발송 화면 아님</p><p>신규 승인 0건. 당일 봉 또는 구간 접촉은 실제 체결을 뜻하지 않습니다.</p>{sections}</main></html>"""
+    return f"""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"><title>ULTIMATE 연구 미리보기</title><style>body{{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:auto;padding:1rem;background:#f7f8fb;color:#152138}}section{{background:#fff;border:1px solid #dbe0ea;border-radius:10px;padding:.55rem 1rem;margin:1rem 0}}li{{margin-bottom:.8rem}}p{{margin:.2rem 0}}dl{{display:grid;grid-template-columns:minmax(7.5rem,1fr) 1.25fr;gap:.18rem .55rem;font-size:.88rem;margin:.5rem 0}}dt{{color:#435166}}dd{{margin:0;overflow-wrap:anywhere}}img{{display:block;width:100%;height:auto}}</style><main><h1>ULTIMATE 연구 미리보기</h1><p>{day} 종가 기준 · 보관 자료 · 실전 발송 화면 아님</p><p>NEXTGEN 기존 TOP5 {n}건 · ULTIMATE 추가 기술 후보 {len(review)}건 · 추가 매수 승인 0건</p><p>더 최근 거래일 결과를 뜻하지 않습니다. 구간 접촉과 실제 체결은 다릅니다.</p>{sections}</main></html>"""
 
 
 def chart_outputs(pairs, page):
@@ -164,6 +236,9 @@ def main():
     p.add_argument('--out',type=Path,required=True)
     p.add_argument('--chart',action='append',default=[],nargs=2,metavar=('NATIVE_TOP5_CODE','PNG'),
                    help='also export this verified original chart without metadata (repeatable)')
+    p.add_argument('--include-research-charts',action='store_true')
+    p.add_argument('--research-chart',action='append',default=[],nargs=2,
+                   metavar=('UNAPPROVED_RESEARCH_CODE','PNG'))
     args = p.parse_args()
     if not valid_day(args.asof):
         p.error('invalid trade date')
@@ -172,20 +247,32 @@ def main():
     verify_native_evidence(native,nsha,args.asof)
     digest_check(trial,tsha)
     try:
-        destinations = chart_outputs(args.chart,args.out)
+        paths = chart_outputs(args.chart+args.research_chart,args.out)
+        destinations = {code:paths[code] for code,_ in args.chart}
+        research_destinations = {code:paths[code] for code,_ in args.research_chart}
     except (ValueError,OSError,RuntimeError) as err:
         p.error(str(err))
+    study_chart=None
+    if args.include_research_charts or research_destinations:
+        from research_trial_chart import chart_png
+        study_chart=chart_png
     captured = {} if destinations else None
+    study_captured={} if research_destinations else None
     with ZipFile(native) as z:
         page = render(z,json.loads(trial.read_text(encoding='utf-8')),args.asof,
-                      chart_codes=tuple(destinations),chart_sink=captured)
+                      chart_codes=tuple(destinations),chart_sink=captured,research_chart=study_chart,research_sink=study_captured)
     if destinations and set(captured) != set(destinations):
         raise ValueError('STANDALONE_CHARTS_NOT_CAPTURED')
+    if research_destinations and not research_destinations.keys()<=study_captured.keys():
+        raise ValueError('STANDALONE_RESEARCH_CHART_REQUIRES_REVIEW')
     with args.out.open('x',encoding='utf-8') as sink:
         sink.write(page+'\n')
     for code,path in destinations.items():
         with path.open('xb') as sink:
             sink.write(captured[code])
+    for code,path in research_destinations.items():
+        with path.open('xb') as sink:
+            sink.write(study_captured[code])
 
 
 if __name__ == '__main__':
