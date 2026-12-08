@@ -1,0 +1,93 @@
+from datetime import datetime, timezone
+import unittest
+
+from swing_growth_sector import (
+    business_exclusion, link_sector, mobile, quarter, rank_bonus, sector_pulse,
+)
+from swing_core_finance import payload_hash
+
+CUTOFF = datetime(2026,12,7,23,tzinfo=timezone.utc)
+
+
+def snapshot():
+    receipt = '20261116000003'
+    rows = [dict(account_id=account, sj_div='CIS', currency='KRW', rcept_no=receipt,
+                 thstrm_amount=now, frmtrm_q_amount=prior, thstrm_add_amount=ytd, frmtrm_amount=999)
+            for account,now,prior,ytd in [('ifrs-full_Revenue', 120,100,340), ('dart_OperatingIncomeLoss', 18,10,34)]]
+    payload = {'status':'000', 'list':rows}
+    issuer = dict(statement_division='CFS', corp_code='01000001', interim_filing_date='20261116',
+                  interim_receipt_no=receipt,
+                  decision_basis={'source_validated':True,'interim_sha256':payload_hash(payload)})
+    entry = dict(payload=payload, sha256=payload_hash(payload), observed_at='2026-12-07T22:00:00Z',
+                 identity={'endpoint':'fnlttSinglAcntAll.json', 'receipt':receipt,
+                           'params':{'corp_code':'01000001','fs_div':'CFS','reprt_code':'11014'}})
+    return entry, issuer
+
+
+class GrowthTests(unittest.TestCase):
+    def test_quarter_yoy_and_margin_trend_use_consistent_periods(self):
+        q = quarter(*snapshot(), '20261207', CUTOFF)
+        self.assertAlmostEqual(q['sales_yoy_pct'], 20)
+        self.assertAlmostEqual(q['op_yoy_pct'], 80)
+        self.assertAlmostEqual(q['margin_yoy_pp'], 5)
+        self.assertAlmostEqual(q['margin_vs_previous_quarters_pp'], 100*(18/120-16/220))
+        self.assertEqual(q['recurrence'], 'ONE_OFFS_NOT_VERIFIED')
+        self.assertEqual(rank_bonus(q,None), 6)
+
+    def test_future_ambiguous_and_modified_payload_fail_closed(self):
+        e,r = snapshot()
+        e['observed_at'] = '2026-12-07T23:01:00Z'
+        self.assertIsNone(quarter(e,r,'20261207',CUTOFF))
+        e,r = snapshot()
+        e['payload']['list'][0]['thstrm_amount']=800
+        self.assertIsNone(quarter(e,r,'20261207',CUTOFF))
+        e,r = snapshot()
+        e['payload']['list'].append(e['payload']['list'][0]|{'thstrm_amount':500})
+        e['sha256'] = r['decision_basis']['interim_sha256'] = payload_hash(e['payload'])
+        self.assertIsNone(quarter(e,r,'20261207',CUTOFF))
+
+    def test_turnaround_not_misreported_percentage(self):
+        e,r = snapshot()
+        e['payload']['list'][1]['frmtrm_q_amount'] = -5
+        e['sha256'] = r['decision_basis']['interim_sha256'] = payload_hash(e['payload'])
+        q = quarter(e,r,'20261207',CUTOFF)
+        self.assertEqual(q['state'],'TURNAROUND_REPORTED')
+        self.assertIsNone(q['op_yoy_pct'])
+
+    def test_share_breadth_and_entire_market_required(self):
+        days = [f'd{i}' for i in range(10)]
+        raw = {d:{str(j):(10 if i<5 or j>=8 else 20, 1 if j<8 else -1) for j in range(24)}
+               for i,d in enumerate(days)}
+        roster = {d:{str(j):'a' if j<8 else 'b' for j in range(24)} for d in days}
+        pulse = sector_pulse(days,raw,roster)
+        self.assertTrue(pulse['a']['leading'])
+        self.assertFalse(pulse['b']['leading'])
+        del roster[days[0]]['0']
+        with self.assertRaises(ValueError):
+            sector_pulse(days,raw,roster)
+
+    def test_theme_or_unprofitable_segment_gets_no_credit(self):
+        q = quarter(*snapshot(), '20261207', CUTOFF)
+        p = {'a':{'leading':True}}
+        s = dict(industry='a', receipt=q['receipt'], external_revenue_share=.4,
+                 segment_operating_profit_krw=10, source='OPENDART_VERIFIED_SEGMENT_DISCLOSURE',
+                 document_locator='Operating segments, table 1')
+        self.assertIsNotNone(link_sector(s,p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'segment_operating_profit_krw':0},p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'external_revenue_share':.1},p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'receipt':'20261208000001'},p,q,'20261207'))
+        self.assertEqual(rank_bonus(None,p['a']), 0)
+
+    def test_known_biotech_judged_on_business_not_holding_label(self):
+        self.assertIsNotNone(business_exclusion('0126Z0','20261207'))
+        self.assertIsNone(business_exclusion('0126Z0','20260319'))
+
+    def test_preview_rejects_wrong_date_or_trade_approval(self):
+        with self.assertRaises(ValueError):
+            mobile('2026-12-06 종가 기준</main>', {'asof':'20261207','trade_approved':False})
+        with self.assertRaises(ValueError):
+            mobile('2026-12-07 종가 기준</main>', {'asof':'20261207','trade_approved':True})
+
+
+if __name__ == '__main__':
+    unittest.main()
