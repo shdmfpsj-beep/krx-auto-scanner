@@ -1,0 +1,370 @@
+"""Single read-only research entry point: exact native intake, independent scan and mobile report."""
+import argparse
+from collections import Counter
+from datetime import datetime, time
+from html import escape
+import json
+from math import isfinite
+from pathlib import Path
+from zipfile import ZipFile
+from zoneinfo import ZoneInfo
+
+from evidence_pin import verify_native_evidence
+from practical_top5 import proximity, run as practical
+from swing_core_finance import day, indexed, listing_evidence, number, read
+from ultimate_trial import evaluate as broad
+from swing_growth_sector import business_exclusion, market_bundle
+
+KST = ZoneInfo('Asia/Seoul')
+PATTERNS = {'P1':'FIRST_PULLBACK','P2':'BREAKOUT_SUPPORT','P3':'SUPPORT_RECLAIM',
+            'P4':'COMPRESSION_RELEASE','P5':'TREND_TRANSITION'}
+READY = {'ENTRY_READY','NEAR_ENTRY'}
+ROUTE_KO = {'FIRST_PULLBACK':'상승 첫 눌림','BREAKOUT_SUPPORT':'돌파 후 지지',
+            'SUPPORT_RECLAIM':'지지 회복','COMPRESSION_RELEASE':'압축 후 반전',
+            'TREND_TRANSITION':'상승 구조 전환'}
+PHARMA_EXTRA={
+    '004720':('20260515','https://kind.krx.co.kr/external/2026/05/15/001575/20260515003459/11013.htm'),
+}
+
+
+def excluded_business(code,asof):
+    evidence=PHARMA_EXTRA.get(code)
+    return bool(business_exclusion(code,asof) or evidence and day(evidence[0])<day(asof))
+
+
+def sector_relationship(segment,q,market_support):
+    if not segment:
+        return 'UNVERIFIED'
+    if (segment.get('source')=='DATED_RESEARCH_THEME_CROSSREFERENCE'
+            and segment.get('document_locator') and segment.get('theme_only') is True):
+        return 'THEME_ONLY'
+    share=segment.get('external_revenue_share')
+    if (not q or segment.get('source')!='OPENDART_VERIFIED_SEGMENT_DISCLOSURE'
+            or segment.get('receipt_namespace')!='DART' or not segment.get('document_locator')
+            or any(not q.get(k) or q[k]!=segment.get(k) for k in ('receipt','corp_code','division','period'))
+            or type(share) not in (int,float) or not .25<=share<=1):
+        return 'UNVERIFIED'
+    return 'DIRECT_EARNINGS_EVIDENCE' if market_support else 'BUSINESS_RELATED'
+
+
+
+def native_input(z, asof, completed_at):
+    manifest=read(z,'krx_source_manifest.json')
+    rec=read(z,'receipt.json')
+    policy=rec['session_policy']
+    dates=manifest['session_dates']
+    cutoff=datetime.fromisoformat(completed_at)
+    expiry=datetime.fromisoformat(rec['entry_valid_until']).astimezone(KST)
+    d=day(policy['entry_session'])
+    if (cutoff.utcoffset() is None or len(dates) < 21 or dates[-1] != asof
+            or policy['asof'] != asof or expiry.date() != d or d <= day(asof)
+            or not datetime.combine(d,time(8),KST) <= cutoff < expiry):
+        raise ValueError('WRONG_SESSION_OR_PRE_0800_RECEIPT')
+    result={}
+    for tag,market,minimum in (('stk','KOSPI',500),('ksq','KOSDAQ',800)):
+        member=f'{tag}_bydd_trd_{asof}'
+        raw=read(z,f'krx_source/{member}.json')['OutBlock_1']
+        m=read(z,f'krx_source/{member}.meta.json')
+        stamp=datetime.fromisoformat(m['observed_at_utc'])
+        if (m['asof'] != asof or m['rows'] != len(raw) or len(raw) < minimum
+                or not datetime.combine(d,time(8),KST) <= stamp <= cutoff):
+            raise ValueError('MISSING_LATE_OR_WRONG_DATE_MARKET_SOURCE')
+        clean=indexed(raw,'ISU_CD')
+        for code,r in clean.items():
+            if r['BAS_DD'] != asof or r['MKT_NM'] != market or code in result:
+                raise ValueError('BAD_MARKET_OR_DUPLICATE_SOURCE')
+            result[code]=(market,number(r['TDD_CLSPRC']))
+    return result,dates,policy,manifest['verification']
+
+
+def price_read(code,r,days,source_id,raw):
+    p=r.get('representative_plan') or {}
+    kind=PATTERNS.get(p.get('pattern'))
+    m=r.get('metrics') or {}
+    if not kind or raw != (r['market'],m.get('close')):
+        return None
+    if (r.get('overheated') is not False or r.get('pharmaceutical_biotech_excluded') is not False
+            or r.get('trade_approved') is not False or excluded_business(code,days[-1])):
+        return None
+    g=p.get('geometry') or {}; primary=p.get('original_plan') or {}
+    support=p.get('support') or {}; target=p.get('targets') or {}
+    low,high,stop=(g.get(k) for k in ('entry_low','entry_high','stop'))
+    idx=p.get('trigger'); known=support.get('known')
+    close=raw[1];r1=target.get('r1')
+    if (p.get('valid') is not True or g.get('valid') is not True or p.get('signal_not_backdated') is not True
+            or p.get('original_plan_changed') is not False or p.get('reasons')
+            or type(idx) is not int or type(known) is not int or not 0<=known<=idx<len(days)
+            or p.get('trigger_date') != days[idx] or p.get('signal_use_session_index') != idx+1
+            or len(days)-1-idx > 10 or primary.get('code') != code or primary.get('source_id') != source_id
+            or (low,high,stop)!=tuple(primary.get(k) for k in ('initial_entry_low','initial_entry_high','initial_structural_stop'))
+            or r1!=primary.get('initial_r1') or target.get('r2')!=primary.get('initial_r2')):
+        return None
+    seen=proximity(close,low,high,stop,r1,m.get('atr14'))
+    if seen not in READY and seen != 'TOO_FAR_ABOVE_BAND':
+        return None
+    turnover=m.get('value20'); rs=m.get('rs'); v=p.get('volume_phase') or {}
+    reason=[]
+    if r.get('research_observation_only') is not False:
+        reason.append('OBSERVATION_ONLY_IN_ARCHIVE')
+    if type(turnover) not in (int,float) or not isfinite(turnover) or turnover < 1_000_000_000:
+        reason.append('BELOW_EXISTING_20D_LIQUIDITY_FLOOR')
+    if not ((type(rs) in (int,float) and isfinite(rs) and rs>0) or v.get('impulse_participation_expanded') is True
+            or v.get('recovery_expansion') is True):
+        reason.append('NO_INDEPENDENT_MARKET_OR_VOLUME_SUPPORT')
+    if seen not in READY:
+        reason.append(seen)
+    return {'code':code,'name':r['name'],'route':kind,'signal_date':p['trigger_date'],
+            'price_state':seen,'band':[low,high],'stop':stop,'r1':r1,'r2':target.get('r2'),
+            'risk_pct':100*(high-stop)/high,'close':close,'avg_turnover_krw':turnover,
+            'market_rs_pct':100*rs if type(rs) in (int,float) and isfinite(rs) else None,
+            'growth':None,'sector_relationship':'UNVERIFIED','reasons':reason,
+            'trade_approved':False}
+
+
+def build_buckets(reviewed, independent, verified_scope):
+    top,watch,review=[],[],[]
+    reviewed_codes=set()
+    for r in reviewed['research_top5']+reviewed['pending_core_review']:
+        r=dict(r);reviewed_codes.add(r['code'])
+        r.setdefault('sector_relationship','DIRECT_EARNINGS_EVIDENCE' if r['sector_evidence'] else 'UNVERIFIED')
+        if 'asof' in r and excluded_business(r['code'],r['asof']):
+            continue
+        if r['core_state']=='CORE_PASS' and verified_scope:
+            top.append(r|{'tier':'TOP A' if r['price_state']=='ENTRY_READY' else 'TOP B'})
+        else:
+            review.append(r|{'reasons':r['reasons']+([] if verified_scope else ['KRX_CORPORATE_ACTIONS_UNVERIFIED'])})
+    for r in independent:
+        if r['code'] in reviewed_codes:
+            continue
+        row=r|{'watch_only':bool(r['reasons'])}
+        if row['watch_only']:
+            watch.append(row)
+        else:
+            review.append(row|{'reasons':['INDEPENDENT_ISSUER_FINANCIAL_DOSSIER_MISSING',
+                                        'DATED_KRX_RESTRICTIONS_OR_ACTIONS_MISSING']})
+    top.sort(key=lambda r:(r['tier']!='TOP A',-r['score'],r['code']))
+    return top[:5],watch,review
+
+
+def observe(ohlc, band, stop):
+    """Price observation only. Never report an order, execution or certainty of sequence."""
+    o,h,l,c=ohlc
+    if not (0<l<=min(o,c)<=max(o,c)<=h and stop<band[0]<=band[1]):
+        raise ValueError('INVALID_OBSERVATION_RANGE')
+    lo,hi=band
+    if h<lo or l>hi:
+        return 'BAND_NOT_REACHED_PASS'
+    if l<=stop:
+        return 'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN'
+    return 'RANGE_OVERLAPS_BAND_NOT_A_FILL'
+
+
+def followup(spec, asof, policy, rows):
+    if not spec:
+        return {'state':'AWAITING_OFFICIAL_NEXT_SESSION_AFTER_0800','rows':[]}
+    p,sha,completed=spec
+    next_day=policy['entry_session']
+    p=Path(p)
+    verified=verify_native_evidence(p,sha,next_day)
+    with ZipFile(p) as z:
+        market,days,_,_=native_input(z,next_day,completed)
+        if len(days)<2 or days[-2:] != [asof,next_day]:
+            raise ValueError('FOLLOWUP_SKIPPED_ENTRY_SESSION')
+        out=[]
+        for r in rows:
+            if r['code'] not in market:
+                out.append({'code':r['code'],'state':'NO_VERIFIED_ROW','fill':None})
+                continue
+            tag={'KOSPI':'stk','KOSDAQ':'ksq'}[market[r['code']][0]]
+            raw=next(v for v in read(z,f'krx_source/{tag}_bydd_trd_{next_day}.json')['OutBlock_1']
+                     if v['ISU_CD']==r['code'])
+            bar=[number(raw[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC')]
+            out.append({'code':r['code'],'date':next_day,'ohlc':bar,'state':observe(bar,r['band'],r['stop']),
+                        'fill':None,'scope_certified':verified['regular_session_certified']
+                                                        and verified['corporate_actions_certified']})
+    return {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':out}
+
+
+def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
+    proof=verify_native_evidence(p,sha,asof)
+    with ZipFile(p) as z:
+        raw,days,policy,quality=native_input(z,asof,completed)
+        n=indexed(read(z,'candidate_decisions.json')['candidates'],'code')
+        g=read(z,'entry_geometry_audit.json')
+        duplicate=read(z,'duplicate_signal_audit.json')
+        scan={}
+        for line in z.open('nextgen_full_market.jsonl'):
+            r=json.loads(line)
+            if r['asof']!=asof or r['code'] in scan:
+                raise ValueError('INVALID_MARKET_SCAN_RECORD')
+            scan[r['code']]=r
+    reviewed=practical(p,sha,asof,completed,listing,sector)
+    sectors={}
+    if sector:
+        with ZipFile(p) as z:
+            _,sectors=market_bundle(z,*sector,asof,datetime.fromisoformat(completed))
+    for row in reviewed['research_top5']+reviewed['pending_core_review']:
+        row['asof']=asof
+        row['sector_relationship']=sector_relationship(sectors.get(row['code']),row['growth'],row['sector_evidence'])
+    independent_trial=broad(asof,[(p,sha)],(p,sha))
+    comparison=independent_trial['comparison']
+    if comparison['status']!='VERIFIED_ARCHIVED_COMPARISON':
+        raise ValueError('MISSING_INDEPENDENT_MARKET_COMPARISON')
+    extra=[]
+    route_counts=Counter()
+    observed_routes=Counter()
+    for code,r in scan.items():
+        if code in n or code in duplicate['blocked_codes'] or code not in raw:
+            continue
+        alternatives=[candidate for plan in r.get('plans',[]) if
+                      (candidate:=price_read(code,r|{'representative_plan':plan},days,g['source_id'],raw[code]))]
+        observed_routes.update({p['route'] for p in alternatives})
+        found=price_read(code,r,days,g['source_id'],raw[code])
+        if found is not None:
+            found['other_checked_routes']=sorted({p['route'] for p in alternatives}-{found['route']})
+            extra.append(found)
+            if found['price_state'] in READY:
+                route_counts[found['route']]+=1
+    # Existing autonomous pattern routes remain independent of the finance cohort.
+    # Their separate support geometry may not override a conflicting archived plan.
+    seen={r['code'] for r in extra}
+    for r in independent_trial['research_entry_plans']:
+        code=r['code']
+        if code in n or code in duplicate['blocked_codes'] or code in seen or code not in raw or code not in scan:
+            continue
+        source=scan[code]
+        if (source['pharmaceutical_biotech_excluded'] is not False or source['overheated'] is not False
+                or excluded_business(code,asof) or r['trade_approved'] is not False):
+            continue
+        close=raw[code][1]
+        lo,hi,stop,r1=(r[k] for k in ('entry_low','entry_high','structural_stop_close_rule','first_resistance'))
+        state=proximity(close,lo,hi,stop,r1,source['metrics'].get('atr14'))
+        if state in READY:
+            extra.append({'code':code,'name':source['name'],'route':r['independent_signal'],'price_state':state,
+                'band':[lo,hi],'stop':stop,'r1':r1,'r2':None,'risk_pct':100*(hi-stop)/hi,'close':close,
+                'growth':None,'sector_relationship':'UNVERIFIED','reasons':[],'trade_approved':False})
+            route_counts[r['independent_signal']]+=1
+            seen.add(code)
+    for r in independent_trial['research_watch_only']:
+        code=r['code']
+        if code in n or code in seen or code in duplicate['blocked_codes'] or code not in scan:
+            continue
+        source=scan[code]
+        if source['overheated'] is False and source['pharmaceutical_biotech_excluded'] is False and not excluded_business(code,asof):
+            extra.append({'code':code,'name':source['name'],'route':'EARLY_STRUCTURE_OBSERVATION',
+                'price_state':'NO_ENTRY_BAND','band':[None,None],'stop':None,'r1':None,'r2':None,
+                'growth':None,'sector_relationship':'UNVERIFIED','reasons':['NO_VALID_ENTRY_BAND'],
+                'trade_approved':False})
+            seen.add(code)
+    verified=proof['corporate_actions_certified'] and proof['regular_session_certified']
+    top,watch,review=build_buckets(reviewed,extra,verified)
+    watch.sort(key=lambda r:(r['price_state'] not in READY,-(r.get('avg_turnover_krw') or 0),r['code']))
+    reason=Counter(reason for r in extra for reason in r['reasons'])
+    return {'asof':asof,'source_sha256':sha,'phase':'OFFLINE_RESEARCH_ONLY','market_raw_rows':len(raw),
+        'market_scanned':len(scan),'fi_cohort':len(n),'outside_financial_cohort':len(scan)-len(n),
+        'native_top5':reviewed['old_delivered_top5'],'native_cash':read_status(p),
+        'top':top,'watch':watch,'review':review,'full_market_route_counts':dict(route_counts),
+        'observed_route_tallies_non_additive':dict(observed_routes),
+        'full_market_exclusion_counts':dict(reason),
+        'independent_signal_intersections':comparison['new_names_at_signal_intersection'],
+        'independent_geometry_failures':comparison['blocked_at_geometry'],
+        'data_scope':{'price_archive':'EXACT_OFFICIAL_DAILY',
+            'regular_session_certified':proof['regular_session_certified'],
+            'corporate_actions_certified':proof['corporate_actions_certified'],
+            'complete_dated_restriction_snapshot':listing is not None,
+            'verified_sector_bundle_loaded':sector is not None},
+        'decision':'RESEARCH_TOP' if top else 'REVIEW_DATA_PENDING' if review else 'CASH_NO_ELIGIBLE',
+        'followup':followup(follow,asof,policy,[r for r in top+review if all(r['band'])]),
+        'trade_approved':False,'live_delivery':False}
+
+
+def read_status(p):
+    with ZipFile(p) as z:
+        return read(z,'financial_selection_research.json')['operational_status']
+
+
+def mobile(r):
+    esc=lambda x:escape(str(x))
+    def rows(xs):
+        out=''
+        for x in xs:
+            band=x.get('band') or []
+            price=(f"{band[0]:,}~{band[1]:,}원 · 구조손절 {x['stop']:,}원 · R1 {x['r1']:,}원"
+                   if len(band)==2 and all(band) else '확정 매수범위 없음')
+            if x.get('r2'):
+                price+=f" · R2 {x['r2']:,}원"
+            else:
+                price+=" · R2 미확인"
+            if x.get('risk_pct') is not None:
+                price+=f" · 계획 위험 {x['risk_pct']:.2f}%"
+            g=x.get('growth')
+            growth=(f"매출 {g['sales_yoy_pct']:+.2f}% · 영업이익 {g['op_yoy_pct']:+.1f}% · 마진 {g['margin_yoy_pp']:+.1f}%p"
+                    if g and g['op_yoy_pct'] is not None else '비교 가능한 분기 성장 수치 미표시')
+            reasons=' · '.join(KOREAN_REASONS.get(code,code) for code in x['reasons'])
+            sector={'DIRECT_EARNINGS_EVIDENCE':'직접 수혜 근거 · 사업부 이익과 시장 근거 확인',
+                    'BUSINESS_RELATED':'실제 사업 연관 · 직접 수혜 가점 없음',
+                    'THEME_ONLY':'테마만 확인 · 가점 없음',
+                    'UNVERIFIED':'미확인 · 가점 없음'}[x['sector_relationship']]
+            if x in r['watch'] and len(band)==2 and all(band):
+                price='이전 구조 참고(매수 미승인) · '+price
+            out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(x.get('tier') or x['price_state'])} · "
+                  f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>{esc(price)}<br>"
+                  f"{esc(growth)}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
+        return out or '<p>해당 종목 없음</p>'
+    status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
+            'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
+            'CASH_NO_ELIGIBLE':'적격 없음 · CASH'}[r['decision']]
+    follow='다음 거래일 오전 공식 자료 대기' if not r['followup']['rows'] else '후속 일봉 관측 · 체결 미확인'
+    return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ULTIMATE 현실화 연구판</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14253a;margin:0}main{max-width:650px;margin:auto;padding:16px}h1{font-size:24px}h2{font-size:19px}section,article{background:#fff;border-radius:12px;padding:12px;margin:8px 0}article{border:1px solid #e2e8f0}p{line-height:1.5;margin:6px 0}small{color:#853211}</style><main>'''
+            f"<h1>강현AI PRO · ULTIMATE 현실화 연구판</h1><p>{day(r['asof']).isoformat()} 종가 · {status}</p>"
+            f"<section><p>양 시장 원본 {r['market_raw_rows']:,}행 · 전시장 판정 {r['market_scanned']:,}종목.</p>"
+            f"<p>기존 TOP5 {r['native_top5']} · 연구 TOP {len(r['top'])} · REVIEW {len(r['review'])} · WATCH {len(r['watch'])}.</p>"
+            "<p>추격·분할매수·물타기 금지. 원래 범위 미도달 PASS. 거래대금은 실제 순매수가 아닙니다.</p>"
+            f"<p>후속 가격: {follow}.</p></section>"
+            f"<section><h2>TOP A · 범위 안</h2>{rows([x for x in r['top'] if x['tier']=='TOP A'])}</section>"
+            f"<section><h2>TOP B · 범위 접근</h2>{rows([x for x in r['top'] if x['tier']=='TOP B'])}</section>"
+            f"<section><h2>REVIEW · 필수 근거 보류</h2>{rows(r['review'])}</section>"
+            f"<section><h2>WATCH · 추가 관찰</h2>{rows(r['watch'][:6])}"
+            + (f"<details><summary>나머지 {len(r['watch'])-6}종목 보기</summary>{rows(r['watch'][6:])}</details>"
+               if len(r['watch'])>6 else '') + "</section></main></html>")
+
+
+KOREAN_REASONS={
+    'OBSERVATION_ONLY_IN_ARCHIVE':'기존 원본에서도 관찰 전용', 'BELOW_EXISTING_20D_LIQUIDITY_FLOOR':'기존 20일 거래대금 기준 미달',
+    'NO_INDEPENDENT_MARKET_OR_VOLUME_SUPPORT':'상대강도·거래량 근거 부족', 'TOO_FAR_ABOVE_BAND':'매수상단과 거리 초과',
+    'KRX_RESTRICTION_STATUS_UNVERIFIED':'기준일 거래 제한 미확인','KRX_CORPORATE_ACTIONS_UNVERIFIED':'정규장 분리 또는 권리변동 미확인',
+    'INDEPENDENT_ISSUER_FINANCIAL_DOSSIER_MISSING':'독립 기업 심사 미확인',
+    'DATED_KRX_RESTRICTIONS_OR_ACTIONS_MISSING':'기준일 거래 제한·권리변동 미확인','NO_VALID_ENTRY_BAND':'타점 미형성',
+}
+
+
+def main():
+    a=argparse.ArgumentParser(description=__doc__)
+    a.add_argument('--native',nargs=2,required=True)
+    a.add_argument('--asof',required=True)
+    a.add_argument('--completed-at',required=True)
+    a.add_argument('--listing',nargs=2)
+    a.add_argument('--sector',nargs=2)
+    a.add_argument('--follow',nargs=3)
+    a.add_argument('--out',type=Path,required=True)
+    a.add_argument('--mobile',type=Path)
+    x=a.parse_args()
+    p,sha=Path(x.native[0]),x.native[1]
+    listing=listing_evidence(Path(x.listing[0]),x.listing[1],x.asof) if x.listing else None
+    sector=(Path(x.sector[0]),x.sector[1]) if x.sector else None
+    try:
+        r=run(p,sha,x.asof,x.completed_at,listing,sector,x.follow)
+    except (ValueError, OSError, KeyError) as err:
+        with x.out.open('x',encoding='utf-8') as f:
+            json.dump({'asof':x.asof,'decision':'SOURCE_OR_EVIDENCE_BLOCKED_NOT_CASH',
+                       'error_type':type(err).__name__,'trade_approved':False},f)
+        raise
+    with x.out.open('x',encoding='utf-8') as f:
+        json.dump(r,f,ensure_ascii=False,indent=2,allow_nan=False)
+    if x.mobile:
+        with x.mobile.open('x',encoding='utf-8') as f:
+            f.write(mobile(r))
+
+
+if __name__=='__main__':
+    main()

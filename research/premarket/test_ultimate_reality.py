@@ -1,0 +1,81 @@
+import unittest
+from copy import deepcopy
+from ultimate_reality import build_buckets, excluded_business, observe, price_read, sector_relationship
+
+
+def setup():
+    days=[f'202612{d:02}' for d in range(1,8)]
+    code='000001'
+    row={'asof':days[-1],'market':'KOSDAQ','name':'test','overheated':False,
+         'pharmaceutical_biotech_excluded':False,'trade_approved':False,'research_observation_only':False,
+         'metrics':{'close':40850,'atr14':1417,'value20':1_500_000_000,'rs':.025},
+         'representative_plan':{'pattern':'P2','valid':True,'signal_not_backdated':True,
+             'original_plan_changed':False,'trigger':5,'trigger_date':days[5],'signal_use_session_index':6,
+             'targets':{'r1':43200},'support':{'known':3},
+             'geometry':{'valid':True,'entry_low':38750,'entry_high':40000,'stop':38000},
+             'original_plan':{'code':code,'source_id':'source','initial_r1':43200,
+                'initial_entry_low':38750,'initial_entry_high':40000,'initial_structural_stop':38000}}}
+    return code,row,days,'source',('KOSDAQ',40850)
+
+
+class RealityTests(unittest.TestCase):
+    def test_independent_market_route_and_watch_separation(self):
+        code,r,days,source,raw=setup()
+        v=price_read(code,r,days,source,raw)
+        self.assertEqual((v['route'],v['price_state'],v['reasons']),
+                         ('BREAKOUT_SUPPORT','NEAR_ENTRY',[]))
+        r['metrics']['value20']=700_000_000
+        o=price_read(code,r,days,source,raw)
+        self.assertIn('BELOW_EXISTING_20D_LIQUIDITY_FLOOR',o['reasons'])
+        top,watch,review=build_buckets({'research_top5':[],'pending_core_review':[]},[o],True)
+        self.assertEqual([len(x) for x in (top,watch,review)],[0,1,0])
+
+    def test_no_change_to_archived_bands_or_forbidden_business(self):
+        code,r,days,source,raw=setup()
+        for key,value in [('pharmaceutical_biotech_excluded',True),('overheated',True),('trade_approved',True)]:
+            self.assertIsNone(price_read(code,r|{key:value},days,source,raw))
+        c=deepcopy(r);c['representative_plan']['geometry']['entry_high']=41000
+        self.assertIsNone(price_read(code,c,days,source,raw))
+        c=deepcopy(r);c['representative_plan']['support']['known']=6
+        self.assertIsNone(price_read(code,c,days,source,raw))
+
+    def test_no_promotion_without_core_and_rights(self):
+        row={'code':'000001','core_state':'REVIEW_REQUIRED','price_state':'NEAR_ENTRY','score':75,
+             'sector_evidence':False,'reasons':['KRX_RESTRICTION_STATUS_UNVERIFIED']}
+        rv={'research_top5':[],'pending_core_review':[row]}
+        top,_,review=build_buckets(rv,[],False)
+        self.assertFalse(top)
+        self.assertIn('KRX_CORPORATE_ACTIONS_UNVERIFIED',review[0]['reasons'])
+
+    def test_limits_five_and_uses_entry_tiers(self):
+        eligible=[{'code':f'{i:06}', 'core_state':'CORE_PASS','price_state':'NEAR_ENTRY',
+                   'score':67-i,'sector_evidence':False,'reasons':[]} for i in range(1,7)]
+        eligible[-1]['price_state']='ENTRY_READY'
+        rv={'research_top5':eligible,'pending_core_review':[]}
+        top,_,_=build_buckets(rv,[],True)
+        self.assertEqual(len(top),5)
+        self.assertEqual([r['tier'] for r in top],['TOP A']+['TOP B']*4)
+
+    def test_biotech_and_business_sector_cannot_be_inferred(self):
+        self.assertTrue(excluded_business('004720','20261207'))
+        self.assertFalse(excluded_business('004720','20260501'))
+        self.assertEqual(sector_relationship(None,None,False),'UNVERIFIED')
+        q={'receipt':'20261113000604','corp_code':'00596677','period':'11014','division':'CFS'}
+        seg=q|{'receipt_namespace':'DART','document_locator':'report table',
+                'external_revenue_share':.6,'source':'OPENDART_VERIFIED_SEGMENT_DISCLOSURE'}
+        self.assertEqual(sector_relationship(seg,q,False),'BUSINESS_RELATED')
+        self.assertEqual(sector_relationship(seg,q,True),'DIRECT_EARNINGS_EVIDENCE')
+        self.assertEqual(sector_relationship(seg|{'corp_code':'00000000'},q,True),'UNVERIFIED')
+        self.assertEqual(sector_relationship({'source':'DATED_RESEARCH_THEME_CROSSREFERENCE',
+                      'theme_only':True,'document_locator':'dated research source'},None,False),'THEME_ONLY')
+
+    def test_ohlc_is_not_execution_and_needs_valid_bar(self):
+        self.assertEqual(observe([105,110,95,100],[96,100],90),'RANGE_OVERLAPS_BAND_NOT_A_FILL')
+        self.assertEqual(observe([105,110,90,100],[96,100],90),'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN')
+        self.assertEqual(observe([105,110,101,104],[96,100],90),'BAND_NOT_REACHED_PASS')
+        with self.assertRaises(ValueError):
+            observe([105,100,95,100],[96,100],90)
+
+
+if __name__=='__main__':
+    unittest.main()
