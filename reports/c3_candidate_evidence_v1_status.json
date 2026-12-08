@@ -1,18 +1,18 @@
 {
   "schema": "C3_CANDIDATE_EVIDENCE_V1",
   "evidence_audit_completed": true,
-  "asof": "2026-12-04",
-  "evaluated_at_utc": "2026-12-04T20:19:20.224195+00:00",
-  "evaluated_at_kst": "2026-12-05T05:19:20.224195+09:00",
-  "candidate_rows": 124,
+  "asof": "2026-12-07",
+  "evaluated_at_utc": "2026-12-08T01:14:20.553509+00:00",
+  "evaluated_at_kst": "2026-12-08T10:14:20.553509+09:00",
+  "candidate_rows": 248,
   "all_raw_candidates_preserved": true,
   "raw_scan_target": 2624,
   "raw_valid_count": 2596,
   "raw_score_not_final80": true,
   "previous_results_not_rewritten": true,
   "input_sha256": {
-    "status.json": "115d3ad8f5340a9269f3ecea7bdfd7ddf1fdb77fe0f93562bbd6eef2ad7652ef",
-    "c3_preliminary.csv": "1f0ba4123feeccac35fd6b26fd5328aaf7102c27adb5abf94851dd4164753d6a"
+    "status.json": "886aa6e79ad90a7c1090f2d6ebe1ae3ba4ce05901bc1767de043e6fb14ac65c9",
+    "c3_preliminary.csv": "b58edbf013dfe6807e41ac8858f1013c341728368cab2e79a9bf698ef98d95de"
   },
   "basic_source": {
     "status": "PRIOR_DATED_SNAPSHOT_REQUIRES_REFRESH",
@@ -37,15 +37,18 @@
     "file_sha256": {}
   },
   "instrument_counts": {
-    "COMMON_IN_PRIOR_SNAPSHOT": 104,
-    "EXCLUDE_SPECIAL": 20
+    "COMMON_IN_PRIOR_SNAPSHOT": 221,
+    "EXCLUDE_NON_DOMESTIC_COMMON": 2,
+    "EXCLUDE_SPECIAL": 25
   },
   "business_counts": {
-    "UNREVIEWED_BUSINESS": 124
+    "UNREVIEWED_BUSINESS": 243,
+    "EXCLUDE_PHARMA_BIOTECH": 2,
+    "BUSINESS_REVIEWED_NON_PHARMA": 3
   },
   "decision_counts": {
-    "EVIDENCE_PENDING": 104,
-    "EXCLUDE_FROM_C3": 20
+    "EVIDENCE_PENDING": 219,
+    "EXCLUDE_FROM_C3": 29
   },
   "actual_turnover_observed_count": 0,
   "regular_session_certified_count": 0,
@@ -59,7 +62,7 @@
   "trade_approved": false,
   "orders_enabled": false,
   "output_sha256": {
-    "c3_candidate_evidence_v1.csv": "1168c9587bf8b48254e8af9078158530ed49fa8e82deafce48da3ab18e849b22",
-    "c3_candidate_evidence_v1_mobile.md": "d925b94d01c4317e3114f63e7e9fbcb355d21a0d628dd9a0fee317344cc983b9"
+    "c3_candidate_evidence_v1.csv": "d306b7028a987d4b8949b3f88c84585402263d5a45ffec5aa99b329beb0521d5",
+    "c3_candidate_evidence_v1_mobile.md": "0806a6c46a120c3d7f41fa8cda00a613123539e85394d7a0460669a6bb63359a"
   }
 }

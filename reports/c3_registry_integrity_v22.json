@@ -1,7 +1,7 @@
 {
   "schema": "C3_REGISTRY_INTEGRITY_V22",
-  "total_registered": 58,
-  "excluded_from_eligible_performance": 47,
+  "total_registered": 60,
+  "excluded_from_eligible_performance": 41,
   "items": [
     {
       "key": "3460383b8d48830635c50a30070ec0300f7fd71a4568e4807974772ccb7d9bd8",
@@ -22,8 +22,8 @@
       "registered_utc": "2026-11-03T01:23:50.479529+00:00",
       "original_status": "RESEARCH_ONLY",
       "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
+        "EXCLUDED_INSTRUMENT_EVIDENCE",
+        "SPECIAL_INSTRUMENT_NAME"
       ],
       "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
     },
@@ -234,11 +234,8 @@
       "ticker": "066670",
       "registered_utc": "2026-11-05T12:48:52.704303+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "034a2e4594d9b567d3da1caba5ebb0f2abd048b5cdfaf2d8bd1bbfb01766fa05",
@@ -294,11 +291,8 @@
       "ticker": "028100",
       "registered_utc": "2026-11-10T19:21:05.872043+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "20020ffca99e0eb5a8f148b4cb443e131366a5c972e2322a1642bd065b17a386",
@@ -375,11 +369,8 @@
       "ticker": "005500",
       "registered_utc": "2026-11-13T19:12:19.818495+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "04609c908e980c706913fee33500698fbfcde286d3bd3bd11f888fcccb968381",
@@ -420,8 +411,11 @@
       "ticker": "005800",
       "registered_utc": "2026-11-17T20:40:09.297401+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [],
-      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
+      "audit_reasons": [
+        "EVIDENCE_MISSING",
+        "NAME_NOT_IN_CURRENT_PRELIMINARY"
+      ],
+      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
     },
     {
       "key": "3703344e5e8c6db9e4f546c6ebef4936e46b558ea101eae809c2fef65a9a51f3",
@@ -438,11 +432,8 @@
       "ticker": "188040",
       "registered_utc": "2026-11-18T19:56:36.801818+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "69925f41b6e2629f137405c5b8a860cebba9af64907ae1d0bc1d6f96db003099",
@@ -483,11 +474,8 @@
       "ticker": "016580",
       "registered_utc": "2026-11-20T19:39:03.574683+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "ccdc472f1661eed82d273e6af229ee4ebe731c3de18809911561ce77143d8062",
@@ -609,11 +597,8 @@
       "ticker": "030190",
       "registered_utc": "2026-12-01T00:46:42.731958+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "907ba562d37a522a6cb7fd122cda165704db02cf3621d48c2ec55d443339da6f",
@@ -633,11 +618,8 @@
       "ticker": "064240",
       "registered_utc": "2026-12-03T14:13:26.698922+00:00",
       "original_status": "RESEARCH_ONLY",
-      "audit_reasons": [
-        "EVIDENCE_MISSING",
-        "NAME_NOT_IN_CURRENT_PRELIMINARY"
-      ],
-      "evaluation_group": "EXCLUDE_FROM_ELIGIBLE_PERFORMANCE"
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
     },
     {
       "key": "bbf6ebf4e2bbfaff3c016c55ef52271a4072aa149b70f683432409b057559aa2",
@@ -662,6 +644,24 @@
       "run": "47411458688",
       "ticker": "000080",
       "registered_utc": "2026-12-04T20:20:14.758763+00:00",
+      "original_status": "RESEARCH_ONLY",
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
+    },
+    {
+      "key": "76cd87d87217abae9f81799c63fc31a3fd9a219f0e406159da350762bfb312a9",
+      "run": "47954874168",
+      "ticker": "169330",
+      "registered_utc": "2026-12-08T01:15:21.677260+00:00",
+      "original_status": "RESEARCH_ONLY",
+      "audit_reasons": [],
+      "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
+    },
+    {
+      "key": "76cd87d87217abae9f81799c63fc31a3fd9a219f0e406159da350762bfb312a9",
+      "run": "47954874168",
+      "ticker": "016580",
+      "registered_utc": "2026-12-08T01:15:21.677260+00:00",
       "original_status": "RESEARCH_ONLY",
       "audit_reasons": [],
       "evaluation_group": "RESEARCH_ONLY_UNCERTIFIED"
