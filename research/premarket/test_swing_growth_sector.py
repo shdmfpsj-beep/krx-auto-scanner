@@ -71,11 +71,16 @@ class GrowthTests(unittest.TestCase):
         p = {'a':{'leading':True}}
         s = dict(industry='a', receipt=q['receipt'], external_revenue_share=.4,
                  segment_operating_profit_krw=10, source='OPENDART_VERIFIED_SEGMENT_DISCLOSURE',
-                 document_locator='Operating segments, table 1')
+                 corp_code=q['corp_code'], period=q['period'], division=q['division'],
+                 receipt_namespace='DART', document_locator='Operating segments, table 1')
         self.assertIsNotNone(link_sector(s,p,q,'20261207'))
         self.assertIsNone(link_sector(s|{'segment_operating_profit_krw':0},p,q,'20261207'))
         self.assertIsNone(link_sector(s|{'external_revenue_share':.1},p,q,'20261207'))
         self.assertIsNone(link_sector(s|{'receipt':'20261208000001'},p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'receipt_namespace':'KIND'},p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'corp_code':'09999999'},p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'division':'OFS'},p,q,'20261207'))
+        self.assertIsNone(link_sector(s|{'period':'11012'},p,q,'20261207'))
         self.assertEqual(rank_bonus(None,p['a']), 0)
 
     def test_known_biotech_judged_on_business_not_holding_label(self):

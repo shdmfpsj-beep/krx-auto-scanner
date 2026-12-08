@@ -85,6 +85,7 @@ def quarter(entry, issuer, asof, cutoff):
     else:
         state = 'NONPROFITABLE_QUARTER'
     return {'state': state, 'receipt': receipt, 'period': params['reprt_code'], 'division': div,
+            'corp_code': params['corp_code'],
             'sales_yoy_pct': 100*(sales/prev_sales-1), 'op_yoy_pct': 100*(op/prev_op-1) if prev_op > 0 else None,
             'operating_profit_krw': op, 'margin_pct': 100*margin,
             'margin_yoy_pp': 100*(margin-prev_margin),
@@ -137,7 +138,10 @@ def sector_pulse(dates, raw, roster):
 
 def link_sector(segment, pulse, q, asof):
     """Require identified filed operating segment, material revenue, and actual segment profit."""
-    if not segment or not q or q['operating_profit_krw'] <= 0 or segment.get('receipt') != q['receipt']:
+    if (not segment or not q or q['operating_profit_krw'] <= 0
+            or any(segment.get(k) != q.get(k) or not q.get(k)
+                   for k in ('receipt', 'corp_code', 'period', 'division'))
+            or segment.get('receipt_namespace') != 'DART'):
         return None
     share = segment.get('external_revenue_share')
     operating_profit = number(segment.get('segment_operating_profit_krw'))
