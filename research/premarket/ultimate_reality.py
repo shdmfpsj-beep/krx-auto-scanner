@@ -174,8 +174,25 @@ def quote_snapshot(z,asof):
             if k in board or r['BAS_DD']!=asof:
                 raise ValueError('DUPLICATE_OR_WRONG_OBSERVATION_ROW')
             board[k]=(market,tuple(number(r[x]) for x in
-                ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','LIST_SHRS')))
+                ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','LIST_SHRS','CMPPREVDD_PRC')))
     return board
+
+
+def observed_continuity(prior, later):
+    """A negative-only data safeguard, not a corporate-action, halt or session certificate."""
+    previous_market, previous = prior
+    current_market, current = later
+    if previous_market != current_market:
+        return 'MARKET_CONTINUITY_UNVERIFIED'
+    shares, new_shares = previous[6],current[6]
+    if type(shares) is not int or shares<=0 or shares!=new_shares:
+        return 'SHARE_BASE_CHANGED_OR_UNKNOWN'
+    before, after, delta = previous[3],current[3],current[7]
+    if not all(type(k) is int for k in (before,after,delta)) or min(before,after)<=0:
+        return 'REFERENCE_PRICE_UNVERIFIED'
+    if after-delta!=before:
+        return 'REFERENCE_PRICE_DISCONTINUITY'
+    return 'DAILY_ARITHMETIC_MATCH_ONLY'
 
 
 def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
@@ -206,9 +223,9 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
             if not anchor or anchor!=prior.get(code) or anchor[0]!=later[code][0]:
                 out.append(base|{'state':'PRIOR_BAR_OR_MARKET_CONTINUITY_UNVERIFIED'})
                 continue
-            if (type(anchor[1][-1]) is not int or anchor[1][-1]<=0
-                    or anchor[1][-1]!=later[code][1][-1]):
-                out.append(base|{'state':'SHARE_BASE_CHANGED_OR_UNKNOWN'})
+            continuity=observed_continuity(anchor,later[code])
+            if continuity!='DAILY_ARITHMETIC_MATCH_ONLY':
+                out.append(base|{'state':continuity})
                 continue
             bar=later[code][1][:4]
             try:
@@ -377,6 +394,9 @@ def mobile(r):
         'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN':'진입·손절 기준 동시 포함 · 선후 미확인',
         'PRIOR_BAR_OR_MARKET_CONTINUITY_UNVERIFIED':'기준일 가격 원본 또는 시장 일치 미확인',
         'SHARE_BASE_CHANGED_OR_UNKNOWN':'상장주식수 변화 또는 미확인 · 가격 비교 보류',
+        'MARKET_CONTINUITY_UNVERIFIED':'시장 연결 미확인 · 가격 비교 보류',
+        'REFERENCE_PRICE_UNVERIFIED':'전일 대비 기준가 미확인 · 가격 비교 보류',
+        'REFERENCE_PRICE_DISCONTINUITY':'공시 시세의 대비 기준과 이전 종가 불일치 · 가격 비교 보류',
         'NO_VERIFIED_ROW':'정확한 날짜 종목 자료 미확인',
         'NO_VALID_OHLC':'유효한 일봉 확인 불가',
     }

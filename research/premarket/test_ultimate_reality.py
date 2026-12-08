@@ -1,6 +1,6 @@
 import unittest
 from copy import deepcopy
-from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows,
+from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows, observed_continuity,
                               price_read, sector_relationship)
 
 
@@ -80,6 +80,13 @@ class RealityTests(unittest.TestCase):
         observed=observation_rows(old,[],review)
         self.assertEqual([(x['code'],x['band'],x['observation_role']) for x in observed],
                          [('000002',[98,100],'ARCHIVED_NATIVE_TOP5'),('000003',[96,100],'RESEARCH_REVIEW')])
+
+    def test_close_reference_can_change_with_same_shares(self):
+        p=('ksq',(2070,2080,2060,2072,140,299000,6930000,2))
+        n=('ksq',(2075,2085,2074,2075,150,313000,6930000,0))
+        self.assertEqual(observed_continuity(p,n),'REFERENCE_PRICE_DISCONTINUITY')
+        self.assertEqual(observed_continuity(p,(n[0],n[1][:-1]+(3,))),'DAILY_ARITHMETIC_MATCH_ONLY')
+        self.assertEqual(observed_continuity(p,(n[0],n[1][:-1]+(None,))),'REFERENCE_PRICE_UNVERIFIED')
 
     def test_ohlc_is_not_execution_and_needs_valid_bar(self):
         self.assertEqual(observe([105,110,95,100],[96,100],90),'RANGE_OVERLAPS_BAND_NOT_A_FILL')
