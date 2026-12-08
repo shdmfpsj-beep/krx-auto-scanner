@@ -84,9 +84,33 @@ class CoreFinanceTests(TestCase):
                         'severe_trading_restriction':False}]}
             p.write_text(json.dumps(b,sort_keys=True,separators=(',',':')))
             self.assertEqual(listing_evidence(p,payload_hash(b),'20261207'),
-                             {'123457':'RESTRICTED','123458':'CLEAR'})
+                             {'123457':'RESTRICTED'})
             with self.assertRaisesRegex(ValueError,'UNVERIFIED_DATED'):
                 listing_evidence(p,payload_hash(b),'20261208')
+
+    def test_clearance_requires_dated_positive_or_negative_receipts_per_category(self):
+        with TemporaryDirectory() as d:
+            p=Path(d)/'dated.json'
+            basis={'code':'123456','asof':'20261207','query_status':'EXACT_DAY_EXPLICIT_STATUS',
+                   'official_url':'https://data.krx.co.kr/contents/MDC/STAT/issue/MDCSTAT213.jsp',
+                   'raw_response_sha256':'a'*64,'restricted':False}
+            b={'schema':'KRX_LISTING_STATUS_RESEARCH_V2','asof':'20261207',
+               'source':'KRX_OFFICIAL_DATED_LISTING_RESTRICTION_SNAPSHOT','scope_verified':True,
+               'rows':[{'code':'123456','evidence':{}}]}
+            evidence=b['rows'][0]['evidence']
+            def load():
+                p.write_text(json.dumps(b,sort_keys=True,separators=(',',':')))
+                return listing_evidence(p,payload_hash(b),'20261207')
+            evidence['halted']=basis
+            self.assertEqual(load(),{})
+            evidence['management_designated']=basis
+            evidence['severe_trading_restriction']=basis
+            self.assertEqual(load(),{'123456':'CLEAR'})
+            evidence['halted']=basis|{'restricted':True}
+            self.assertEqual(load(),{'123456':'RESTRICTED'})
+            evidence['halted']=basis|{'query_status':'NO_ROWS_OR_LOGOUT'}
+            with self.assertRaisesRegex(ValueError,'CATEGORY_RECEIPT'):
+                load()
 
     def test_mobile_shadow_only_same_asof_and_no_candidate_replacement(self):
         r={'schema':'ULTIMATE_CORE_FINANCE_RESEARCH_V1','asof':'20261207','trade_approved':False,

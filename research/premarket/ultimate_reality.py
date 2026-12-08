@@ -328,7 +328,7 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
         'data_scope':{'price_archive':'EXACT_OFFICIAL_DAILY',
             'regular_session_certified':proof['regular_session_certified'],
             'corporate_actions_certified':proof['corporate_actions_certified'],
-            'complete_dated_restriction_snapshot':listing is not None,
+            'complete_dated_restriction_snapshot':listing is not None and raw.keys() <= listing.keys(),
             'verified_sector_bundle_loaded':sector is not None},
         'decision':'RESEARCH_TOP' if top else 'REVIEW_DATA_PENDING' if review else 'CASH_NO_ELIGIBLE',
         'followup':followup(follow,asof,policy,observation_rows(n,top,review),origin_quotes,proof),

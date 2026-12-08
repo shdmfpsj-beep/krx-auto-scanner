@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 from zipfile import ZipFile
 
 from evidence_pin import verify_native_evidence
@@ -158,22 +159,49 @@ def indexed(rows,key):
         v[k]=r
     return v
 
+LISTING_FLAGS = ('halted','management_designated','severe_trading_restriction')
+
+
+def _findings_with_receipts(report, asof):
+    """Check scoped references, not the truth of an upstream normalizer's attestation."""
+    result={}
+    for code,row in indexed(report['rows'],'code').items():
+        flags={}
+        for kind, evidence in (row.get('evidence') or {}).items():
+            if kind not in LISTING_FLAGS or not isinstance(evidence,dict):
+                raise ValueError('UNKNOWN_RESTRICTION_EVIDENCE')
+            url=urlsplit(evidence.get('official_url') or '')
+            raw=evidence.get('raw_response_sha256')
+            if (evidence.get('code')!=code or evidence.get('asof')!=asof
+                    or type(evidence.get('restricted')) is not bool
+                    or evidence.get('query_status')!='EXACT_DAY_EXPLICIT_STATUS'
+                    or url.scheme!='https' or url.hostname not in ('data.krx.co.kr','kind.krx.co.kr')
+                    or url.username is not None or url.password is not None
+                    or not isinstance(raw,str) or not DIGEST.fullmatch(raw)):
+                raise ValueError('UNVERIFIED_DATED_CATEGORY_RECEIPT')
+            flags[kind]=evidence['restricted']
+        if any(flags.values()):
+            result[code]='RESTRICTED'
+        elif set(flags)==set(LISTING_FLAGS):
+            result[code]='CLEAR'
+    return result
+
+
 def listing_evidence(path, sha, asof):
-    """Verified external research input; no restriction status inferred from price rows."""
+    """A successful price result or a missing status is never clearance."""
     digest_check(path,sha)
     body=json.loads(path.read_text(encoding='utf-8'))
-    if (body.get('schema')!='KRX_LISTING_STATUS_RESEARCH_V1' or body.get('asof')!=asof
+    schema=body.get('schema')
+    if (schema not in ('KRX_LISTING_STATUS_RESEARCH_V1','KRX_LISTING_STATUS_RESEARCH_V2')
+            or body.get('asof')!=asof
             or body.get('source')!='KRX_OFFICIAL_DATED_LISTING_RESTRICTION_SNAPSHOT'
             or body.get('scope_verified') is not True):
         raise ValueError('UNVERIFIED_DATED_KRX_LISTING_STATUS')
-    result={}
-    for k,r in indexed(body['rows'],'code').items():
-        flags=[r.get(f) for f in ('halted','management_designated','severe_trading_restriction')]
-        if any(f is True for f in flags):
-            result[k]='RESTRICTED'
-        elif all(f is False for f in flags):
-            result[k]='CLEAR'
-    return result
+    if schema=='KRX_LISTING_STATUS_RESEARCH_V2':
+        return _findings_with_receipts(body,asof)
+    # Legacy assertions lack category receipts; preserve positive vetoes only.
+    return {k:'RESTRICTED' for k,r in indexed(body['rows'],'code').items()
+            if any(r.get(flag) is True for flag in LISTING_FLAGS)}
 
 def compare(path, sha, asof, completed_at, listing=None):
     verify_native_evidence(path,sha,asof)
