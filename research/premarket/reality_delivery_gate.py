@@ -1,5 +1,6 @@
 """Pin an offline mobile research release to its exact report and archived market input."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -9,7 +10,7 @@ from zipfile import ZipFile
 from evidence_pin import verify_native_evidence
 from scanner import CODE
 from swing_core_finance import read
-from ultimate_reality import mobile
+from ultimate_reality import mobile, native_input
 
 
 def digest(data):
@@ -52,7 +53,7 @@ def validate(report, asof, sha):
     return {k:len(v) for k,v in groups.items()}
 
 
-def make_receipt(native, expected, asof, report_path, mobile_path, research_commit, run, artifact):
+def make_receipt(native, expected, asof, report_path, mobile_path, research_commit, run, artifact, completed_at):
     if not re.fullmatch('[a-f0-9]{40}',research_commit) or not (
             re.fullmatch('[1-9][0-9]{5,19}',run) and re.fullmatch('[1-9][0-9]{5,19}',artifact)):
         raise ValueError('UNPINNED_RELEASE_IDENTIFIERS')
@@ -67,16 +68,19 @@ def make_receipt(native, expected, asof, report_path, mobile_path, research_comm
     if any(scope.get(k) is not proof[k] for k in ('regular_session_certified','corporate_actions_certified')):
         raise ValueError('OVERSTATED_INPUT_SOURCE_SCOPE')
     with ZipFile(native) as z:
+        prices,_,_,_=native_input(z,asof,completed_at)
         receipt=read(z,'receipt.json')
         result=read(z,'execution_outcome.json')
         cards=result['delivery_channels']['top5']['images']
         scanned=receipt.get('valid_60_session_symbols')
-        if len(cards)!=report['native_top5'] or scanned!=report['market_scanned']:
+        if (len(cards)!=report['native_top5'] or scanned!=report['market_scanned']
+                or len(prices)!=report['market_raw_rows']):
             raise ValueError('NATIVE_COMPARISON_NOT_TIED_TO_RECEIPT')
     return {'schema':'ULTIMATE_MOBILE_RESEARCH_RELEASE_RECEIPT_V1','session':asof,
             'research_commit':research_commit,'source_artifact_sha256':expected,
             'source_run_id':run,'source_artifact_id':artifact,
-            'source_identifiers_role':'CALLER_SUPPLIED_IDS_VERIFY_IN_GITHUB',
+            'source_job_completed_at':datetime.fromisoformat(completed_at).astimezone(timezone.utc).isoformat(),
+            'source_identifiers_role':'CALLER_SUPPLIED_IDS_AND_COMPLETION_VERIFY_IN_GITHUB',
             'report_sha256':digest(raw),'mobile_sha256':digest(page),'decision':report['decision'],
             'counts':counts,'scope':scope,'live_delivery':False,'trade_approved':False}
 
@@ -90,10 +94,11 @@ def main():
     p.add_argument('--research-commit',required=True)
     p.add_argument('--source-run',required=True)
     p.add_argument('--source-artifact',required=True)
+    p.add_argument('--completed-at',required=True,help='Actual Actions top5 job completion, ISO datetime with zone')
     p.add_argument('--out',type=Path,required=True)
     a=p.parse_args()
     result=make_receipt(Path(a.native[0]),a.native[1],a.asof,a.report,a.mobile,
-                        a.research_commit,a.source_run,a.source_artifact)
+                        a.research_commit,a.source_run,a.source_artifact,a.completed_at)
     with a.out.open('x',encoding='utf-8') as f:
         json.dump(result,f,indent=2)
 

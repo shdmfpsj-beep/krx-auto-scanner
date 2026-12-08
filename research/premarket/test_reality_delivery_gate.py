@@ -1,5 +1,11 @@
 import unittest
-from reality_delivery_gate import validate
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from zipfile import ZipFile
+import json
+
+from reality_delivery_gate import make_receipt, validate
 
 
 def report():
@@ -26,6 +32,25 @@ class DeliveryGateTests(unittest.TestCase):
             validate(x|{'review':[r],'watch':[r]},'20261207','a'*64)
         with self.assertRaises(ValueError):
             validate(x|{'followup':{'rows':[{'fill':13500}]}},'20261207','a'*64)
+
+    @patch('reality_delivery_gate.verify_native_evidence')
+    def test_receipt_rejects_pre_intake_completion_even_when_archive_is_pinned(self, verify):
+        x=report()
+        verify.return_value={k:False for k in ('regular_session_certified','corporate_actions_certified')}
+        with TemporaryDirectory() as tmp:
+            native, report_path, mobile_path=[Path(tmp)/n for n in ('input.zip','report.json','mobile.html')]
+            report_path.write_text(json.dumps(x),encoding='utf-8')
+            with patch('reality_delivery_gate.mobile',return_value='test'):
+                mobile_path.write_text('test',encoding='utf-8')
+                with ZipFile(native,'w') as z:
+                    z.writestr('krx_source_manifest.json', json.dumps({'session_dates':['20261101']*20+['20261207']}))
+                    z.writestr('receipt.json', json.dumps({'session_policy':{'asof':'20261207','entry_session':'20261208'},
+                                                        'entry_valid_until':'2026-12-08T15:30:00+09:00'}))
+                for completed in ('2026-12-07T22:59:59+00:00','2026-12-08T06:30:00+00:00'):
+                    with self.assertRaisesRegex(ValueError,'WRONG_SESSION_OR_PRE_0800_RECEIPT'):
+                        make_receipt(native,'a'*64,'20261207',report_path,mobile_path,'b'*40,
+                                     '47943311374','16117170232',completed)
+        verify.assert_called()
 
     def test_no_top_with_action_scope_unverified_or_risk_above_five(self):
         x=report()
