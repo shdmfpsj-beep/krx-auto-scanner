@@ -1,6 +1,6 @@
 {
   "version": "8.3",
-  "run_kst": "2026-12-08T10:14:21+09:00",
+  "run_kst": "2026-12-09T07:57:33+09:00",
   "research_only": true,
   "purpose": "Separate C3 prospective TOP3 / K100 Tactical prospective TOP3 / four-stock K100 Core review",
   "source_pool": "C3 and K100 Tactical: upstream prefiltered candidates; K100 Core: confirmed four-stock user screenshot",
@@ -9,15 +9,15 @@
     "new_cohorts": 0,
     "unchanged_cohorts": 0,
     "conflicting_cohorts": 0,
-    "asof": "2026-12-08",
-    "candidate_count": 248,
+    "asof": "2026-12-09",
+    "candidate_count": 291,
     "candidate_date_counts": {
-      "2026-12-07": 248
+      "2026-12-08": 291
     }
   },
   "cumulative_cohorts": 69,
-  "evaluations_completed": 84,
-  "pending_or_quarantined": 192,
+  "evaluations_completed": 64,
+  "pending_or_quarantined": 212,
   "fetch_requested": true,
   "fetch_log": [
     {
@@ -57,8 +57,8 @@
     },
     {
       "ticker": "042500",
-      "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "status": "REVISED_GT_0P5_QUARANTINE",
+      "revision_pct": 4.321608
     },
     {
       "ticker": "050120",
@@ -72,13 +72,13 @@
     },
     {
       "ticker": "064240",
-      "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "status": "REVISED_GT_0P5_QUARANTINE",
+      "revision_pct": 1.554404
     },
     {
       "ticker": "065690",
-      "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "status": "REVISED_GT_0P5_QUARANTINE",
+      "revision_pct": 2.8
     },
     {
       "ticker": "066670",
@@ -132,8 +132,8 @@
     },
     {
       "ticker": "140070",
-      "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "status": "REVISED_GT_0P5_QUARANTINE",
+      "revision_pct": 6.2954
     },
     {
       "ticker": "145270",
@@ -147,33 +147,33 @@
     },
     {
       "ticker": "228340",
-      "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "status": "REVISED_GT_0P5_QUARANTINE",
+      "revision_pct": 5.293006
     },
     {
       "ticker": "466690",
       "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "revision_pct": 0.246914
     },
     {
       "ticker": "477340",
       "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "revision_pct": 0.241546
     },
     {
       "ticker": "477760",
       "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "revision_pct": 0.240964
     },
     {
       "ticker": "478110",
       "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "revision_pct": 0.242131
     },
     {
       "ticker": "479880",
       "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "revision_pct": 0.480769
     },
     {
       "ticker": "488060",
@@ -182,8 +182,8 @@
     },
     {
       "ticker": "489730",
-      "status": "REFRESH_OK",
-      "revision_pct": 0.0
+      "status": "REVISED_GT_0P5_QUARANTINE",
+      "revision_pct": 0.735294
     },
     {
       "ticker": "493790",
@@ -195,97 +195,97 @@
     {
       "account": "C3",
       "horizon": 1,
-      "observed_rows": 13,
+      "observed_rows": 10,
       "unique_cohort_dates": 7,
-      "mean_gross_pct": 0.8029,
+      "mean_gross_pct": -0.0719,
       "median_gross_pct": 0.0,
-      "positive_row_pct": 38.46,
-      "date_balanced_mean_pct": 0.5266,
-      "positive_date_pct": 57.14,
+      "positive_row_pct": 30.0,
+      "date_balanced_mean_pct": -0.0335,
+      "positive_date_pct": 42.86,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "C3",
       "horizon": 3,
-      "observed_rows": 13,
+      "observed_rows": 10,
       "unique_cohort_dates": 7,
-      "mean_gross_pct": 1.2283,
-      "median_gross_pct": 0.0,
-      "positive_row_pct": 38.46,
-      "date_balanced_mean_pct": 0.7958,
-      "positive_date_pct": 57.14,
+      "mean_gross_pct": -0.1211,
+      "median_gross_pct": -0.1213,
+      "positive_row_pct": 30.0,
+      "date_balanced_mean_pct": -0.0511,
+      "positive_date_pct": 42.86,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "C3",
       "horizon": 5,
-      "observed_rows": 10,
+      "observed_rows": 9,
       "unique_cohort_dates": 6,
-      "mean_gross_pct": -0.0699,
-      "median_gross_pct": -0.2424,
-      "positive_row_pct": 10.0,
-      "date_balanced_mean_pct": 0.072,
+      "mean_gross_pct": 0.0302,
+      "median_gross_pct": -0.2421,
+      "positive_row_pct": 11.11,
+      "date_balanced_mean_pct": 0.1259,
       "positive_date_pct": 16.67,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "C3",
       "horizon": 10,
-      "observed_rows": 10,
+      "observed_rows": 9,
       "unique_cohort_dates": 6,
-      "mean_gross_pct": -0.3325,
-      "median_gross_pct": -0.2409,
-      "positive_row_pct": 30.0,
-      "date_balanced_mean_pct": -0.42,
+      "mean_gross_pct": -0.2615,
+      "median_gross_pct": 0.0,
+      "positive_row_pct": 33.33,
+      "date_balanced_mean_pct": -0.3795,
       "positive_date_pct": 16.67,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "K100_TACTICAL",
       "horizon": 1,
-      "observed_rows": 11,
-      "unique_cohort_dates": 7,
-      "mean_gross_pct": -0.1547,
+      "observed_rows": 7,
+      "unique_cohort_dates": 6,
+      "mean_gross_pct": -0.0678,
       "median_gross_pct": 0.0,
-      "positive_row_pct": 36.36,
-      "date_balanced_mean_pct": -0.713,
-      "positive_date_pct": 42.86,
+      "positive_row_pct": 28.57,
+      "date_balanced_mean_pct": -0.0993,
+      "positive_date_pct": 33.33,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "K100_TACTICAL",
       "horizon": 3,
-      "observed_rows": 11,
-      "unique_cohort_dates": 7,
-      "mean_gross_pct": -2.4151,
+      "observed_rows": 7,
+      "unique_cohort_dates": 6,
+      "mean_gross_pct": -0.0674,
       "median_gross_pct": 0.0,
-      "positive_row_pct": 36.36,
-      "date_balanced_mean_pct": -3.5689,
-      "positive_date_pct": 42.86,
+      "positive_row_pct": 28.57,
+      "date_balanced_mean_pct": -0.0989,
+      "positive_date_pct": 33.33,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "K100_TACTICAL",
       "horizon": 5,
-      "observed_rows": 8,
-      "unique_cohort_dates": 6,
-      "mean_gross_pct": -2.9878,
-      "median_gross_pct": -0.2427,
-      "positive_row_pct": 12.5,
-      "date_balanced_mean_pct": -2.6532,
-      "positive_date_pct": 16.67,
+      "observed_rows": 6,
+      "unique_cohort_dates": 5,
+      "mean_gross_pct": 0.4112,
+      "median_gross_pct": -0.2424,
+      "positive_row_pct": 16.67,
+      "date_balanced_mean_pct": 0.5659,
+      "positive_date_pct": 20.0,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
       "account": "K100_TACTICAL",
       "horizon": 10,
-      "observed_rows": 8,
-      "unique_cohort_dates": 6,
-      "mean_gross_pct": -4.4446,
-      "median_gross_pct": -0.2409,
-      "positive_row_pct": 37.5,
-      "date_balanced_mean_pct": -5.0027,
-      "positive_date_pct": 16.67,
+      "observed_rows": 6,
+      "unique_cohort_dates": 5,
+      "mean_gross_pct": -0.1068,
+      "median_gross_pct": 0.0486,
+      "positive_row_pct": 50.0,
+      "date_balanced_mean_pct": -0.2006,
+      "positive_date_pct": 40.0,
       "readiness": "INSUFFICIENT_INDEPENDENT_DATES"
     },
     {
