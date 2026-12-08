@@ -152,14 +152,30 @@ def observe(ohlc, band, stop):
     if not (0<l<=min(o,c)<=max(o,c)<=h and stop<band[0]<=band[1]):
         raise ValueError('INVALID_OBSERVATION_RANGE')
     lo,hi=band
-    if h<lo or l>hi:
+    if h<lo:
+        return 'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP' if c<=stop else 'BAND_NOT_REACHED_PASS'
+    if l>hi:
         return 'BAND_NOT_REACHED_PASS'
     if l<=stop:
         return 'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN'
+    if l==hi or h==lo:
+        return 'BAND_EDGE_ONLY_NOT_A_FILL'
     return 'RANGE_OVERLAPS_BAND_NOT_A_FILL'
 
 
-def followup(spec, asof, policy, rows):
+def quote_snapshot(z,asof):
+    board={}
+    for market in ('stk','ksq'):
+        raw=read(z,f'krx_source/{market}_bydd_trd_{asof}.json')['OutBlock_1']
+        for k,r in indexed(raw,'ISU_CD').items():
+            if k in board or r['BAS_DD']!=asof:
+                raise ValueError('DUPLICATE_OR_WRONG_OBSERVATION_ROW')
+            board[k]=(market,tuple(number(r[x]) for x in
+                ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','LIST_SHRS')))
+    return board
+
+
+def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
     if not spec:
         return {'state':'AWAITING_OFFICIAL_NEXT_SESSION_AFTER_0800','rows':[]}
     p,sha,completed=spec
@@ -170,18 +186,38 @@ def followup(spec, asof, policy, rows):
         market,days,_,_=native_input(z,next_day,completed)
         if len(days)<2 or days[-2:] != [asof,next_day]:
             raise ValueError('FOLLOWUP_SKIPPED_ENTRY_SESSION')
+        later=quote_snapshot(z,next_day)
+        prior=quote_snapshot(z,asof)
+        origin_quotes=origin_quotes or {}
+        origin_scope=origin_scope or {}
         out=[]
+        certified = all(scope.get(key) is True for scope in (origin_scope,verified)
+                        for key in ('regular_session_certified','corporate_actions_certified'))
         for r in rows:
-            if r['code'] not in market:
-                out.append({'code':r['code'],'state':'NO_VERIFIED_ROW','fill':None})
+            code=r['code']
+            base={'code':code,'date':next_day,'role':r.get('observation_role','RESEARCH_ONLY'),'fill':None}
+            if code not in market or code not in later:
+                out.append(base|{'state':'NO_VERIFIED_ROW'})
                 continue
-            tag={'KOSPI':'stk','KOSDAQ':'ksq'}[market[r['code']][0]]
-            raw=next(v for v in read(z,f'krx_source/{tag}_bydd_trd_{next_day}.json')['OutBlock_1']
-                     if v['ISU_CD']==r['code'])
-            bar=[number(raw[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC')]
-            out.append({'code':r['code'],'date':next_day,'ohlc':bar,'state':observe(bar,r['band'],r['stop']),
-                        'fill':None,'scope_certified':verified['regular_session_certified']
-                                                        and verified['corporate_actions_certified']})
+            anchor=origin_quotes.get(code)
+            if not anchor or anchor!=prior.get(code) or anchor[0]!=later[code][0]:
+                out.append(base|{'state':'PRIOR_BAR_OR_MARKET_CONTINUITY_UNVERIFIED'})
+                continue
+            if (type(anchor[1][-1]) is not int or anchor[1][-1]<=0
+                    or anchor[1][-1]!=later[code][1][-1]):
+                out.append(base|{'state':'SHARE_BASE_CHANGED_OR_UNKNOWN'})
+                continue
+            bar=later[code][1][:4]
+            try:
+                if not all(type(x) is int and x>0 for x in bar):
+                    raise ValueError('INVALID_BAR')
+                result=observe(bar,r['band'],r['stop'])
+            except (ValueError,TypeError):
+                out.append(base|{'state':'NO_VALID_OHLC'})
+                continue
+            out.append(base|{'ohlc':bar,'state':result,'scope_certified':certified,
+                'prior_bar_matched':True,'analytical_daily_only':not certified,
+                'entry_executed':None})
     return {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':out}
 
 
@@ -192,6 +228,7 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
         n=indexed(read(z,'candidate_decisions.json')['candidates'],'code')
         g=read(z,'entry_geometry_audit.json')
         duplicate=read(z,'duplicate_signal_audit.json')
+        origin_quotes=quote_snapshot(z,asof) if follow else None
         scan={}
         for line in z.open('nextgen_full_market.jsonl'):
             r=json.loads(line)
@@ -274,8 +311,22 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
             'complete_dated_restriction_snapshot':listing is not None,
             'verified_sector_bundle_loaded':sector is not None},
         'decision':'RESEARCH_TOP' if top else 'REVIEW_DATA_PENDING' if review else 'CASH_NO_ELIGIBLE',
-        'followup':followup(follow,asof,policy,[r for r in top+review if all(r['band'])]),
+        'followup':followup(follow,asof,policy,observation_rows(n,top,review),origin_quotes,proof),
         'trade_approved':False,'live_delivery':False}
+
+
+def observation_rows(native,top,review):
+    output={}
+    for code,r in native.items():
+        lo,hi,stop=(r.get(k) for k in ('entry_low','entry_high','stop_ref'))
+        if (r.get('top5') is True and all(type(x) is int for x in (lo,hi,stop))
+                and 0<stop<lo<=hi and 20*(hi-stop)<=hi):
+            output[code]={'code':code,'band':[lo,hi],'stop':stop,'observation_role':'ARCHIVED_NATIVE_TOP5'}
+    for r in top+review:
+        if 'band' not in r or not all(r['band']) or r['code'] in output:
+            continue
+        output[r['code']]=r|{'observation_role':'RESEARCH_TOP' if 'tier' in r else 'RESEARCH_REVIEW'}
+    return list(output.values())
 
 
 def read_status(p):
@@ -314,13 +365,27 @@ def mobile(r):
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
             'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
             'CASH_NO_ELIGIBLE':'적격 없음 · CASH'}[r['decision']]
-    follow='다음 거래일 오전 공식 자료 대기' if not r['followup']['rows'] else '후속 일봉 관측 · 체결 미확인'
+    follow='다음 거래일 오전 공식 자료 대기' if r['followup']['state']=='AWAITING_OFFICIAL_NEXT_SESSION_AFTER_0800' else '후속 일봉 관측 · 체결 미확인'
+    obs_labels={
+        'BAND_NOT_REACHED_PASS':'매수범위 미도달 · PASS',
+        'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP':'범위 미도달 · 종가가 손절 기준 이하',
+        'BAND_EDGE_ONLY_NOT_A_FILL':'범위 경계만 접촉 · 체결 미확인',
+        'RANGE_OVERLAPS_BAND_NOT_A_FILL':'일봉과 범위 겹침 · 체결 미확인',
+        'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN':'진입·손절 기준 동시 포함 · 선후 미확인',
+        'PRIOR_BAR_OR_MARKET_CONTINUITY_UNVERIFIED':'기준일 가격 원본 또는 시장 일치 미확인',
+        'SHARE_BASE_CHANGED_OR_UNKNOWN':'상장주식수 변화 또는 미확인 · 가격 비교 보류',
+        'NO_VERIFIED_ROW':'정확한 날짜 종목 자료 미확인',
+        'NO_VALID_OHLC':'유효한 일봉 확인 불가',
+    }
+    obs=''.join(f"<p>{esc(x['code'])} · {esc(obs_labels[x['state']])}"
+                + ('' if x.get('scope_certified') else ' · 정규장·권리변동 범위 미인증') + '</p>'
+                for x in r['followup']['rows'])
     return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ULTIMATE 현실화 연구판</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14253a;margin:0}main{max-width:650px;margin:auto;padding:16px}h1{font-size:24px}h2{font-size:19px}section,article{background:#fff;border-radius:12px;padding:12px;margin:8px 0}article{border:1px solid #e2e8f0}p{line-height:1.5;margin:6px 0}small{color:#853211}</style><main>'''
             f"<h1>강현AI PRO · ULTIMATE 현실화 연구판</h1><p>{day(r['asof']).isoformat()} 종가 · {status}</p>"
             f"<section><p>양 시장 원본 {r['market_raw_rows']:,}행 · 전시장 판정 {r['market_scanned']:,}종목.</p>"
             f"<p>기존 TOP5 {r['native_top5']} · 연구 TOP {len(r['top'])} · REVIEW {len(r['review'])} · WATCH {len(r['watch'])}.</p>"
             "<p>추격·분할매수·물타기 금지. 원래 범위 미도달 PASS. 거래대금은 실제 순매수가 아닙니다.</p>"
-            f"<p>후속 가격: {follow}.</p></section>"
+            f"<p>후속 가격: {follow}.</p>{obs}</section>"
             f"<section><h2>TOP A · 범위 안</h2>{rows([x for x in r['top'] if x['tier']=='TOP A'])}</section>"
             f"<section><h2>TOP B · 범위 접근</h2>{rows([x for x in r['top'] if x['tier']=='TOP B'])}</section>"
             f"<section><h2>REVIEW · 필수 근거 보류</h2>{rows(r['review'])}</section>"

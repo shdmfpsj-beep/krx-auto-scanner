@@ -1,6 +1,7 @@
 import unittest
 from copy import deepcopy
-from ultimate_reality import build_buckets, excluded_business, observe, price_read, sector_relationship
+from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows,
+                              price_read, sector_relationship)
 
 
 def setup():
@@ -69,10 +70,20 @@ class RealityTests(unittest.TestCase):
         self.assertEqual(sector_relationship({'source':'DATED_RESEARCH_THEME_CROSSREFERENCE',
                       'theme_only':True,'document_locator':'dated research source'},None,False),'THEME_ONLY')
 
+    def test_prior_native_band_wins_over_shadow_for_comparison_only(self):
+        old={'000001':{'top5':True,'entry_low':95,'entry_high':100,'stop_ref':96},
+             '000002':{'top5':True,'entry_low':98,'entry_high':100,'stop_ref':96}}
+        review=[{'code':'000002','band':[99,101],'stop':97},{'code':'000003','band':[96,100],'stop':95}]
+        observed=observation_rows(old,[],review)
+        self.assertEqual([(x['code'],x['band'],x['observation_role']) for x in observed],
+                         [('000002',[98,100],'ARCHIVED_NATIVE_TOP5'),('000003',[96,100],'RESEARCH_REVIEW')])
+
     def test_ohlc_is_not_execution_and_needs_valid_bar(self):
         self.assertEqual(observe([105,110,95,100],[96,100],90),'RANGE_OVERLAPS_BAND_NOT_A_FILL')
         self.assertEqual(observe([105,110,90,100],[96,100],90),'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN')
         self.assertEqual(observe([105,110,101,104],[96,100],90),'BAND_NOT_REACHED_PASS')
+        self.assertEqual(observe([105,110,100,107],[96,100],90),'BAND_EDGE_ONLY_NOT_A_FILL')
+        self.assertEqual(observe([94,95,89,90],[96,100],90),'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP')
         with self.assertRaises(ValueError):
             observe([105,100,95,100],[96,100],90)
 
