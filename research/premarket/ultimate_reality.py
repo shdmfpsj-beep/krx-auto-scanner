@@ -124,8 +124,11 @@ def price_read(code,r,days,source_id,raw):
 def build_buckets(reviewed, independent, verified_scope):
     top,watch,review=[],[],[]
     reviewed_codes=set()
-    for r in reviewed['research_top5']+reviewed['pending_core_review']:
-        r=dict(r);reviewed_codes.add(r['code'])
+    for r in reviewed.get('policy_eligible_pool',reviewed['research_top5'])+reviewed['pending_core_review']:
+        r=dict(r)
+        if r['code'] in reviewed_codes:
+            raise ValueError('DUPLICATE_ELIGIBLE_ISSUER')
+        reviewed_codes.add(r['code'])
         r.setdefault('sector_relationship','DIRECT_EARNINGS_EVIDENCE' if r['sector_evidence'] else 'UNVERIFIED')
         if 'asof' in r and excluded_business(r['code'],r['asof']):
             continue
@@ -240,7 +243,7 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     if sector:
         with ZipFile(p) as z:
             _,sectors=market_bundle(z,*sector,asof,datetime.fromisoformat(completed))
-    for row in reviewed['research_top5']+reviewed['pending_core_review']:
+    for row in reviewed['policy_eligible_pool']+reviewed['pending_core_review']:
         row['asof']=asof
         row['sector_relationship']=sector_relationship(sectors.get(row['code']),row['growth'],row['sector_evidence'])
     independent_trial=broad(asof,[(p,sha)],(p,sha))

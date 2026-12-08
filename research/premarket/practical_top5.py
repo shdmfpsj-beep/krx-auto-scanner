@@ -150,7 +150,8 @@ def run(path, sha, asof, completed_at, listing=None, sector=None):
             'native_market_count':len(scan),'scored_financial_cohort':len(native),
             'old_research_technical_for_final_approval':core['technical_eligible'],
             'old_delivered_top5':core['old_delivery_counts']['top5'],
-            'research_top5':target,'pending_core_review':pending,'technical_counts':dict(counts),
+            'research_top5':target,'policy_eligible_pool':pool,
+            'pending_core_review':pending,'technical_counts':dict(counts),
             'decision':'RESEARCH_TOP5' if target else 'CASH',
             'outside_band':'PASS','no_pursuit':True,'allow_split_entry':False,
             'trade_approved':False,'live_delivery':False,'rows':rows}

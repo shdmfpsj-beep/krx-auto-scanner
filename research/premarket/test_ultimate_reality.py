@@ -52,10 +52,13 @@ class RealityTests(unittest.TestCase):
         eligible=[{'code':f'{i:06}', 'core_state':'CORE_PASS','price_state':'NEAR_ENTRY',
                    'score':67-i,'sector_evidence':False,'reasons':[]} for i in range(1,7)]
         eligible[-1]['price_state']='ENTRY_READY'
-        rv={'research_top5':eligible,'pending_core_review':[]}
+        rv={'research_top5':eligible[:5], 'policy_eligible_pool':eligible,'pending_core_review':[]}
         top,_,_=build_buckets(rv,[],True)
         self.assertEqual(len(top),5)
         self.assertEqual([r['tier'] for r in top],['TOP A']+['TOP B']*4)
+        self.assertEqual(top[0]['code'],eligible[-1]['code'])
+        with self.assertRaises(ValueError):
+            build_buckets(rv | {'pending_core_review':[eligible[0]]},[],True)
 
     def test_biotech_and_business_sector_cannot_be_inferred(self):
         self.assertTrue(excluded_business('004720','20261207'))
