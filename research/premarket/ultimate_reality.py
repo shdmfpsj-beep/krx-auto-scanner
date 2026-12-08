@@ -354,9 +354,32 @@ def read_status(p):
         return read(z,'financial_selection_research.json')['operational_status']
 
 
+def mobile_state(row, bucket):
+    label={
+        'ENTRY_READY':'기준일 종가가 범위 안',
+        'NEAR_ENTRY':'기준일 종가가 범위 근처',
+        'TOO_FAR_ABOVE_BAND':'기준일 종가가 범위보다 높음',
+        'NO_ENTRY_BAND':'확정 범위 없음',
+    }.get(row.get('price_state'),'가격 상태 확인 대기')
+    close=row.get('close')
+    band=row.get('band') or ()
+    if type(close) is int and len(band)==2 and all(type(x) is int for x in band):
+        lo,hi=band
+        distance=(f"상단보다 {close-hi:,}원 높음" if close>hi else
+                  f"하단보다 {lo-close:,}원 낮음" if close<lo else '범위 안')
+        label=f"기준일 종가 {close:,}원 · {distance}"
+    expiry=row.get('entry_valid_until')
+    if bucket!='WATCH' and isinstance(expiry,str):
+        dt=datetime.fromisoformat(expiry)
+        if dt.utcoffset() is None:
+            raise ValueError('UNZONED_RESEARCH_ENTRY_EXPIRY')
+        label+=dt.astimezone(KST).strftime(' · 당시 관찰 기한 %m/%d %H:%M KST')
+    return label
+
+
 def mobile(r):
     esc=lambda x:escape(str(x))
-    def rows(xs):
+    def rows(xs,bucket):
         out=''
         for x in xs:
             band=x.get('band') or []
@@ -376,10 +399,12 @@ def mobile(r):
                     'BUSINESS_RELATED':'실제 사업 연관 · 직접 수혜 가점 없음',
                     'THEME_ONLY':'테마만 확인 · 가점 없음',
                     'UNVERIFIED':'미확인 · 가점 없음'}[x['sector_relationship']]
-            if x in r['watch'] and len(band)==2 and all(band):
+            if bucket=='WATCH' and len(band)==2 and all(band):
                 price='이전 구조 참고(매수 미승인) · '+price
-            out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(x.get('tier') or x['price_state'])} · "
-                  f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>{esc(price)}<br>"
+            tag=x.get('tier') or bucket
+            out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(tag)} · "
+                  f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>"
+                  f"{esc(mobile_state(x,bucket))}<br>{esc(price)}<br>"
                   f"{esc(growth)}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
         return out or '<p>해당 종목 없음</p>'
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
@@ -409,11 +434,11 @@ def mobile(r):
             f"<p>기존 TOP5 {r['native_top5']} · 연구 TOP {len(r['top'])} · REVIEW {len(r['review'])} · WATCH {len(r['watch'])}.</p>"
             "<p>추격·분할매수·물타기 금지. 원래 범위 미도달 PASS. 거래대금은 실제 순매수가 아닙니다.</p>"
             f"<p>후속 가격: {follow}.</p>{obs}</section>"
-            f"<section><h2>TOP A · 범위 안</h2>{rows([x for x in r['top'] if x['tier']=='TOP A'])}</section>"
-            f"<section><h2>TOP B · 범위 접근</h2>{rows([x for x in r['top'] if x['tier']=='TOP B'])}</section>"
-            f"<section><h2>REVIEW · 필수 근거 보류</h2>{rows(r['review'])}</section>"
-            f"<section><h2>WATCH · 추가 관찰</h2>{rows(r['watch'][:6])}"
-            + (f"<details><summary>나머지 {len(r['watch'])-6}종목 보기</summary>{rows(r['watch'][6:])}</details>"
+            f"<section><h2>TOP A · 범위 안</h2>{rows([x for x in r['top'] if x['tier']=='TOP A'],'TOP A')}</section>"
+            f"<section><h2>TOP B · 범위 접근</h2>{rows([x for x in r['top'] if x['tier']=='TOP B'],'TOP B')}</section>"
+            f"<section><h2>REVIEW · 필수 근거 보류</h2>{rows(r['review'],'REVIEW')}</section>"
+            f"<section><h2>WATCH · 추가 관찰</h2>{rows(r['watch'][:6],'WATCH')}"
+            + (f"<details><summary>나머지 {len(r['watch'])-6}종목 보기</summary>{rows(r['watch'][6:],'WATCH')}</details>"
                if len(r['watch'])>6 else '') + "</section></main></html>")
 
 

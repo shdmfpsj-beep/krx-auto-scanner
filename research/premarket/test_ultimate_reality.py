@@ -1,6 +1,6 @@
 import unittest
 from copy import deepcopy
-from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows, observed_continuity,
+from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows, observed_continuity, mobile_state,
                               price_read, sector_relationship)
 
 
@@ -80,6 +80,17 @@ class RealityTests(unittest.TestCase):
         observed=observation_rows(old,[],review)
         self.assertEqual([(x['code'],x['band'],x['observation_role']) for x in observed],
                          [('000002',[98,100],'ARCHIVED_NATIVE_TOP5'),('000003',[96,100],'RESEARCH_REVIEW')])
+
+    def test_mobile_uses_prior_close_and_prints_fixed_expiry_only_outside_watch(self):
+        r={'close':40850,'band':[38750,40000],'price_state':'NEAR_ENTRY',
+           'entry_valid_until':'2026-12-08T06:30:00+00:00'}
+        txt=mobile_state(r,'REVIEW')
+        self.assertIn('기준일 종가 40,850원',txt)
+        self.assertIn('상단보다 850원 높음',txt)
+        self.assertIn('12/08 15:30 KST',txt)
+        self.assertNotIn('15:30',mobile_state(r,'WATCH'))
+        with self.assertRaises(ValueError):
+            mobile_state(r|{'entry_valid_until':'2026-12-08T06:30:00'},'REVIEW')
 
     def test_close_reference_can_change_with_same_shares(self):
         p=('ksq',(2070,2080,2060,2072,140,299000,6930000,2))
