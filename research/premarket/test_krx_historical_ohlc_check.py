@@ -1,8 +1,9 @@
 from datetime import date
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from krx_historical_ohlc_check import digest, load_comparison, price_row, reconcile
+from krx_historical_ohlc_check import SCREEN_URL, digest, load_comparison, price_row, reconcile
 
 class TestHistoricalOHLC(unittest.TestCase):
     def test_match_can_never_certify_a_scope(self):
@@ -21,17 +22,36 @@ class TestHistoricalOHLC(unittest.TestCase):
         d=reconcile('20261208',o,o)
         self.assertEqual((d['state'],d['matched_rows'],d['both_no_executable_ohlc']),('REVIEW_REQUIRED',1,1))
 
-    def test_timing_integrity_and_duplicates(self):
+    def test_actual_hashed_export_parsed_and_capture_binds_query(self):
         with TemporaryDirectory() as d:
-            p,raw=Path(d)/'day.csv',Path(d)/'original.csv'
-            raw.write_bytes(b'independently retained export')
-            header='session,market,code,open,high,low,close\n'
-            line='20261208,KOSPI,000001,10,12,9,11\n'
-            p.write_text(header+line)
-            with self.assertRaisesRegex(ValueError,'DIGEST_MISMATCH'):
-                load_comparison(p,raw,'x','20261208','2026-12-09T08:05+09:00',date(2026,12,9))
-            with self.assertRaisesRegex(ValueError,'AFTER_0800'):
-                load_comparison(p,raw,digest(raw),'20261208','2026-12-09T07:59+09:00',date(2026,12,9))
-            p.write_text(header+line+line)
+            raw,meta=Path(d)/'original.csv',Path(d)/'capture.json'
+            header='종목코드,시장구분,시가,고가,저가,종가\n'
+            line='000001,KOSDAQ GLOBAL,10,12,9,11\n'
+            raw.write_bytes((header+line).encode('cp949'))
+            def read(**changes):
+                m={'source_url':SCREEN_URL,'query_date':'20261208','query_market':'ALL',
+                   'payload_sha256':digest(raw),'observed_at':'2026-12-09T08:05+09:00'}|changes
+                meta.write_text(json.dumps(m))
+                return load_comparison(raw,digest(raw),'20261208',date(2026,12,9),meta,digest(meta))
+            self.assertEqual(read()[0],{('KOSDAQ','000001'):(10,12,9,11)})
+            for changes,reason in [
+                ({'query_date':'20261209'},'QUERY_OR_PAYLOAD'),
+                ({'source_url':'https://example.com'},'QUERY_OR_PAYLOAD'),
+                ({'query_market':'KOSPI'},'QUERY_OR_PAYLOAD'),
+                ({'payload_sha256':'mismatch'},'QUERY_OR_PAYLOAD'),
+                ({'observed_at':'2026-12-09T07:59+09:00'},'AFTER_0800')]:
+                with self.subTest(changes=changes), self.assertRaisesRegex(ValueError,reason):
+                    read(**changes)
+            with self.assertRaisesRegex(ValueError,'CAPTURE_DIGEST'):
+                load_comparison(raw,digest(raw),'20261208',date(2026,12,9),meta,'x')
+            with self.assertRaisesRegex(ValueError,'EXPORT_DIGEST'):
+                load_comparison(raw,'x','20261208',date(2026,12,9),meta,digest(meta))
+            raw.write_text(header)
+            with self.assertRaisesRegex(ValueError,'EMPTY'):
+                read()
+            raw.write_text(header+line+'000001,KOSDAQ,10,12,9,11\n')
             with self.assertRaisesRegex(ValueError,'DUPLICATE'):
-                load_comparison(p,raw,digest(raw),'20261208','2026-12-09T08:05+09:00',date(2026,12,9))
+                read()
+            raw.write_text('session,market,code,open,high,low,close\n20261208,KOSDAQ,000001,10,12,9,11\n')
+            with self.assertRaisesRegex(ValueError,'HEADERS'):
+                read()
