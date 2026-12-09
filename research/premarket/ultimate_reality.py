@@ -182,15 +182,17 @@ def build_buckets(reviewed, independent, verified_scope):
 def observe(ohlc, band, stop):
     """Price observation only. Never report an order, execution or certainty of sequence."""
     o,h,l,c=ohlc
-    if not (0<l<=min(o,c)<=max(o,c)<=h and stop<band[0]<=band[1]):
+    if not (0<l<=min(o,c)<=max(o,c)<=h and 0<stop<band[0]<=band[1]):
         raise ValueError('INVALID_OBSERVATION_RANGE')
     lo,hi=band
     if h<lo:
         return 'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP' if c<=stop else 'BAND_NOT_REACHED_PASS'
     if l>hi:
         return 'BAND_NOT_REACHED_PASS'
+    if c<=stop:
+        return 'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL'
     if l<=stop:
-        return 'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN'
+        return 'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL'
     if l==hi or h==lo:
         return 'BAND_EDGE_ONLY_NOT_A_FILL'
     return 'RANGE_OVERLAPS_BAND_NOT_A_FILL'
@@ -513,7 +515,10 @@ def mobile(r):
         'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP':'범위 미도달 · 종가가 손절 기준 이하',
         'BAND_EDGE_ONLY_NOT_A_FILL':'범위 경계만 접촉 · 체결 미확인',
         'RANGE_OVERLAPS_BAND_NOT_A_FILL':'일봉과 범위 겹침 · 체결 미확인',
-        'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN':'진입·손절 기준 동시 포함 · 선후 미확인',
+        # Read old receipts without interpreting their ambiguous stop classification.
+        'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN':'범위·손절 기준 가격 동시 포함 · 종가 판정 별도 확인',
+        'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL':'범위 접촉 · 종가가 손절 기준 이하 · 체결 미확인',
+        'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL':'범위 접촉 · 장중 손절가 접촉, 종가 손절 미충족 · 체결 미확인',
         'PRIOR_BAR_OR_MARKET_CONTINUITY_UNVERIFIED':'기준일 가격 원본 또는 시장 일치 미확인',
         'SHARE_BASE_CHANGED_OR_UNKNOWN':'상장주식수 변화 또는 미확인 · 가격 비교 보류',
         'MARKET_CONTINUITY_UNVERIFIED':'시장 연결 미확인 · 가격 비교 보류',

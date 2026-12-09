@@ -147,7 +147,14 @@ class RealityTests(unittest.TestCase):
 
     def test_ohlc_is_not_execution_and_needs_valid_bar(self):
         self.assertEqual(observe([105,110,95,100],[96,100],90),'RANGE_OVERLAPS_BAND_NOT_A_FILL')
-        self.assertEqual(observe([105,110,90,100],[96,100],90),'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN')
+        self.assertEqual(observe([105,110,90,100],[96,100],90),
+                         'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL')
+        self.assertEqual(observe([105,110,89,94],[96,100],90),
+                         'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL')
+        self.assertEqual(observe([105,110,89,90],[96,100],90),
+                         'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL')
+        self.assertEqual(observe([89,100,88,89],[96,100],90),
+                         'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL')
         self.assertEqual(observe([105,110,101,104],[96,100],90),'BAND_NOT_REACHED_PASS')
         self.assertEqual(observe([105,110,100,107],[96,100],90),'BAND_EDGE_ONLY_NOT_A_FILL')
         self.assertEqual(observe([94,95,89,90],[96,100],90),'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP')
