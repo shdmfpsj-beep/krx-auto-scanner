@@ -2,7 +2,7 @@ import unittest
 from ultimate_reality import disposition
 from copy import deepcopy
 from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows, observed_continuity, mobile_state,
-                              price_read, sector_relationship)
+                              price_read, sector_relationship, choose_archived_route)
 
 
 def setup():
@@ -40,6 +40,37 @@ class RealityTests(unittest.TestCase):
         self.assertIsNone(price_read(code,c,days,source,raw))
         c=deepcopy(r);c['representative_plan']['support']['known']=6
         self.assertIsNone(price_read(code,c,days,source,raw))
+
+    def test_alternate_archived_route_only_when_primary_not_actionable(self):
+        code,r,days,source,raw=setup()
+        prior=deepcopy(r['representative_plan'])
+        p=deepcopy(prior)
+        p['geometry'].update(entry_low=39000, entry_high=39500, stop=38000)
+        p['original_plan'].update(initial_entry_low=39000, initial_entry_high=39500)
+        alternate=prior | {'pattern':'P3'}
+        r['representative_plan']=p
+        r['plans']=[p,alternate]
+        found, routes=choose_archived_route(code,r,days,source,raw)
+        self.assertEqual(routes,{'BREAKOUT_SUPPORT','SUPPORT_RECLAIM'})
+        self.assertEqual(found['representative_route_state'],'TOO_FAR_ABOVE_BAND')
+        self.assertEqual((found['route'],found['band'],found['stop']),('SUPPORT_RECLAIM',[38750,40000],38000))
+        self.assertTrue(found['archived_route_fallback'])
+        self.assertFalse(found['trade_approved'])
+        r['representative_plan']=prior
+        self.assertNotIn('archived_route_fallback',choose_archived_route(code,r,days,source,raw)[0])
+
+    def test_alternate_does_not_bypass_risk_or_common_liquidity(self):
+        code,r,days,source,raw=setup()
+        alternate=deepcopy(r['representative_plan'])
+        r['representative_plan']=None
+        r['plans']=[alternate]
+        self.assertTrue(choose_archived_route(code,r,days,source,raw)[0]['archived_route_fallback'])
+        r['metrics']['value20']=999_999_999
+        self.assertIsNone(choose_archived_route(code,r,days,source,raw)[0])
+        r['metrics']['value20']=1_500_000_000
+        alternate['geometry']['stop']=37999
+        alternate['original_plan']['initial_structural_stop']=37999
+        self.assertIsNone(choose_archived_route(code,r,days,source,raw)[0])
 
     def test_no_promotion_without_core_and_rights(self):
         row={'code':'000001','core_state':'REVIEW_REQUIRED','price_state':'NEAR_ENTRY','score':75,

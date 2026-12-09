@@ -123,6 +123,34 @@ def price_read(code,r,days,source_id,raw):
             'trade_approved':False}
 
 
+def choose_archived_route(code, record, days, source_id, raw):
+    """Keep a usable primary; otherwise evaluate independently eligible archived alternatives."""
+    primary = price_read(code, record, days, source_id, raw)
+    paths = [candidate for plan in record.get('plans', []) if
+             (candidate := price_read(code, record | {'representative_plan': plan}, days, source_id, raw))]
+
+    def viable(candidate):
+        return candidate is not None and candidate['price_state'] in READY and not candidate['reasons']
+
+    found = primary
+    if not viable(primary):
+        alternatives = [p for p in paths if viable(p)]
+        if alternatives:
+            # Prefer inside the band, then smaller distance and less upper-band stop risk.
+            # Finish with stable structural tie-breakers; do not use later outcomes.
+            chosen = min(alternatives, key=lambda p: (
+                p['price_state'] != 'ENTRY_READY',
+                max(0, p['close'] - p['band'][1]) / p['band'][1], p['risk_pct'],
+                p['route'], tuple(p['band']), p['stop'], p['signal_date'],
+                p['r1'], p['r2'] or 0))
+            found = chosen | {'archived_route_fallback': True,
+                              'representative_route_state': primary['price_state'] if primary else 'NO_VALID_PLAN'}
+    observed = {p['route'] for p in paths}
+    if found is not None:
+        found = found | {'other_checked_routes': sorted(observed - {found['route']})}
+    return found, observed
+
+
 def build_buckets(reviewed, independent, verified_scope):
     top,watch,review=[],[],[]
     reviewed_codes=set()
@@ -310,12 +338,11 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     for code,r in scan.items():
         if code in n or code in duplicate['blocked_codes'] or code not in raw:
             continue
-        alternatives=[candidate for plan in r.get('plans',[]) if
-                      (candidate:=price_read(code,r|{'representative_plan':plan},days,g['source_id'],raw[code]))]
-        observed_routes.update({p['route'] for p in alternatives})
-        found=price_read(code,r,days,g['source_id'],raw[code])
+        found,routes=choose_archived_route(code,r,days,g['source_id'],raw[code])
+        observed_routes.update(routes)
         if found is not None:
-            found['other_checked_routes']=sorted({p['route'] for p in alternatives}-{found['route']})
+            if found.get('archived_route_fallback'):
+                found['entry_valid_until']=policy['entry_valid_until']
             extra.append(found)
             if found['price_state'] in READY:
                 route_counts[found['route']]+=1
