@@ -64,6 +64,7 @@ def assess(code, n, g, scan, quality, risk, blocked, expiry):
                   or volume.get('impulse_participation_expanded') is True
                   or volume.get('recovery_expansion') is True)
     reasons = []
+    observation_only = scan.get('research_observation_only')
     if code in blocked:
         reasons.append('DUPLICATE_WITHIN_20_SESSIONS')
     if scan.get('pharmaceutical_biotech_excluded') is not False or quality.get('business_exclusion'):
@@ -77,7 +78,7 @@ def assess(code, n, g, scan, quality, risk, blocked, expiry):
             or plan.get('signal_not_backdated') is not True or plan.get('original_plan_changed') is not False
             or plan.get('reasons') or g.get('rejection_reasons')
             or plan.get('state') not in ('WATCH','ENTRY_READY','NEAR_ENTRY')
-            or scan.get('research_observation_only') is not False
+            or type(observation_only) is not bool
             or not isinstance(plan.get('trigger_date'),str) or plan['trigger_date'] > scan['asof']):
         reasons.append('UNVERIFIED_OR_INACTIVE_ORIGINAL_STRUCTURE')
     if price_status not in ('ENTRY_READY','NEAR_ENTRY'):
@@ -87,12 +88,17 @@ def assess(code, n, g, scan, quality, risk, blocked, expiry):
     if not finite(quality['base']):
         reasons.append('NO_VERIFIED_TECHNICAL_SCORE')
     technically_viable = not reasons
-    state = ('RESEARCH_TOP5_POOL' if technically_viable and risk['status']=='CORE_PASS' else
+    state = ('RESEARCH_TOP5_POOL' if technically_viable and not observation_only and risk['status']=='CORE_PASS' else
              'NEAR_OR_READY_PENDING_CORE' if technically_viable else 'NOT_SELECTED')
-    if technically_viable and risk['status'] != 'CORE_PASS':
+    if observation_only is True:
+        reasons.append('LEGACY_FILTER_OBSERVATION_ONLY')
+    if risk['status'] == 'REVIEW_REQUIRED':
         reasons += risk['pending'] or ['CORE_REVIEW_REQUIRED']
     return {'code':code,'name':n['name'],'price_state':price_status,'state':state,
             'technical_viable':technically_viable,'core_state':risk['status'],'reasons':reasons,
+            'legacy_observation_only':observation_only is True,
+            'legacy_filter_reasons':metrics.get('failed_legacy_filters') or [],
+            'signal_date':plan.get('trigger_date'),'atr14':metrics.get('atr14'),
             'score':quality['base']+growth_bonus,'growth_bonus':growth_bonus,'growth':quality['quarter'],
             'sector_evidence':bool(quality['sector_link']),'market_rs_pct':100*rs if finite(rs) else None,
             'relative_volume':metrics.get('rvol'),'pattern':plan.get('pattern'),'close':close,

@@ -34,6 +34,18 @@ class TopTests(unittest.TestCase):
         self.assertEqual(review['reasons'],['KRX_UNKNOWN'])
         self.assertEqual(assess(c,n,g,s,q,r|{'status':'FAIL'},b,e)['state'],'NOT_SELECTED')
 
+    def test_legacy_observation_stays_review_not_top(self):
+        c,n,g,s,q,r,b,e=sample()
+        s['research_observation_only']=True
+        s['metrics']['failed_legacy_filters']=['CLOSE_GE_MA20']
+        row=assess(c,n,g,s,q,r,b,e)
+        self.assertEqual((row['price_state'],row['state']),('NEAR_ENTRY','NEAR_OR_READY_PENDING_CORE'))
+        self.assertEqual(row['band'],[38750,40000])
+        self.assertEqual(row['reasons'],['LEGACY_FILTER_OBSERVATION_ONLY'])
+        self.assertEqual(row['legacy_filter_reasons'],['CLOSE_GE_MA20'])
+        self.assertEqual(assess(c,n,g,s,q,r,{c},e)['state'],'NOT_SELECTED')
+        self.assertEqual(assess(c,n,g,s,q,r|{'status':'FAIL'},b,e)['state'],'NOT_SELECTED')
+
     def test_strict_geometric_stop_and_no_chase(self):
         self.assertEqual(proximity(40850,38750,40000,38000,43200,1417),'NEAR_ENTRY')
         self.assertEqual(proximity(40850,38750,40000,37999,43200,1417),'STOP_RISK_ABOVE_5PCT')

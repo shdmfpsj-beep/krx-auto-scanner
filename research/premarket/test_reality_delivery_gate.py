@@ -25,6 +25,17 @@ class DeliveryGateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(x|m,'20261207','a'*64)
 
+    def test_traced_status_must_match_mobile_and_scan(self):
+        x=report()|{'market_scanned':1,'candidate_disposition':[
+            {'code':'000001','bucket':'REJECTED','reasons':['NO_ELIGIBLE_INDEPENDENT_PLAN'],
+             'trade_approved':False}]}
+        self.assertEqual(validate(x,'20261207','a'*64)['top'],0)
+        with self.assertRaisesRegex(ValueError,'CANDIDATE_DISPOSITION_TOTAL_MISMATCH'):
+            validate(x|{'market_scanned':2},'20261207','a'*64)
+        x['candidate_disposition'][0]['reasons']=[]
+        with self.assertRaisesRegex(ValueError,'INVALID_CANDIDATE_DISPOSITION'):
+            validate(x,'20261207','a'*64)
+
     def test_reject_duplicate_and_fill_claim(self):
         x=report()
         r={'code':'000001','trade_approved':False}

@@ -1,4 +1,5 @@
 import unittest
+from ultimate_reality import disposition
 from copy import deepcopy
 from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows, observed_continuity, mobile_state,
                               price_read, sector_relationship)
@@ -47,6 +48,20 @@ class RealityTests(unittest.TestCase):
         top,_,review=build_buckets(rv,[],False)
         self.assertFalse(top)
         self.assertIn('KRX_CORPORATE_ACTIONS_UNVERIFIED',review[0]['reasons'])
+
+    def test_disposition_partitions_and_review_does_not_promote_observation(self):
+        row={'code':'000001','core_state':'CORE_PASS','price_state':'NEAR_ENTRY','score':75,
+             'legacy_observation_only':True,'sector_evidence':False,'reasons':['LEGACY_FILTER_OBSERVATION_ONLY']}
+        top,watch,review=build_buckets({'research_top5':[],'pending_core_review':[row]},[],True)
+        self.assertEqual([len(top),len(watch),len(review)],[0,0,1])
+        issuer={'name':'name','overheated':False,'pharmaceutical_biotech_excluded':False}
+        scan={'000001':issuer,'000002':issuer}
+        result=disposition(scan,{'000001':{}},{'000001':row},{'TOP':top,'WATCH':watch,'REVIEW':review},
+                           {'000002'},set(scan),'20261208')
+        self.assertEqual([(x['code'],x['bucket']) for x in result],[('000001','REVIEW'),('000002','REJECTED')])
+        self.assertIn('DUPLICATE_WITHIN_20_SESSIONS',result[1]['reasons'])
+        with self.assertRaisesRegex(ValueError,'DUPLICATE_CANDIDATE_DISPOSITION'):
+            disposition(scan,{}, {},{'TOP':review, 'REVIEW':review},set(),set(scan),'20261208')
 
     def test_limits_five_and_uses_entry_tiers(self):
         eligible=[{'code':f'{i:06}', 'core_state':'CORE_PASS','price_state':'NEAR_ENTRY',

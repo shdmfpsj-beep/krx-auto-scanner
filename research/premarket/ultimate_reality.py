@@ -132,7 +132,7 @@ def build_buckets(reviewed, independent, verified_scope):
         r.setdefault('sector_relationship','DIRECT_EARNINGS_EVIDENCE' if r['sector_evidence'] else 'UNVERIFIED')
         if 'asof' in r and excluded_business(r['code'],r['asof']):
             continue
-        if r['core_state']=='CORE_PASS' and verified_scope:
+        if r['core_state']=='CORE_PASS' and verified_scope and not r.get('legacy_observation_only'):
             top.append(r|{'tier':'TOP A' if r['price_state']=='ENTRY_READY' else 'TOP B'})
         else:
             review.append(r|{'reasons':r['reasons']+([] if verified_scope else ['KRX_CORPORATE_ACTIONS_UNVERIFIED'])})
@@ -241,6 +241,41 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
     return {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':out}
 
 
+def disposition(scan, original, assessed, buckets, blocked, raw, asof):
+    selected={}
+    for state, rows in buckets.items():
+        for row in rows:
+            if row['code'] in selected:
+                raise ValueError('DUPLICATE_CANDIDATE_DISPOSITION')
+            selected[row['code']] = state, row
+    if not selected.keys() <= scan.keys() or not original.keys() <= assessed.keys():
+        raise ValueError('INCOMPLETE_CANDIDATE_DISPOSITION')
+    result=[]
+    for code, issuer in sorted(scan.items()):
+        a=assessed.get(code)
+        state, chosen=selected.get(code,('REJECTED',a or {}))
+        why=list(chosen.get('reasons') or [])
+        if state=='REJECTED':
+            if code not in raw:
+                why.append('MARKET_PRICE_NOT_VERIFIED')
+            if code in blocked:
+                why.append('DUPLICATE_WITHIN_20_SESSIONS')
+            if issuer.get('pharmaceutical_biotech_excluded') is not False or excluded_business(code,asof):
+                why.append('PHARMA_BIO_OR_SCREEN_UNVERIFIED')
+            if issuer.get('overheated') is not False:
+                why.append('OVERHEAT_OR_UNVERIFIED')
+            if not why and a and a['state']=='RESEARCH_TOP5_POOL':
+                why.append('BELOW_SHARED_TOP5_CAP')
+            if not why:
+                why.extend(issuer.get('reasons') or ['NO_ELIGIBLE_INDEPENDENT_PLAN'])
+        result.append({'code':code,'name':issuer['name'],'bucket':state,
+                       'origin':'NEXTGEN' if code in original else 'INDEPENDENT',
+                       'price_state':chosen.get('price_state'),'reasons':list(dict.fromkeys(why)),
+                       'legacy_filter_reasons':chosen.get('legacy_filter_reasons',[]),
+                       'trade_approved':False})
+    return result
+
+
 def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     proof=verify_native_evidence(p,sha,asof)
     with ZipFile(p) as z:
@@ -317,9 +352,16 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     top,watch,review=build_buckets(reviewed,extra,verified)
     watch.sort(key=lambda r:(r['price_state'] not in READY,-(r.get('avg_turnover_krw') or 0),r['code']))
     reason=Counter(reason for r in extra for reason in r['reasons'])
+    assess=indexed(reviewed['rows'],'code')
+    trace=disposition(scan,n,assess,{'TOP':top,'WATCH':watch,'REVIEW':review},
+                      set(duplicate['blocked_codes']),raw,asof)
+    trace_counts=Counter(row['bucket'] for row in trace)
+
     return {'asof':asof,'source_sha256':sha,'phase':'OFFLINE_RESEARCH_ONLY','market_raw_rows':len(raw),
         'market_scanned':len(scan),'fi_cohort':len(n),'outside_financial_cohort':len(scan)-len(n),
         'native_top5':reviewed['old_delivered_top5'],'native_cash':read_status(p),
+        'disposition_counts':dict(trace_counts),'candidate_disposition':trace,
+
         'top':top,'watch':watch,'review':review,'full_market_route_counts':dict(route_counts),
         'observed_route_tallies_non_additive':dict(observed_routes),
         'full_market_exclusion_counts':dict(reason),
@@ -392,20 +434,31 @@ def mobile(r):
             if x.get('risk_pct') is not None:
                 price+=f" · 계획 위험 {x['risk_pct']:.2f}%"
             g=x.get('growth')
-            growth=(f"매출 {g['sales_yoy_pct']:+.2f}% · 영업이익 {g['op_yoy_pct']:+.1f}% · 마진 {g['margin_yoy_pp']:+.1f}%p"
-                    if g and g['op_yoy_pct'] is not None else '비교 가능한 분기 성장 수치 미표시')
+            growth='비교 가능한 분기 성장 수치 미표시'
+            if g:
+                op=(f"영업이익 {g['op_yoy_pct']:+.1f}%" if g['op_yoy_pct'] is not None else
+                    '영업이익 흑자 전환' if g.get('state')=='TURNAROUND_REPORTED' else '영업이익 증가율 비교 불가')
+                growth=(f"매출 {g['sales_yoy_pct']:+.2f}% · {op} · "
+                        f"영업이익률 {g['margin_pct']:.1f}% ({g['margin_yoy_pp']:+.1f}%p)")
+            score=(f" · 기존 연구점수 {x['score']:.1f}" if type(x.get('score')) in (int,float)
+                   and isfinite(x['score']) else '')
             reasons=' · '.join(KOREAN_REASONS.get(code,code) for code in x['reasons'])
+            legacy=' · '.join(KOREAN_REASONS.get(code,code) for code in x.get('legacy_filter_reasons',[]))
+            if legacy:
+                reasons+=' · 기존 기준: '+legacy
+            if x.get('gap_above_pct') is not None and x.get('gap_atr') is not None and x['gap_above_pct']>0:
+                price+=f" · 상단 거리 {x['gap_above_pct']:.2f}% / {x['gap_atr']:.2f} ATR" 
             sector={'DIRECT_EARNINGS_EVIDENCE':'직접 수혜 근거 · 사업부 이익과 시장 근거 확인',
                     'BUSINESS_RELATED':'실제 사업 연관 · 직접 수혜 가점 없음',
                     'THEME_ONLY':'테마만 확인 · 가점 없음',
                     'UNVERIFIED':'미확인 · 가점 없음'}[x['sector_relationship']]
-            if bucket=='WATCH' and len(band)==2 and all(band):
+            if bucket in ('WATCH','REVIEW') and len(band)==2 and all(band):
                 price='이전 구조 참고(매수 미승인) · '+price
             tag=x.get('tier') or bucket
             out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(tag)} · "
                   f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>"
                   f"{esc(mobile_state(x,bucket))}<br>{esc(price)}<br>"
-                  f"{esc(growth)}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
+                  f"{esc(growth+score)}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
         return out or '<p>해당 종목 없음</p>'
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
             'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
@@ -428,6 +481,11 @@ def mobile(r):
     obs=''.join(f"<p>{esc(x['code'])} · {esc(obs_labels[x['state']])}"
                 + ('' if x.get('scope_certified') else ' · 정규장·권리변동 범위 미인증') + '</p>'
                 for x in r['followup']['rows'])
+    rejected=[x for x in r.get('candidate_disposition',[]) if x['bucket']=='REJECTED' and x['origin']=='NEXTGEN']
+    reject_text=''.join(f"<p>{esc(x['name'])} {esc(x['code'])}: "
+                        +esc(' · '.join(KOREAN_REASONS.get(c,c) for c in x['reasons']))+'</p>' for x in rejected)
+    omitted=(f"<section><details><summary>기존 심사 후보 중 미선정 {len(rejected)}종목</summary>{reject_text}</details></section>"
+             if rejected else '')
     return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ULTIMATE 현실화 연구판</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14253a;margin:0}main{max-width:650px;margin:auto;padding:16px}h1{font-size:24px}h2{font-size:19px}section,article{background:#fff;border-radius:12px;padding:12px;margin:8px 0}article{border:1px solid #e2e8f0}p{line-height:1.5;margin:6px 0}small{color:#853211}</style><main>'''
             f"<h1>강현AI PRO · ULTIMATE 현실화 연구판</h1><p>{day(r['asof']).isoformat()} 종가 · {status}</p>"
             f"<section><p>양 시장 원본 {r['market_raw_rows']:,}행 · 전시장 판정 {r['market_scanned']:,}종목.</p>"
@@ -439,10 +497,13 @@ def mobile(r):
             f"<section><h2>REVIEW · 필수 근거 보류</h2>{rows(r['review'],'REVIEW')}</section>"
             f"<section><h2>WATCH · 추가 관찰</h2>{rows(r['watch'][:6],'WATCH')}"
             + (f"<details><summary>나머지 {len(r['watch'])-6}종목 보기</summary>{rows(r['watch'][6:],'WATCH')}</details>"
-               if len(r['watch'])>6 else '') + "</section></main></html>")
+               if len(r['watch'])>6 else '') + "</section>" + omitted + "</main></html>")
 
 
 KOREAN_REASONS={
+    'LEGACY_FILTER_OBSERVATION_ONLY':'기존 조건 미충족으로 관찰 전용 · TOP 승격 금지',
+    'CLOSE_GE_MA20':'종가가 20일선 아래',
+    'MA20_DISTANCE_MINUS1_TO8PCT':'20일선 이격 허용범위 벗어남',
     'OBSERVATION_ONLY_IN_ARCHIVE':'기존 원본에서도 관찰 전용', 'BELOW_EXISTING_20D_LIQUIDITY_FLOOR':'기존 20일 거래대금 기준 미달',
     'NO_INDEPENDENT_MARKET_OR_VOLUME_SUPPORT':'상대강도·거래량 근거 부족', 'TOO_FAR_ABOVE_BAND':'매수상단과 거리 초과',
     'KRX_RESTRICTION_STATUS_UNVERIFIED':'기준일 거래 제한 미확인','KRX_CORPORATE_ACTIONS_UNVERIFIED':'정규장 분리 또는 권리변동 미확인',

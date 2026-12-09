@@ -33,12 +33,26 @@ def validate(report, asof, sha):
                 raise ValueError('UNSAFE_OR_DUPLICATE_MOBILE_ROW')
             codes.add(r['code'])
             if name=='top':
-                if r.get('tier') not in ('TOP A','TOP B') or r.get('core_state')!='CORE_PASS':
+                if r.get('tier') not in ('TOP A','TOP B') or r.get('core_state')!='CORE_PASS' or r.get('legacy_observation_only'):
                     raise ValueError('TOP_REQUIRES_TIER_AND_CORE_PROOF')
                 lo,hi=r['band']; stop=r['stop']
                 if (not all(type(x) is int for x in (lo,hi,stop)) or not 0<stop<lo<=hi
                         or 20*(hi-stop)>hi):
                     raise ValueError('UNSAFE_TOP_PRICE_BAND')
+    if 'candidate_disposition' in report:
+        traced={}
+        for row in report['candidate_disposition']:
+            code=row.get('code'); bucket=row.get('bucket')
+            if (not isinstance(code,str) or not CODE.fullmatch(code) or code in traced
+                    or bucket not in ('TOP','WATCH','REVIEW','REJECTED')
+                    or row.get('trade_approved') is not False
+                    or (bucket=='REJECTED' and not row.get('reasons'))):
+                raise ValueError('INVALID_CANDIDATE_DISPOSITION')
+            traced[code]=bucket
+        if (len(traced)!=report['market_scanned'] or any(
+                {c for c,v in traced.items() if v==name.upper()}!={r['code'] for r in rows}
+                for name,rows in groups.items())):
+            raise ValueError('CANDIDATE_DISPOSITION_TOTAL_MISMATCH')
     top=groups['top']; review=groups['review']
     d='RESEARCH_TOP' if top else 'REVIEW_DATA_PENDING' if review else 'CASH_NO_ELIGIBLE'
     if (len(top)>5 or report.get('decision')!=d
