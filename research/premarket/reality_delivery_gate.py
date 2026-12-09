@@ -8,6 +8,7 @@ import re
 from zipfile import ZipFile
 
 from evidence_pin import verify_native_evidence
+from issuer_business_context import attach_pump_business
 from scanner import CODE
 from swing_core_finance import read
 from ultimate_reality import mobile, native_input
@@ -67,7 +68,23 @@ def validate(report, asof, sha):
     return {k:len(v) for k,v in groups.items()}
 
 
-def make_receipt(native, expected, asof, report_path, mobile_path, research_commit, run, artifact, completed_at):
+def verify_issuer_context(report, snapshots=None):
+    key = 'issuer_product_sales_context'
+    claimed = report.get(key)
+    if snapshots is None:
+        if key in report:
+            raise ValueError('ISSUER_CONTEXT_REQUIRES_DART_SNAPSHOTS')
+        return False
+    # Remove the supplied overlay before rebuilding it from the pinned filing.
+    base = {k: v for k, v in report.items() if k != key}
+    observed = attach_pump_business(base, *snapshots).get(key)
+    if observed != claimed or (observed is None and key in report):
+        raise ValueError('ISSUER_CONTEXT_DOES_NOT_MATCH_DART')
+    return observed is not None
+
+
+def make_receipt(native, expected, asof, report_path, mobile_path, research_commit, run, artifact,
+                 completed_at, pump_dart=None):
     if not re.fullmatch('[a-f0-9]{40}',research_commit) or not (
             re.fullmatch('[1-9][0-9]{5,19}',run) and re.fullmatch('[1-9][0-9]{5,19}',artifact)):
         raise ValueError('UNPINNED_RELEASE_IDENTIFIERS')
@@ -75,6 +92,7 @@ def make_receipt(native, expected, asof, report_path, mobile_path, research_comm
     raw=report_path.read_bytes()
     report=json.loads(raw)
     counts=validate(report,asof,expected)
+    verified_issuer_context=verify_issuer_context(report,pump_dart)
     page=mobile_path.read_bytes()
     if page!=mobile(report).encode('utf-8'):
         raise ValueError('MOBILE_REPORT_CONTENT_MISMATCH')
@@ -96,7 +114,8 @@ def make_receipt(native, expected, asof, report_path, mobile_path, research_comm
             'source_job_completed_at':datetime.fromisoformat(completed_at).astimezone(timezone.utc).isoformat(),
             'source_identifiers_role':'CALLER_SUPPLIED_IDS_AND_COMPLETION_VERIFY_IN_GITHUB',
             'report_sha256':digest(raw),'mobile_sha256':digest(page),'decision':report['decision'],
-            'counts':counts,'scope':scope,'live_delivery':False,'trade_approved':False}
+            'counts':counts,'scope':scope,'dart_product_sales_context_verified':verified_issuer_context,
+            'live_delivery':False,'trade_approved':False}
 
 
 def main():
@@ -109,10 +128,11 @@ def main():
     p.add_argument('--source-run',required=True)
     p.add_argument('--source-artifact',required=True)
     p.add_argument('--completed-at',required=True,help='Actual Actions top5 job completion, ISO datetime with zone')
+    p.add_argument('--pump-dart',nargs=2,type=Path,metavar=('MAIN_HTML','PRODUCT_SECTION_HTML'))
     p.add_argument('--out',type=Path,required=True)
     a=p.parse_args()
     result=make_receipt(Path(a.native[0]),a.native[1],a.asof,a.report,a.mobile,
-                        a.research_commit,a.source_run,a.source_artifact,a.completed_at)
+                        a.research_commit,a.source_run,a.source_artifact,a.completed_at,a.pump_dart)
     with a.out.open('x',encoding='utf-8') as f:
         json.dump(result,f,indent=2)
 

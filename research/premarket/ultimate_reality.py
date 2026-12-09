@@ -15,6 +15,7 @@ from swing_core_finance import day, indexed, listing_evidence, number, read
 from ultimate_trial import evaluate as broad
 from ultimate_shadow_score import compare as score_shadow
 from swing_growth_sector import business_exclusion, market_bundle
+from issuer_business_context import attach_pump_business
 
 KST = ZoneInfo('Asia/Seoul')
 PATTERNS = {'P1':'FIRST_PULLBACK','P2':'BREAKOUT_SUPPORT','P3':'SUPPORT_RECLAIM',
@@ -464,10 +465,17 @@ def mobile(r):
                          f" · 같은 근거를 가진 종목 중 {shadow['shadow_rank_same_group']}위"
                          if shadow else '')
 
+            product=r.get('issuer_product_sales_context',{}).get(x['code'])
+            product_note=(
+                f"<br>실제 사업·매출: {esc(product['product'])} {product['reported_product_sales_share_pct']:.1f}%"
+                f" ({esc(product['period_start'])}~{esc(product['period_end'])} 누적)"
+                f" · <a href=\"{esc(product['source'])}\">DART 공시</a>"
+                + "<br>품목 이익·주도 섹터 수혜 확인 아님 · 점수 미반영"
+                if product else '')
             out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(tag)} · "
                   f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>"
                   f"{esc(mobile_state(x,bucket))}<br>{esc(price)}<br>"
-                  f"{esc(growth+score)}{rubric_note}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
+                  f"{esc(growth+score)}{rubric_note}{product_note}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
         return out or '<p>해당 종목 없음</p>'
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
             'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
@@ -530,6 +538,7 @@ def main():
     a.add_argument('--completed-at',required=True)
     a.add_argument('--listing',nargs=2)
     a.add_argument('--sector',nargs=2)
+    a.add_argument('--pump-dart',nargs=2,type=Path,metavar=('MAIN_HTML','PRODUCT_SECTION_HTML'))
     a.add_argument('--follow',nargs=3)
     a.add_argument('--out',type=Path,required=True)
     a.add_argument('--mobile',type=Path)
@@ -539,6 +548,8 @@ def main():
     sector=(Path(x.sector[0]),x.sector[1]) if x.sector else None
     try:
         r=run(p,sha,x.asof,x.completed_at,listing,sector,x.follow)
+        if x.pump_dart:
+            r=attach_pump_business(r,*x.pump_dart)
     except (ValueError, OSError, KeyError) as err:
         with x.out.open('x',encoding='utf-8') as f:
             json.dump({'asof':x.asof,'decision':'SOURCE_OR_EVIDENCE_BLOCKED_NOT_CASH',

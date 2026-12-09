@@ -5,7 +5,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 import json
 
-from reality_delivery_gate import make_receipt, validate
+from reality_delivery_gate import make_receipt, validate, verify_issuer_context
 
 
 def report():
@@ -62,6 +62,20 @@ class DeliveryGateTests(unittest.TestCase):
                         make_receipt(native,'a'*64,'20261207',report_path,mobile_path,'b'*40,
                                      '47943311374','16117170232',completed)
         verify.assert_called()
+
+    @patch('reality_delivery_gate.attach_pump_business')
+    def test_product_sales_claim_requires_matching_pinned_disclosure(self, attach):
+        x = report()
+        context = {'251970': {'product_sales_krw': 329_694_000_000}}
+        key = 'issuer_product_sales_context'
+        self.assertFalse(verify_issuer_context(x))
+        with self.assertRaisesRegex(ValueError,'REQUIRES_DART'):
+            verify_issuer_context(x | {key: context})
+        attach.return_value = x | {key: context}
+        self.assertTrue(verify_issuer_context(x | {key: context}, ('filing','products')))
+        attach.assert_called_once_with(x,'filing','products')
+        with self.assertRaisesRegex(ValueError,'DOES_NOT_MATCH_DART'):
+            verify_issuer_context(x | {key: {'251970': {'market_leadership': True}}}, ('filing','products'))
 
     def test_no_top_with_action_scope_unverified_or_risk_above_five(self):
         x=report()
