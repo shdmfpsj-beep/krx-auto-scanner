@@ -395,7 +395,8 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
         'disposition_counts':dict(trace_counts),'candidate_disposition':trace,'research_score_comparison':rubric,
 
         'top':top,'watch':watch,'review':review,'full_market_route_counts':dict(route_counts),
-        'observed_route_tallies_non_additive':dict(observed_routes),
+        # Observed routes come from sets. Hash-seed order must not alter report receipts.
+        'observed_route_tallies_non_additive':dict(sorted(observed_routes.items())),
         'full_market_exclusion_counts':dict(reason),
         'independent_signal_intersections':comparison['new_names_at_signal_intersection'],
         'independent_geometry_failures':comparison['blocked_at_geometry'],
