@@ -96,8 +96,8 @@ def quarter(entry, issuer, asof, cutoff):
 
 def sector_pulse(dates, raw, roster):
     """Aggregate daily share on exact complete universes; no turnover-as-net-flow claim."""
-    if len(dates) != 10 or dates != sorted(set(dates)) or set(dates) != set(raw) or set(dates) != set(roster):
-        raise ValueError('REQUIRES_TEN_EXACT_MARKET_SESSIONS')
+    if not 10 <= len(dates) <= 40 or dates != sorted(set(dates)) or set(dates) != set(raw) or set(dates) != set(roster):
+        raise ValueError('REQUIRES_10_TO_40_EXACT_MARKET_SESSIONS')
     series = defaultdict(dict)
     for d in dates:
         if set(raw[d]) != set(roster[d]):
@@ -127,12 +127,28 @@ def sector_pulse(dates, raw, roster):
         if set(rows) != set(dates):
             continue
         x = [rows[d] for d in dates]
-        pp = 100*(sum(v[0] for v in x[5:])-sum(v[0] for v in x[:5]))/5
-        rs, breadth = (sum(v[i] for v in x[5:])/5 for i in (1, 2))
-        turn_new, turn_old = (sum(v[3] for v in s)/5 for s in (x[5:], x[:5]))
-        out[sector] = {'share_change_pp': pp, 'rs_median_daily_pp': rs, 'breadth': breadth,
-                       'avg_turnover_krw': turn_new, 'prev_avg_turnover_krw': turn_old,
-                       'leading': pp > 0 and rs > 0 and breadth >= .55 and turn_new > turn_old}
+        windows = {}
+        for horizon in (5, 10, 20):
+            # A same-length trailing baseline is necessary to compare turnover.
+            if len(x) < 2*horizon:
+                windows[str(horizon)] = None
+                continue
+            now, prior = x[-horizon:], x[-2*horizon:-horizon]
+            pp = 100*(sum(v[0] for v in now)-sum(v[0] for v in prior))/horizon
+            rs, breadth = (sum(v[i] for v in now)/horizon for i in (1, 2))
+            turn_new, turn_old = (sum(v[3] for v in w)/horizon for w in (now, prior))
+            windows[str(horizon)] = {
+                'share_change_pp': pp, 'rs_median_daily_pp': rs, 'breadth': breadth,
+                'avg_turnover_krw': turn_new, 'prev_avg_turnover_krw': turn_old,
+                'leading': pp > 0 and rs > 0 and breadth >= .55 and turn_new > turn_old,
+            }
+        complete = all(w is not None for w in windows.values())
+        # Emerging sectors need not already have led for 20 sessions.
+        leading = complete and windows['5']['leading'] and windows['10']['leading']
+        out[sector] = windows['5'] | {
+            'leading_5_only': windows['5']['leading'], 'leading': leading, 'windows': windows,
+            'coverage': 'COMPLETE_5_10_20' if complete else 'INSUFFICIENT_HISTORY',
+        }
     return out
 
 
@@ -150,7 +166,8 @@ def link_sector(segment, pulse, q, asof):
             or not segment.get('document_locator') or not day(segment['receipt'][:8]) < day(asof)):
         return None
     industry = pulse.get(segment.get('industry'))
-    return industry if industry and industry['leading'] else None
+    return industry if industry and industry.get('leading') is True and (
+        industry.get('coverage') == 'COMPLETE_5_10_20') else None
 
 
 def rank_bonus(q, leader):
@@ -168,9 +185,13 @@ def market_bundle(z, path, sha, asof, cutoff):
     from math import isfinite
     digest_check(path, sha)
     body = json.loads(path.read_text(encoding='utf-8'))
-    watched = read(z, 'krx_source_manifest.json')['session_dates'][-10:]
+    membership = body.get('membership')
+    if not isinstance(membership, dict) or not 10 <= len(membership) <= 40:
+        raise ValueError('INVALID_DATED_SECTOR_MEMBERSHIP_WINDOW')
+    watched = read(z, 'krx_source_manifest.json')['session_dates'][-len(membership):]
     seen = datetime.fromisoformat(body['observed_at'])
-    if (body.get('schema') != 'ULTIMATE_VERIFIED_SECTOR_EVIDENCE_V1' or body.get('asof') != asof
+    if (not watched or watched[-1] != asof or body.get('schema') != 'ULTIMATE_VERIFIED_SECTOR_EVIDENCE_V1'
+            or body.get('asof') != asof
             or body.get('membership_source') != 'KRX_OFFICIAL_DATED_INDUSTRY_MEMBERSHIP'
             or seen.utcoffset() is None or seen > cutoff or set(body['membership']) != set(watched)):
         raise ValueError('SECTOR_EVIDENCE_NOT_POINT_IN_TIME')
@@ -232,6 +253,9 @@ def run(path, sha, asof, completed_at, sector=None):
                     and 100*(n['entry_high']-n['stop_ref'])/n['entry_high'] <= 5)
         rows.append({'code': k, 'name': n['name'], 'quarter': q, 'sector_link': leader,
                      'growth_bonus': rank_bonus(q, leader) if not excluded else 0,
+                     'research_sector_component_20': 20 if leader and not excluded else 0,
+                     'research_sector_component_status': ('VERIFIED_LINK' if leader and not excluded else
+                                                          'NO_POINTS_UNVERIFIED_OR_EXCLUDED'),
                      'base': tech, 'old': n['financial_verdict'], 'core': x['status'],
                      'legacy_financial_quality': n.get('financial_quality_score'),
                      'price_status': n['technical_status'], 'entry': [n.get('entry_low'), n.get('entry_high')],
@@ -255,7 +279,10 @@ def run(path, sha, asof, completed_at, sector=None):
     digest_check(path,sha)
     return {'asof': asof, 'archive_sha256': sha, 'source': 'NATIVE_KRX_AND_ARCHIVED_OPENDART',
             'scope': 'PAIRED_NEXTGEN_FINANCIAL_COHORT_ONLY', 'market_sector_evidence': bool(pulse),
-            'market_sector_input_loaded': sector is not None, 'industry_links': sum(bool(r['sector_link']) for r in rows),
+            'market_sector_input_loaded': sector is not None,
+            'market_sector_horizons_verified': [n for n in (5, 10, 20)
+                if any(x['windows'][str(n)] is not None for x in pulse.values())],
+            'industry_links': sum(bool(r['sector_link']) for r in rows),
             'data_count': len(rows), 'quarter_count': sum(bool(r['quarter']) for r in rows),
             'native_counts': core['original_counts'], 'native_delivered': core['old_delivery_counts'],
             'technical_eligible': core['technical_eligible'],

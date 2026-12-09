@@ -1,0 +1,27 @@
+import unittest
+from ultimate_shadow_score import score, compare
+
+class RubricTests(unittest.TestCase):
+    def test_missing_data_does_not_score_or_renormalize(self):
+        s=score({}, {'rvol':1.5,'value20':2e9,'rs':.10},False)
+        self.assertEqual((s['observed_weight'],s['observed_points']),(20,20))
+        self.assertIsNone(s['components']['sector'])
+        self.assertIsNone(s['components']['growth'])
+
+    def test_stop_and_turnaround(self):
+        r={'band':[96,100],'stop':95,'r1':110,'close':98,'price_state':'ENTRY_READY',
+           'growth':{'state':'TURNAROUND_REPORTED','sales_yoy_pct':30,'operating_profit_krw':100,
+                     'op_yoy_pct':None,'margin_pct':20,'margin_yoy_pp':5}}
+        s=score(r,{},True)
+        self.assertEqual((s['components']['structure'],s['components']['growth'],s['components']['sector']),(30,25,20))
+        self.assertIsNone(score(r|{'stop':94},{},True)['components']['structure'])
+
+    def test_comparison_separates_evidence_groups_and_cannot_choose(self):
+        rows=[{'code':'a'},{'code':'b'}]; original={'a':{'score':7},'b':{'score':5}}
+        scan={k:{'metrics':{'rvol':1,'value20':1e9,'rs':.1}} for k in original}
+        report=compare(rows,original,scan,{'a':True})
+        self.assertEqual(sorted(x['denominator'] for x in report['groups']),[20,40])
+        self.assertFalse(report['used_to_select_candidates'])
+
+if __name__=='__main__':
+    unittest.main()

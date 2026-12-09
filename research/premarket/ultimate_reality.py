@@ -13,6 +13,7 @@ from evidence_pin import verify_native_evidence
 from practical_top5 import proximity, run as practical
 from swing_core_finance import day, indexed, listing_evidence, number, read
 from ultimate_trial import evaluate as broad
+from ultimate_shadow_score import compare as score_shadow
 from swing_growth_sector import business_exclusion, market_bundle
 
 KST = ZoneInfo('Asia/Seoul')
@@ -356,11 +357,12 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     trace=disposition(scan,n,assess,{'TOP':top,'WATCH':watch,'REVIEW':review},
                       set(duplicate['blocked_codes']),raw,asof)
     trace_counts=Counter(row['bucket'] for row in trace)
+    rubric=score_shadow(reviewed['rows'],n,scan,{code:row['sector_evidence'] for code,row in assess.items()})
 
     return {'asof':asof,'source_sha256':sha,'phase':'OFFLINE_RESEARCH_ONLY','market_raw_rows':len(raw),
         'market_scanned':len(scan),'fi_cohort':len(n),'outside_financial_cohort':len(scan)-len(n),
         'native_top5':reviewed['old_delivered_top5'],'native_cash':read_status(p),
-        'disposition_counts':dict(trace_counts),'candidate_disposition':trace,
+        'disposition_counts':dict(trace_counts),'candidate_disposition':trace,'research_score_comparison':rubric,
 
         'top':top,'watch':watch,'review':review,'full_market_route_counts':dict(route_counts),
         'observed_route_tallies_non_additive':dict(observed_routes),
@@ -421,6 +423,8 @@ def mobile_state(row, bucket):
 
 def mobile(r):
     esc=lambda x:escape(str(x))
+    rubric=r.get('research_score_comparison',{})
+    rubric_rows={x['code']:x for g in rubric.get('groups',[]) for x in g['rows']}
     def rows(xs,bucket):
         out=''
         for x in xs:
@@ -455,10 +459,15 @@ def mobile(r):
             if bucket in ('WATCH','REVIEW') and len(band)==2 and all(band):
                 price='이전 구조 참고(매수 미승인) · '+price
             tag=x.get('tier') or bucket
+            shadow=rubric_rows.get(x['code'])
+            rubric_note=(f"<br>시험 배점 {shadow['observed_points']:.1f}/{shadow['observed_weight']}점"
+                         f" · 같은 근거를 가진 종목 중 {shadow['shadow_rank_same_group']}위"
+                         if shadow else '')
+
             out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(tag)} · "
                   f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>"
                   f"{esc(mobile_state(x,bucket))}<br>{esc(price)}<br>"
-                  f"{esc(growth+score)}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
+                  f"{esc(growth+score)}{rubric_note}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
         return out or '<p>해당 종목 없음</p>'
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
             'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
@@ -486,12 +495,14 @@ def mobile(r):
                         +esc(' · '.join(KOREAN_REASONS.get(c,c) for c in x['reasons']))+'</p>' for x in rejected)
     omitted=(f"<section><details><summary>기존 심사 후보 중 미선정 {len(rejected)}종목</summary>{reject_text}</details></section>"
              if rejected else '')
+    rubric_footer=("<p>시험 배점은 확인된 항목만의 점수이며 서로 같은 근거가 있는 종목끼리만 비교했습니다. "
+                   "기존 TOP 선정·검토에는 적용하지 않았습니다.</p>" if rubric else '')
     return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ULTIMATE 현실화 연구판</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14253a;margin:0}main{max-width:650px;margin:auto;padding:16px}h1{font-size:24px}h2{font-size:19px}section,article{background:#fff;border-radius:12px;padding:12px;margin:8px 0}article{border:1px solid #e2e8f0}p{line-height:1.5;margin:6px 0}small{color:#853211}</style><main>'''
             f"<h1>강현AI PRO · ULTIMATE 현실화 연구판</h1><p>{day(r['asof']).isoformat()} 종가 · {status}</p>"
             f"<section><p>양 시장 원본 {r['market_raw_rows']:,}행 · 전시장 판정 {r['market_scanned']:,}종목.</p>"
             f"<p>기존 TOP5 {r['native_top5']} · 연구 TOP {len(r['top'])} · REVIEW {len(r['review'])} · WATCH {len(r['watch'])}.</p>"
             "<p>추격·분할매수·물타기 금지. 원래 범위 미도달 PASS. 거래대금은 실제 순매수가 아닙니다.</p>"
-            f"<p>후속 가격: {follow}.</p>{obs}</section>"
+            f"<p>후속 가격: {follow}.</p>{obs}{rubric_footer}</section>"
             f"<section><h2>TOP A · 범위 안</h2>{rows([x for x in r['top'] if x['tier']=='TOP A'],'TOP A')}</section>"
             f"<section><h2>TOP B · 범위 접근</h2>{rows([x for x in r['top'] if x['tier']=='TOP B'],'TOP B')}</section>"
             f"<section><h2>REVIEW · 필수 근거 보류</h2>{rows(r['review'],'REVIEW')}</section>"

@@ -60,20 +60,44 @@ class GrowthTests(unittest.TestCase):
                for i,d in enumerate(days)}
         roster = {d:{str(j):'a' if j<8 else 'b' for j in range(24)} for d in days}
         pulse = sector_pulse(days,raw,roster)
-        self.assertTrue(pulse['a']['leading'])
+        self.assertTrue(pulse['a']['leading_5_only'])
+        self.assertFalse(pulse['a']['leading'])
+        self.assertIsNone(pulse['a']['windows']['20'])
         self.assertFalse(pulse['b']['leading'])
         del roster[days[0]]['0']
         with self.assertRaises(ValueError):
             sector_pulse(days,raw,roster)
 
+    def test_multihorizon_share_breadth_and_absolute_turnover_use_fixed_windows(self):
+        days = [f'd{i:02d}' for i in range(40)]
+        raw = {d:{str(j):(10+i if j<8 else 10, 1 if j<8 else -1)
+                  for j in range(24)} for i,d in enumerate(days)}
+        roster = {d:{str(j):'a' if j<8 else 'b' for j in range(24)} for d in days}
+        result = sector_pulse(days,raw,roster)
+        self.assertTrue(result['a']['leading'])
+        self.assertEqual(result['a']['coverage'],'COMPLETE_5_10_20')
+        self.assertFalse(result['b']['leading'])
+        for n in (5,10,20):
+            w = result['a']['windows'][str(n)]
+            self.assertEqual(w['avg_turnover_krw'] - w['prev_avg_turnover_krw'],8*n)
+            self.assertGreater(w['share_change_pp'],0)
+            self.assertEqual(w['breadth'],1)
+            self.assertGreater(w['rs_median_daily_pp'],0)
+        cut = days[-20:]
+        shorter = sector_pulse(cut,{d:raw[d] for d in cut},{d:roster[d] for d in cut})
+        self.assertTrue(shorter['a']['windows']['10']['leading'])
+        self.assertIsNone(shorter['a']['windows']['20'])
+        self.assertFalse(shorter['a']['leading'])
+
     def test_theme_or_unprofitable_segment_gets_no_credit(self):
         q = quarter(*snapshot(), '20261207', CUTOFF)
-        p = {'a':{'leading':True}}
+        p = {'a':{'leading':True,'coverage':'COMPLETE_5_10_20'}}
         s = dict(industry='a', receipt=q['receipt'], external_revenue_share=.4,
                  segment_operating_profit_krw=10, source='OPENDART_VERIFIED_SEGMENT_DISCLOSURE',
                  corp_code=q['corp_code'], period=q['period'], division=q['division'],
                  receipt_namespace='DART', document_locator='Operating segments, table 1')
         self.assertIsNotNone(link_sector(s,p,q,'20261207'))
+        self.assertIsNone(link_sector(s,{'a':{'leading':True}},q,'20261207'))
         self.assertIsNone(link_sector(s|{'segment_operating_profit_krw':0},p,q,'20261207'))
         self.assertIsNone(link_sector(s|{'external_revenue_share':.1},p,q,'20261207'))
         self.assertIsNone(link_sector(s|{'receipt':'20261208000001'},p,q,'20261207'))
