@@ -5,7 +5,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 import json
 
-from reality_delivery_gate import make_receipt, validate, verify_issuer_context
+from reality_delivery_gate import make_receipt, validate, verify_followup_context, verify_issuer_context
 
 
 def report():
@@ -76,6 +76,35 @@ class DeliveryGateTests(unittest.TestCase):
         attach.assert_called_once_with(x,'filing','products')
         with self.assertRaisesRegex(ValueError,'DOES_NOT_MATCH_DART'):
             verify_issuer_context(x | {key: {'251970': {'market_leadership': True}}}, ('filing','products'))
+
+
+    def test_nonwaiting_followup_requires_its_own_archive_even_if_no_rows(self):
+        x = report()
+        done = {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':[]}
+        self.assertIsNone(verify_followup_context(x,None,{},{}))
+        with self.assertRaisesRegex(ValueError,'REQUIRES_PINNED_NEXT_ARCHIVE'):
+            verify_followup_context(x|{'followup':done},None,{},{})
+
+    @patch('reality_delivery_gate.followup')
+    @patch('reality_delivery_gate.quote_snapshot',return_value={})
+    @patch('reality_delivery_gate.read',return_value={'candidates':[]})
+    def test_followup_rebuilt_from_source_and_changed_observation_rejected(self, read, quotes, run_followup):
+        x = report()
+        day = {'entry_session':'20261208'}
+        z = object()
+        spec = ('next.zip','b'*64,'2026-12-08T23:30:36+00:00','48184276951','16229652843')
+        internal = {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS',
+                    'rows':[{'state':'BAND_NOT_REACHED_PASS','ohlc':(100,110,90,105),'fill':None}]}
+        observed = json.loads(json.dumps(internal))
+        run_followup.return_value = internal
+        receipt = verify_followup_context(x|{'followup':observed},z,day,{},spec)
+        self.assertEqual(receipt['observations'],1)
+        self.assertFalse(receipt['fills_verified'])
+        run_followup.assert_called_once_with(spec[:3],'20261207',day,[],{},{})
+        with self.assertRaisesRegex(ValueError,'DOES_NOT_MATCH_NEXT_ARCHIVE'):
+            verify_followup_context(x|{'followup':observed|{'rows':[]}},z,day,{},spec)
+        with self.assertRaisesRegex(ValueError,'SOURCE_IDENTIFIERS_INVALID'):
+            verify_followup_context(x,z,day,{},(spec[0],'a'*64,*spec[2:]))
 
     def test_no_top_with_action_scope_unverified_or_risk_above_five(self):
         x=report()
