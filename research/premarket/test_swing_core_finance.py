@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 import json
 
-from swing_core_finance import cash_risk, issued_capital, payload_hash, listing_evidence, add_mobile_summary
+from swing_core_finance import cash_risk, issued_capital, payload_hash, listing_evidence, add_mobile_summary, same_archived_financial_verdict
 
 def fixture():
     return {'ticker':'123456','corp_code':'87654321','sector_profile':'MANUFACTURING',
@@ -21,6 +21,20 @@ def fixture():
                         'division':'CFS'}}}
 
 class CoreFinanceTests(TestCase):
+    def test_legacy_qualified_is_only_a_label_when_all_archived_decisions_agree(self):
+        source = dict(financial_verdict='QUALIFIED',financial_decision='PASS',
+                      financial_evidence_complete=True,financial_risk_gate_pass=True,
+                      exclusion_reasons=[])
+        self.assertTrue(same_archived_financial_verdict('PASS',source,'PASS'))
+        self.assertTrue(same_archived_financial_verdict('REVIEW_REQUIRED',
+                        {'financial_verdict':'REVIEW_REQUIRED'},None))
+        self.assertFalse(same_archived_financial_verdict('PASS',source,None))
+        self.assertFalse(same_archived_financial_verdict('PASS',source,'REVIEW_REQUIRED'))
+        for change in (dict(financial_decision='REVIEW_REQUIRED'),dict(financial_evidence_complete=False),
+                       dict(financial_risk_gate_pass=False),dict(exclusion_reasons=['AUDIT']),
+                       dict(financial_verdict='REJECTED_FINANCIAL_RISK')):
+            self.assertFalse(same_archived_financial_verdict('PASS',source|change,'PASS'))
+
     def test_details_do_not_gate_but_unknown_listing_does(self):
         r=fixture()
         self.assertEqual(cash_risk(r,(90,90),'CLEAR')['status'],'CORE_PASS')

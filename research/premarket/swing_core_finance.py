@@ -203,6 +203,18 @@ def listing_evidence(path, sha, asof):
     return {k:'RESTRICTED' for k,r in indexed(body['rows'],'code').items()
             if any(r.get(flag) is True for flag in LISTING_FLAGS)}
 
+def same_archived_financial_verdict(published, raw, delivery):
+    """Accept only the explicitly corroborated historical QUALIFIED -> PASS mapping."""
+    if published == raw.get('financial_verdict'):
+        return True
+    return (published == 'PASS' and delivery == 'PASS'
+            and raw.get('financial_verdict') == 'QUALIFIED'
+            and raw.get('financial_decision') == 'PASS'
+            and raw.get('financial_evidence_complete') is True
+            and raw.get('financial_risk_gate_pass') is True
+            and raw.get('exclusion_reasons') == [])
+
+
 def compare(path, sha, asof, completed_at, listing=None):
     verify_native_evidence(path,sha,asof)
     with ZipFile(path) as z:
@@ -237,8 +249,10 @@ def compare(path, sha, asof, completed_at, listing=None):
         if not all(t.tzinfo is not None for t in (cutoff,start,expiry)) or not start<=cutoff<expiry:
             raise ValueError('NATIVE_COMPLETION_CUTOFF_MISMATCH')
         changes=[]
+        delivery_verdicts=selected.get('financial_verdicts')
         for k,r in results.items():
-            if native[k]['financial_verdict']!=r['financial_verdict']:
+            delivery=delivery_verdicts.get(k) if isinstance(delivery_verdicts,dict) else None
+            if not same_archived_financial_verdict(native[k]['financial_verdict'],r,delivery):
                 raise ValueError('FINANCIAL_VERDICT_SCOPE_MISMATCH')
             caps=tuple(issued_capital(cache.get((r.get('decision_basis') or {}).get(key+'_sha256')),
                 r,key,asof,cutoff) for key in ('annual','interim'))
