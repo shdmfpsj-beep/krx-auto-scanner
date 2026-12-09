@@ -94,27 +94,50 @@ def quarter(entry, issuer, asof, cutoff):
             'recurrence': 'ONE_OFFS_NOT_VERIFIED'}
 
 
+def classification_coverage(raw, roster):
+    """Measure membership coverage separately from the presence of the ticker row."""
+    if set(raw) != set(roster):
+        raise ValueError('INCOMPLETE_ASOF_SECTOR_ROSTER')
+    totals = [0, 0]
+    count = [0, 0]
+    for code, (turn, _) in raw.items():
+        if type(turn) is not int or turn < 0:
+            raise ValueError('INVALID_TURNOVER')
+        label = roster[code]
+        if label is not None and (not isinstance(label, str) or not re.fullmatch(r'[\w.:-]{1,32}', label)):
+            raise ValueError('INVALID_INDUSTRY_CODE')
+        known = int(label is not None)
+        count[known] += 1
+        totals[known] += turn
+    return {'classified_tickers': count[1], 'total_tickers': sum(count),
+            'classified_turnover_krw': totals[1], 'total_turnover_krw': sum(totals)}
+
+
+def require_classification(raw, roster, scope):
+    coverage = classification_coverage(raw, roster)
+    if not coverage['total_tickers'] or coverage['classified_tickers'] != coverage['total_tickers']:
+        raise ValueError('INCOMPLETE_SECTOR_CLASSIFICATION:' + scope + ':'
+                         + f"{coverage['classified_tickers']}/{coverage['total_tickers']} tickers,"
+                         + f"{coverage['classified_turnover_krw']}/{coverage['total_turnover_krw']} turnover")
+    return coverage
+
+
 def sector_pulse(dates, raw, roster):
     """Aggregate daily share on exact complete universes; no turnover-as-net-flow claim."""
     if not 10 <= len(dates) <= 40 or dates != sorted(set(dates)) or set(dates) != set(raw) or set(dates) != set(roster):
         raise ValueError('REQUIRES_10_TO_40_EXACT_MARKET_SESSIONS')
     series = defaultdict(dict)
     for d in dates:
-        if set(raw[d]) != set(roster[d]):
-            raise ValueError('INCOMPLETE_ASOF_SECTOR_ROSTER')
+        require_classification(raw[d], roster[d], d)
         values, returns = defaultdict(int), defaultdict(list)
         total = 0
         basket = []
         for code, (turn, change) in raw[d].items():
-            if type(turn) is not int or turn < 0:
-                raise ValueError('INVALID_TURNOVER')
             total += turn
             sector = roster[d][code]
-            if sector:
-                values[sector] += turn
+            values[sector] += turn
             if turn > 0 and change is not None:
-                if sector:
-                    returns[sector].append(change)
+                returns[sector].append(change)
                 basket.append(change)
         if total <= 0 or not basket:
             raise ValueError('EMPTY_MARKET_DAY')
@@ -198,7 +221,9 @@ def market_bundle(z, path, sha, asof, cutoff):
     raw, roster = {}, {}
     for d in watched:
         raw[d] = {}
+        codes_by_market = {}
         for market in ('stk', 'ksq'):
+            codes_by_market[market] = []
             for r in read(z, f'krx_source/{market}_bydd_trd_{d}.json')['OutBlock_1']:
                 code = r['ISU_CD']
                 if code in raw[d] or r['BAS_DD'] != d:
@@ -210,10 +235,13 @@ def market_bundle(z, path, sha, asof, cutoff):
                 except (AttributeError, ValueError):
                     change = None
                 raw[d][code] = number(r.get('ACC_TRDVAL')), change
+                codes_by_market[market].append(code)
         roster[d] = {k: r.get('industry') for k,r in indexed(body['membership'][d], 'code').items()}
-        if any(v is not None and (not isinstance(v,str) or not re.fullmatch(r'[\w.:-]{1,32}',v))
-               for v in roster[d].values()):
-            raise ValueError('INVALID_INDUSTRY_CODE')
+        if set(raw[d]) != set(roster[d]):
+            raise ValueError('INCOMPLETE_ASOF_SECTOR_ROSTER:' + d)
+        for market, codes in codes_by_market.items():
+            require_classification({c: raw[d][c] for c in codes},
+                                   {c: roster[d][c] for c in codes}, f'{d}/{market}')
     return sector_pulse(watched, raw, roster), indexed(body.get('segments', []), 'code')
 
 

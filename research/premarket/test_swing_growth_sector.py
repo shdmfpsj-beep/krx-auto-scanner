@@ -1,8 +1,13 @@
 from datetime import datetime, timezone
 import unittest
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from swing_growth_sector import (
-    business_exclusion, link_sector, mobile, quarter, rank_bonus, sector_pulse,
+    business_exclusion, classification_coverage, link_sector, market_bundle, mobile, quarter, rank_bonus, sector_pulse,
 )
 from swing_core_finance import payload_hash
 
@@ -88,6 +93,45 @@ class GrowthTests(unittest.TestCase):
         self.assertTrue(shorter['a']['windows']['10']['leading'])
         self.assertIsNone(shorter['a']['windows']['20'])
         self.assertFalse(shorter['a']['leading'])
+
+    def test_matching_tickers_with_eight_percent_classified_are_not_complete(self):
+        days = [f'd{i:02d}' for i in range(40)]
+        raw = {d:{str(j):(10+i if j<8 else 10, 1 if j<8 else -1)
+                  for j in range(100)} for i,d in enumerate(days)}
+        roster = {d:{str(j):'a' if j<8 else None for j in range(100)} for d in days}
+        self.assertEqual(classification_coverage(raw[days[0]],roster[days[0]]),
+                         dict(classified_tickers=8,total_tickers=100,
+                              classified_turnover_krw=80,total_turnover_krw=1000))
+        with self.assertRaisesRegex(ValueError,'INCOMPLETE_SECTOR_CLASSIFICATION:d00:8/100'):
+            sector_pulse(days,raw,roster)
+
+    def test_bundle_rejects_missing_industry_on_either_market(self):
+        days = [f'202611{i:02d}' for i in range(1,11)]
+        roster = {d:[{'code':'000001','industry':'a'},{'code':'000002','industry':'b'}] for d in days}
+        with TemporaryDirectory() as td:
+            p = Path(td) / 'membership.json'
+            arch = Path(td) / 'source.zip'
+            with ZipFile(arch,'w') as z:
+                z.writestr('krx_source_manifest.json',json.dumps({'session_dates':days}))
+                for d in days:
+                    for board, code in (('stk','000001'),('ksq','000002')):
+                        record = dict(ISU_CD=code,BAS_DD=d,FLUC_RT='1',ACC_TRDVAL='10')
+                        z.writestr(f'krx_source/{board}_bydd_trd_{d}.json',json.dumps({'OutBlock_1':[record]}))
+            def bundle():
+                body = dict(schema='ULTIMATE_VERIFIED_SECTOR_EVIDENCE_V1', asof=days[-1],
+                            membership_source='KRX_OFFICIAL_DATED_INDUSTRY_MEMBERSHIP',
+                            observed_at='2026-11-10T23:00:00Z', membership=roster)
+                p.write_text(json.dumps(body),encoding='utf-8')
+                with ZipFile(arch) as z:
+                    return market_bundle(z,p,hashlib.sha256(p.read_bytes()).hexdigest(),days[-1],CUTOFF)
+            self.assertEqual(bundle(), ({},{}))
+            for idx, board in enumerate(('stk','ksq')):
+                k = roster[days[-1]][idx]
+                previous = k.pop('industry')
+                with self.assertRaisesRegex(ValueError,
+                        f'INCOMPLETE_SECTOR_CLASSIFICATION:{days[-1]}/{board}:0/1 tickers,0/10 turnover'):
+                    bundle()
+                k['industry'] = previous
 
     def test_theme_or_unprofitable_segment_gets_no_credit(self):
         q = quarter(*snapshot(), '20261207', CUTOFF)
