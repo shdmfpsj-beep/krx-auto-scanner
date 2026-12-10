@@ -1,0 +1,164 @@
+diff --git a/.github/workflows/c3_top5_daily_telegram.yml b/.github/workflows/c3_top5_daily_telegram.yml
+--- a/.github/workflows/c3_top5_daily_telegram.yml
++++ b/.github/workflows/c3_top5_daily_telegram.yml
+@@ -33,6 +33,11 @@
+         default: balanced
+         type: choice
+         options: [legacy, balanced]
++      reuse_native_krx_checkpoints:
++        description: 'Validation only: reuse verified native raw checkpoints (live and test send must be off)'
++        required: false
++        default: false
++        type: boolean
+ permissions:
+   contents: write
+   actions: read
+@@ -94,6 +99,7 @@
+       C3_MANUAL_ASOF: ${{ inputs.asof }}
+       C3_MANUAL_LIVE_DELIVERY: ${{ inputs.live_delivery || 'false' }}
+       C3_OPERATION_REQUEST_ID: ${{ inputs.operation_request_id }}
++      C3_CHECKPOINT_PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.reuse_native_krx_checkpoints && !inputs.live_delivery && !inputs.test_send_telegram }}
+       C3_KRX_CAPTURE_DIR: ${{ inputs.live_delivery && 'output/c3_top5/krx_source' || '' }}
+     steps:
+       - name: Use the validated Python runtime
+@@ -133,6 +139,13 @@
+             with urllib.request.urlopen(req,timeout=20) as r:module_code=base64.b64decode(json.load(r)['content']).decode()
+             ast.parse(module_code,filename=module)
+             Path('scripts',module).write_text(module_code)
++          if os.environ.get('C3_CHECKPOINT_PREVIEW') == 'true':
++            for module in ('native_checkpoint_preview.py','nextgen_checkpoint_catalog.py','recover_official_panel.py','official_raw_resume.py','nextgen_resume_source.py','restore_krx_checkpoints.py'):
++              url='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/research/premarket/'+module+'?ref='+os.environ['GITHUB_SHA']
++              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
++              with urllib.request.urlopen(req,timeout=20) as r:module_code=base64.b64decode(json.load(r)['content']).decode()
++              ast.parse(module_code,filename=module)
++              Path('scripts',module).write_text(module_code)
+           print('EMBEDDED_PYTHON_SYNTAX_OK')
+           PY
+         env:
+@@ -178,7 +191,13 @@
+             receipt['session_policy']=plan
+             receipt['entry_valid_until']=plan['entry_valid_until']
+             receipt['asof']=plan['asof']
+-            source_payloads,provenance=collect_source(plan['asof'],root)
++            if os.environ.get('C3_CHECKPOINT_PREVIEW') == 'true':
++              if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch' or os.environ.get('C3_MANUAL_LIVE_DELIVERY') != 'false':
++                raise ValueError('SOURCE_CHECKPOINT_PREVIEW_NOT_NO_SEND')
++              from native_checkpoint_preview import preview_resume
++              source_payloads,provenance=preview_resume(plan['asof'],root,now,os.environ.get('GH_TOKEN',''),os.environ.get('KRX_AUTH_KEY',''))
++            else:
++              source_payloads,provenance=collect_source(plan['asof'],root)
+             receipt['source']=provenance['source']
+             receipt['source_provenance']=provenance
+             target=datetime.datetime.strptime(plan['asof'],'%Y%m%d').date()
+diff --git a/research/premarket/nextgen_resume_source.py b/research/premarket/nextgen_resume_source.py
+--- a/research/premarket/nextgen_resume_source.py
++++ b/research/premarket/nextgen_resume_source.py
+@@ -23,7 +23,7 @@
+     return datetime.combine(krx.next_session(day.isoformat()).date(), time(8), KST)
+ 
+ 
+-def collect_resumed(asof, root, archives, now, live=None):
++def collect_resumed(asof, root, archives, now, live=None, cache_dir=None):
+     """Use authenticated Actions slots first; invoke existing LiveKRX only for misses.
+ 
+     No caller supplies unverified cache provenance. The live fallback is optional
+@@ -56,7 +56,7 @@
+             slots.setdefault(k, entry)
+             proofs.setdefault(k, []).append(artifact)
+ 
+-    cache = RawResumeCache(root/'resume_cache', SCOPE)
++    cache = RawResumeCache(cache_dir if cache_dir is not None else root/'resume_cache', SCOPE)
+     for day in days:
+         for market, ep in ENDPOINTS.items():
+             key = (day, ep)
+diff --git a/research/premarket/recover_official_panel.py b/research/premarket/recover_official_panel.py
+--- a/research/premarket/recover_official_panel.py
++++ b/research/premarket/recover_official_panel.py
+@@ -44,9 +44,17 @@
+             if ('mode' in receipt or 'research_recovery_provenance.json' in names
+                     or receipt.get('schema') != 'C3_TOP5_DAILY_V1'):
+                 raise ValueError('EXPECTED_NATIVE_NEXTGEN_RECEIPT')
++            provenance=receipt.get('source_provenance') or {}
++            checked_preview=(receipt.get('source')=='RESEARCH_VERIFIED_INCREMENTAL_KRX_RAW'
++                and receipt.get('preview_source_policy')=='NO_SEND_MANUAL_PREVIEW'
++                and provenance.get('source')==receipt['source'] and provenance.get('asof')==asof
++                and provenance.get('delivery_authorized') is False
++                and all(type(provenance.get(k)) is int and provenance[k]>=0 for k in ('reused','requested'))
++                and provenance['reused']+provenance['requested']==120)
+             if prefix == 'krx_source/' and (
+                 receipt.get('stage') != 'TECHNICAL_PREVIEW_COMPLETE'
+-                or receipt.get('source') not in ('LIVE_KRX_API', 'VERIFIED_SAME_SESSION_ARCHIVE')
++                or (receipt.get('source') not in ('LIVE_KRX_API', 'VERIFIED_SAME_SESSION_ARCHIVE')
++                    and not checked_preview)
+             ):
+                 raise ValueError('EXPECTED_COMPLETE_COLLECTION_RECEIPT')
+             if prefix not in ('krx_source/', 'krx_live_attempt/'):
+diff --git a/research/premarket/native_checkpoint_preview.py b/research/premarket/native_checkpoint_preview.py
+new file mode 100644
+--- /dev/null
++++ b/research/premarket/native_checkpoint_preview.py
+@@ -0,0 +1,31 @@
++"""Connect opt-in NEXTGEN no-send previews to authenticated native raw slots."""
++from pathlib import Path
++from tempfile import TemporaryDirectory
++
++from c3_operating_recovery import GitHub
++from c3_source_archive import LiveKRX, verified_zip
++from nextgen_checkpoint_catalog import from_github
++from nextgen_resume_source import collect_resumed
++
++
++def preview_resume(asof, root, cutoff, token, krx_key, client=None,
++                   download=verified_zip, catalog=from_github, collect=collect_resumed):
++    if cutoff.utcoffset() is None:
++        raise ValueError('CHECKPOINT_CUTOFF_TIMEZONE_REQUIRED')
++    if client is None:
++        if not token:
++            raise ValueError('CHECKPOINT_GITHUB_ACCESS_UNAVAILABLE')
++        client = GitHub(token)
++    root = Path(root)
++    diag = dict(asof=asof, requests=[], archives_checked=[], first_error=None)
++    provider = LiveKRX(krx_key,root/'krx_live_attempt',diag)
++    with TemporaryDirectory(prefix='c3-native-checkpoint-') as work:
++        def materialize(item):
++            obj=Path(work)/(str(item['id'])+'.zip')
++            binary=download(client,item)
++            with obj.open('xb') as f:
++                f.write(binary)
++            return obj
++
++        pins, _ = catalog(asof,cutoff,client,materialize)
++        return collect(asof,root,pins,cutoff,live=provider,cache_dir=Path(work)/'cache')
+diff --git a/research/premarket/test_native_checkpoint_preview.py b/research/premarket/test_native_checkpoint_preview.py
+new file mode 100644
+--- /dev/null
++++ b/research/premarket/test_native_checkpoint_preview.py
+@@ -0,0 +1,28 @@
++from contextlib import nullcontext
++from unittest import TestCase
++from unittest.mock import Mock, patch
++from datetime import datetime, timezone
++from pathlib import Path
++
++from native_checkpoint_preview import preview_resume
++
++
++class PreviewCheckpointTests(TestCase):
++    def test_preview_passes_only_authenticated_pins_to_selective_collector(self):
++        cutoff=datetime(2026,12,11,tzinfo=timezone.utc)
++        pins=[('complete','20261209','a'*64,'123','/tmp/existing.zip')]
++        catalog=Mock(return_value=(pins,{'verified_slots':118}))
++        collect=Mock(return_value=([],{'source':'RESEARCH_VERIFIED_INCREMENTAL_KRX_RAW','delivery_authorized':False}))
++        client=object()
++        with (patch('native_checkpoint_preview.TemporaryDirectory',return_value=nullcontext('/tmp/test')),
++              patch('native_checkpoint_preview.LiveKRX') as live):
++            payloads, provenance=preview_resume('20261210',Path('/tmp/output'),cutoff,'','',client=client,
++                                                catalog=catalog,collect=collect)
++        args, kwargs=collect.call_args
++        self.assertEqual(args,('20261210',Path('/tmp/output'),pins,cutoff))
++        self.assertEqual(kwargs, {'live':live.return_value,'cache_dir':Path('/tmp/test/cache')})
++        self.assertIs(provenance['delivery_authorized'],False)
++
++    def test_resume_refuses_naive_cutoff(self):
++        with self.assertRaisesRegex(ValueError,'TIMEZONE'):
++            preview_resume('20261210','/tmp/output',datetime(2026,12,11),'','',client=object())
