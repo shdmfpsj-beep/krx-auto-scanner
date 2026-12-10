@@ -15,9 +15,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            research/premarket
-            scripts
+            /research/premarket/restore_krx_checkpoints.py
+            /research/premarket/official_raw_resume.py
+            /research/premarket/recover_official_panel.py
+            /scripts/c3_source_archive.py
+            /scripts/c3_operating_recovery.py
+            /scripts/c3_delivery_authorization.py
+            /scripts/c3_top5_session_policy.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

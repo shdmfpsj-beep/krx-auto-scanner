@@ -1,0 +1,73 @@
+name: C3 December 9 independent issuer evidence (research, no send)
+on:
+  push:
+    branches: [research/premarket-swing-20261203]
+    paths: ['.github/workflows/research_c3_dec9_dart_proof.yml']
+permissions:
+  contents: read
+jobs:
+  dated_finance:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/research/premarket-swing-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/c3_top5_dart_bridge.py
+            /scripts/c3_top5_financial_selection.py
+            /scripts/c3_balanced_financials.py
+            /scripts/c3_balanced_source_probe.py
+            /scripts/c3_dart_document_evidence.py
+            /scripts/c3_dart_normalization.py
+            /scripts/c3_dart_note_reconciliation.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+            /scripts/c3_entry_geometry.py
+            /scripts/c3_nextgen_operating.py
+            /scripts/c3_nextgen_engine.py
+            /scripts/c3_nextgen_logic.py
+            /scripts/c3_nextgen_price.py
+            /scripts/c3_nextgen_structure.py
+            /scripts/c3_nextgen_watch_plan.py
+            /scripts/c3_source_archive.py
+            /scripts/c3_operating_recovery.py
+            /scripts/c3_delivery_authorization.py
+            /scripts/c3_top5_session_policy.py
+            /scripts/c3_nextgen_adapter.py
+            /scripts/c3_nextgen_shadow.py
+            /scripts/c3_balanced_validation.py
+            /scripts/c3_watch5_delivery.py
+            /scripts/c3_all_candidate_report.py
+            /scripts/c3_candidate_decisions.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the unchanged finance adapter runtime
+        run: pip install --disable-pip-version-check pillow==12.2.0 exchange-calendars==4.13.2
+      - name: Collect official dated receipts without trade or Telegram
+        env:
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+          C3_APPROVAL_POLICY: INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2
+          PYTHONPATH: scripts
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/c3-financial" "$RUNNER_TEMP/c3-diagnostic"
+          cat > "$RUNNER_TEMP/c3-financial/input.json" <<'JSON'
+          {"asof":"20261209","request_scope":"TECHNICAL_INTEREST_POOL_V1","candidates":[{"code":"122870","name":"와이지엔터테인먼트"},{"code":"439260","name":"대한조선"},{"code":"002790","name":"아모레퍼시픽홀딩스"},{"code":"251970","name":"펌텍코리아"},{"code":"005300","name":"롯데칠성"},{"code":"093520","name":"매커스"},{"code":"090430","name":"아모레퍼시픽"},{"code":"0126Z0","name":"삼성에피스홀딩스"},{"code":"145720","name":"덴티움"},{"code":"097950","name":"CJ제일제당"},{"code":"086280","name":"현대글로비스"},{"code":"000080","name":"하이트진로"},{"code":"030530","name":"원익홀딩스"},{"code":"473980","name":"노머스"},{"code":"011210","name":"현대위아"},{"code":"086670","name":"비엠티"},{"code":"039130","name":"하나투어"},{"code":"368770","name":"파이버프로"},{"code":"328130","name":"루닛"},{"code":"058850","name":"KTcs"},{"code":"012750","name":"에스원"},{"code":"038500","name":"삼표시멘트"},{"code":"215200","name":"메가스터디교육"},{"code":"025320","name":"시노펙스"}]}
+          JSON
+          python scripts/c3_top5_dart_bridge.py --model balanced --receipt "$RUNNER_TEMP/c3-financial/input.json" --out "$RUNNER_TEMP/c3-diagnostic/issuer_evidence.json" --cache "$RUNNER_TEMP/c3-financial/cache"
+          jq -e '.asof=="20261209" and .aggregate_policy=="INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2" and .trade_approved==false' "$RUNNER_TEMP/c3-diagnostic/issuer_evidence.json" >/dev/null
+          jq '{status,error,financial_data_complete,decision_counts,scope:"RESEARCH_ONLY",telegram_sends:0}' "$RUNNER_TEMP/c3-diagnostic/issuer_evidence.json"
+      - name: Retain evaluated public-filing evidence, not raw API cache or keys
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-c3-dec9-dated-issuer-evidence
+          path: ${{ runner.temp }}/c3-diagnostic/issuer_evidence.json
+          retention-days: 3
+          if-no-files-found: error
