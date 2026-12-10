@@ -1,0 +1,109 @@
+name: Work KRX incremental stability — no send
+on:
+  push:
+    branches: ['work/krx-incremental-stability-20261211']
+    paths: ['.github/workflows/work_krx_incremental_validation.yml','research/premarket/work_krx*.py','research/premarket/test_work_krx_checkpoint.py']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: work-krx-incremental-stability-no-send
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TARGET_DATE: '20261210'
+      PYTHONPATH: pinned-nextgen/scripts:research/premarket
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/*.py
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/*.py
+            /.github/workflows/c3_top5_daily_telegram.yml
+            /release_checks/nextgen/operating_mode.json
+            /receipts/c3_top5_daily/*.json
+            /reports/c3_paper/paper_ledger.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged runtime
+        run: |
+          python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
+          sudo apt-get update -qq && sudo apt-get install -y fonts-nanum >/dev/null
+      - name: Run source regression tests and verify pinned production
+        run: |
+          test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint
+      - name: Preflight before KST 08:00; otherwise proceed to exact-date collection
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/checkpoint
+          if python -c 'from datetime import datetime; from zoneinfo import ZoneInfo; from nextgen_resume_source import approved_capture_start; import os,sys; sys.exit(0 if datetime.now(ZoneInfo("Asia/Seoul"))>=approved_capture_start(os.environ["TARGET_DATE"]) else 1)'; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            python research/premarket/work_krx_checkpoint.py --asof "$TARGET_DATE" --root evidence/checkpoint --offline
+            cat evidence/checkpoint/preflight.json
+            echo "WAIT_FOR_NEXT_TRADING_DAY_0800_KST — no KRX request; rerun after cutoff"
+            exit 2
+          fi
+      - name: Restore shared original data; request only missing target markets
+        id: source
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+        run: |
+          python research/premarket/work_krx_checkpoint.py --asof "$TARGET_DATE" --root evidence/checkpoint
+          cat evidence/checkpoint/transport.json
+      - name: Preserve verified raw and partial checkpoints even after source failure
+        if: always() && hashFiles('evidence/checkpoint/receipt.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-work-krx-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/checkpoint/receipt.json
+            evidence/checkpoint/krx_live_attempt/*.json
+            evidence/checkpoint/shared_panel.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Full unchanged NEXTGEN classification and chart verification, no Telegram
+        if: steps.source.outcome == 'success'
+        env:
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: |
+          python research/premarket/work_krx_no_send_analysis.py --asof "$TARGET_DATE" --panel evidence/checkpoint --out evidence/analysis
+      - name: Publish diagnostics and PNG; do not export financial cache or credentials
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-work-krx-no-send-proof-${{ github.run_attempt }}
+          path: |
+            evidence/checkpoint/preflight.json
+            evidence/checkpoint/gate.json
+            evidence/checkpoint/transport.json
+            evidence/checkpoint/resume_source_diagnostics.json
+            evidence/checkpoint/continuity.json
+            evidence/checkpoint/shared_panel.json
+            evidence/analysis/proof.json
+            evidence/analysis/technical.log
+            evidence/analysis/all_candidate_report/
+            evidence/analysis/candidate_decisions*
+          if-no-files-found: warn
+          retention-days: 14
