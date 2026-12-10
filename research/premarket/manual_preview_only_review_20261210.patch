@@ -1,0 +1,36 @@
+--- a/.github/workflows/c3_top5_daily_telegram.yml
++++ b/.github/workflows/c3_top5_daily_telegram.yml
+@@ -1,9 +1,6 @@
+ name: C3 TOP5 classic per-stock Telegram (user trades)
+ run-name: C3 TOP5 + WATCH5 ${{ inputs.asof || 'latest' }} · ${{ inputs.operation_request_id || github.event_name }}
+ on:
+-  schedule:
+-    # 08:00 KST Monday-Friday. GitHub may delay a scheduled event.
+-    - cron: '0 23 * * 0-4'
+   push:
+     branches: [main]
+     paths: ['scripts/c3_top5_session_policy.py']
+@@ -14,9 +11,9 @@
+         required: false
+         type: string
+       live_delivery:
+-        description: 'Owner current-session live delivery; uncheck for preview'
++        description: 'Preview by default; check only to request current-session live delivery'
+         required: false
+-        default: true
++        default: false
+         type: boolean
+       operation_request_id:
+         description: 'Leave blank for normal owner run; legacy recovery ID only'
+--- a/.github/workflows/c3_operating_recovery.yml
++++ b/.github/workflows/c3_operating_recovery.yml
+@@ -1,9 +1,5 @@
+ name: C3 operating incident verification and approved manual dispatch
+ on:
+-  schedule:
+-    # Check only for a missing 08:00 KST event; never retry a failed send.
+-    - cron: '27 23 * * 0-4'
+-    - cron: '57 23 * * 0-4'
+   pull_request:
+     paths:
+       - 'scripts/c3_delivery_authorization.py'

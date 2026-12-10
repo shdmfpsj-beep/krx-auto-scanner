@@ -1,0 +1,103 @@
+name: C3 NEXTGEN verified KRX resume and full no-send replay
+on:
+  push:
+    branches: ['research/premarket-swing-20261203']
+    paths: ['.github/workflows/research_c3_nextgen_resume_integration.yml', 'research/premarket/nextgen_resume_source.py', 'research/premarket/resume_full_no_send.py', 'research/premarket/test_nextgen_resume_source.py']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: c3-nextgen-research-resume-verification
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/research/premarket-swing-20261203' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/official_raw_resume.py
+            /research/premarket/recover_official_panel.py
+            /research/premarket/restore_krx_checkpoints.py
+            /research/premarket/nextgen_resume_source.py
+            /research/premarket/resume_full_no_send.py
+            /research/premarket/test_nextgen_resume_source.py
+      - uses: actions/checkout@v4
+        with:
+          ref: '62f948507f6157cf4dd38aefd7853f54fe71a293'
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/*.py
+            /.github/workflows/c3_top5_daily_telegram.yml
+            /release_checks/nextgen/operating_mode.json
+            /receipts/c3_top5_daily/*.json
+            /reports/c3_paper/paper_ledger.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing calendar and renderer only
+        run: |
+          python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
+          sudo apt-get update -qq && sudo apt-get install -y fonts-nanum >/dev/null
+      - name: Verify exact source artifacts and original read-only history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p evidence
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          repo='shdmfpsj-beep/krx-auto-scanner'
+          pins=[
+            ('prior',48184276951,16229652843,'b4410f191297e8130b14cf5ddc2b39f2d9802d5c0db21696b28daed9f69a3be4'),
+            ('partial',48427670963,16346718648,'992fc0ff149e85a6086d18721bf65dd32da0c3c335ba87aaa72da2d185afd383'),
+            ('financial',48465179818,16363303835,'d120de42e5f856ea8605b38bdab0b647ae8822d243e63c0f821f26ba795bbed7'),
+          ]
+          for which,run,aid,sha in pins:
+              listing=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}/artifacts']))
+              rows=[r for r in listing['artifacts'] if r['id']==aid]
+              if len(rows)!=1 or rows[0]['expired'] or rows[0]['digest']!='sha256:'+sha:
+                  raise SystemExit(f'{which}: pinned original missing or changed')
+              dest=Path('evidence',which+'.zip')
+              with dest.open('xb') as f:
+                  subprocess.run(['gh','api',f'repos/{repo}/actions/artifacts/{aid}/zip'],stdout=f,check=True,timeout=60)
+              with dest.open('rb') as f:
+                  if hashlib.file_digest(f,'sha256').hexdigest()!=sha:
+                      raise SystemExit(f'{which}: downloaded digest mismatch')
+          PY
+          test "$(git -C pinned-nextgen rev-parse HEAD)" = '62f948507f6157cf4dd38aefd7853f54fe71a293'
+          test "$(git -C pinned-nextgen hash-object .github/workflows/c3_top5_daily_telegram.yml)" = '8838fc89a72fdbe5bdadb064dfc587db16f79f9b'
+      - name: Run pinned NEXTGEN from sealed cache through classification and PNG with no KRX, DART or Telegram transport
+        env:
+          PYTHONPATH: pinned-nextgen/scripts:research/premarket
+        run: |
+          set -euo pipefail
+          python -m unittest -q test_nextgen_resume_source
+          python research/premarket/resume_full_no_send.py \
+            --prior evidence/prior.zip --partial evidence/partial.zip --fin evidence/financial.zip \
+            --out evidence/integrated --receipts pinned-nextgen/receipts/c3_top5_daily \
+            --ledger pinned-nextgen/reports/c3_paper/paper_ledger.json --fonts /usr/share/fonts/truetype/nanum \
+            --mode pinned-nextgen/release_checks/nextgen/operating_mode.json --render pinned-nextgen/scripts/c3_all_candidate_report.py
+          python - <<'PY'
+          import json
+          p=json.load(open('evidence/integrated/proof.json'))
+          expected=dict(restored_payloads=120,raw_market_symbols=2770,technical_count=24,duplicate_removed=2,
+                        top5=0,watch=0,review=21,rejected=1,errors=0,png_verified=24,telegram_sends=0,
+                        production_applied=False,delivery_authorized=False,krx_requests=0,dart_requests=0)
+          for k,v in expected.items():
+              if p.get(k)!=v:raise SystemExit(f'Result drift: {k}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c3-nextgen-resume-no-send-proof
+          path: evidence/integrated/proof.json
+          if-no-files-found: error
+          retention-days: 14
