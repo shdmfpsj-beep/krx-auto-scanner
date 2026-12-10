@@ -22,7 +22,7 @@ URL = 'https://data-dbg.krx.co.kr/svc/apis/sto/'
 def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False) + '\n').encode()
 
-def inspect(path, pin, prefix, asof):
+def inspect(path, pin, prefix, asof, *, work_checkpoint=False):
     with path.open('rb') as f:
         if sha256_file(f) != pin:
             raise ValueError('ARCHIVE_SHA_MISMATCH')
@@ -41,18 +41,26 @@ def inspect(path, pin, prefix, asof):
                 raise ValueError('ARCHIVE_WRONG_TARGET')
             # A matching digest authenticates bytes against the caller's pin,
             # but is not by itself proof that the bytes came from NEXTGEN.
-            if ('mode' in receipt or 'research_recovery_provenance.json' in names
-                    or receipt.get('schema') != 'C3_TOP5_DAILY_V1'):
-                raise ValueError('EXPECTED_NATIVE_NEXTGEN_RECEIPT')
-            if prefix == 'krx_source/' and (
-                receipt.get('stage') != 'TECHNICAL_PREVIEW_COMPLETE'
-                or receipt.get('source') not in ('LIVE_KRX_API', 'VERIFIED_SAME_SESSION_ARCHIVE')
-            ):
-                raise ValueError('EXPECTED_COMPLETE_COLLECTION_RECEIPT')
-            if prefix not in ('krx_source/', 'krx_live_attempt/'):
-                raise ValueError('UNSUPPORTED_ARCHIVE_SOURCE_PREFIX')
-            if prefix == 'krx_live_attempt/' and (receipt.get('stage'),receipt.get('status')) != ('DATA_COLLECTION','SOURCE_DATA_ERROR'):
-                raise ValueError('EXPECTED_FAILED_COLLECTION_RECEIPT')
+            if work_checkpoint:
+                if (receipt.get('schema')!='C3_WORK_KRX_CHECKPOINT_V1'
+                    or prefix!='krx_live_attempt/' or receipt.get('status') not in ('COMPLETE','PARTIAL')
+                    or receipt.get('delivery_authorized') is not False
+                    or receipt.get('regular_session_certified') is not False
+                    or receipt.get('corporate_actions_certified') is not False):
+                    raise ValueError('INVALID_WORK_CHECKPOINT_RECEIPT')
+            else:
+                if ('mode' in receipt or 'research_recovery_provenance.json' in names
+                        or receipt.get('schema') != 'C3_TOP5_DAILY_V1'):
+                    raise ValueError('EXPECTED_NATIVE_NEXTGEN_RECEIPT')
+                if prefix == 'krx_source/' and (
+                    receipt.get('stage') != 'TECHNICAL_PREVIEW_COMPLETE'
+                    or receipt.get('source') not in ('LIVE_KRX_API', 'VERIFIED_SAME_SESSION_ARCHIVE')
+                ):
+                    raise ValueError('EXPECTED_COMPLETE_COLLECTION_RECEIPT')
+                if prefix not in ('krx_source/', 'krx_live_attempt/'):
+                    raise ValueError('UNSUPPORTED_ARCHIVE_SOURCE_PREFIX')
+                if prefix == 'krx_live_attempt/' and (receipt.get('stage'),receipt.get('status')) != ('DATA_COLLECTION','SOURCE_DATA_ERROR'):
+                    raise ValueError('EXPECTED_FAILED_COLLECTION_RECEIPT')
             found = {}
             for n in names:
                 if not n.startswith(prefix) or not (m := NAMING.fullmatch(n[len(prefix):])):
@@ -186,3 +194,4 @@ if __name__ == '__main__':
     p.add_argument('--cache',type=Path,help='Optional private, persistent research cache directory')
     a=p.parse_args()
     print(json_bytes(recover(Path(a.failed[0]),a.failed[1],Path(a.previous[0]),a.previous[1],a.asof,a.previous[2],a.out,a.cache)).decode(),end='')
+
