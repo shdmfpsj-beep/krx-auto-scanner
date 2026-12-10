@@ -14,7 +14,7 @@ class RecoveryTests(unittest.TestCase):
             p=Path(d)/'fail.zip'; raw=b'{"OutBlock_1":[]}'
             n='ksq_bydd_trd_20261209'
             with ZipFile(p,'w') as z:
-                z.writestr('receipt.json',json.dumps(dict(asof='20261209',stage='DATA_COLLECTION',status='SOURCE_DATA_ERROR')))
+                z.writestr('receipt.json',json.dumps(dict(schema='C3_TOP5_DAILY_V1',asof='20261209',stage='DATA_COLLECTION',status='SOURCE_DATA_ERROR')))
                 z.writestr('krx_live_attempt/'+n+'.json',raw)
                 z.writestr('krx_live_attempt/'+n+'.meta.json',json.dumps(dict(
                     file=n+'.json',endpoint='ksq_bydd_trd',asof='20261209',
@@ -25,6 +25,32 @@ class RecoveryTests(unittest.TestCase):
                 inspect(p,pin,'krx_live_attempt/','20261209')
             with self.assertRaisesRegex(ValueError,'ARCHIVE_SHA_MISMATCH'):
                 inspect(p,'0'*64,'krx_live_attempt/','20261209')
+    def test_complete_source_requires_native_receipt_even_with_matching_pin(self):
+        receipt = dict(schema='C3_TOP5_DAILY_V1', asof='20261209',
+                       stage='TECHNICAL_PREVIEW_COMPLETE', source='LIVE_KRX_API')
+        cases = [
+            ({'mode': 'OFFLINE_RESEARCH_RECOVERY_NOT_NATIVE'}, (), 'EXPECTED_NATIVE_NEXTGEN_RECEIPT'),
+            ({}, ('research_recovery_provenance.json',), 'EXPECTED_NATIVE_NEXTGEN_RECEIPT'),
+            ({'schema': 'RESEARCH_V1'}, (), 'EXPECTED_NATIVE_NEXTGEN_RECEIPT'),
+            ({'stage': 'DATA_COLLECTION'}, (), 'EXPECTED_COMPLETE_COLLECTION_RECEIPT'),
+            ({'source': 'UNVERIFIED'}, (), 'EXPECTED_COMPLETE_COLLECTION_RECEIPT'),
+            ({}, (), None),
+        ]
+        with TemporaryDirectory() as d:
+            for i, (overrides, markers, error) in enumerate(cases):
+                with self.subTest(overrides=overrides, markers=markers):
+                    p = Path(d) / f'case-{i}.zip'
+                    with ZipFile(p, 'w') as z:
+                        z.writestr('receipt.json', json.dumps(receipt | overrides))
+                        for m in markers:
+                            z.writestr(m, '{}')
+                    pin = hashlib.sha256(p.read_bytes()).hexdigest()
+                    if error:
+                        with self.assertRaisesRegex(ValueError, error):
+                            inspect(p, pin, 'krx_source/', '20261209')
+                    else:
+                        self.assertEqual(inspect(p, pin, 'krx_source/', '20261209')[0], receipt)
+
     def test_fresh_must_supply_both_target_markets_and_match_overlap(self):
         t=datetime.fromisoformat('2026-12-10T08:05:00+09:00')
         prior=['20261207','20261208'];days=['20261208','20261209']

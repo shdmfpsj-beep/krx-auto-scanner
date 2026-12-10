@@ -35,8 +35,22 @@ def inspect(path, pin, prefix, asof):
             if sum(m.file_size for m in members) > MAX_EXPANDED:
                 raise ValueError('ARCHIVE_TOO_LARGE')
             receipt = json.loads(z.read('receipt.json'))
+            if not isinstance(receipt, dict):
+                raise ValueError('INVALID_ARCHIVE_RECEIPT')
             if receipt.get('asof') != asof:
                 raise ValueError('ARCHIVE_WRONG_TARGET')
+            # A matching digest authenticates bytes against the caller's pin,
+            # but is not by itself proof that the bytes came from NEXTGEN.
+            if ('mode' in receipt or 'research_recovery_provenance.json' in names
+                    or receipt.get('schema') != 'C3_TOP5_DAILY_V1'):
+                raise ValueError('EXPECTED_NATIVE_NEXTGEN_RECEIPT')
+            if prefix == 'krx_source/' and (
+                receipt.get('stage') != 'TECHNICAL_PREVIEW_COMPLETE'
+                or receipt.get('source') not in ('LIVE_KRX_API', 'VERIFIED_SAME_SESSION_ARCHIVE')
+            ):
+                raise ValueError('EXPECTED_COMPLETE_COLLECTION_RECEIPT')
+            if prefix not in ('krx_source/', 'krx_live_attempt/'):
+                raise ValueError('UNSUPPORTED_ARCHIVE_SOURCE_PREFIX')
             if prefix == 'krx_live_attempt/' and (receipt.get('stage'),receipt.get('status')) != ('DATA_COLLECTION','SOURCE_DATA_ERROR'):
                 raise ValueError('EXPECTED_FAILED_COLLECTION_RECEIPT')
             found = {}
