@@ -1,0 +1,47 @@
+from datetime import datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import Mock, patch
+import json
+from work_krx_checkpoint import collect_panel, run_matches, BRANCH, WORKFLOW
+from nextgen_resume_source import collect_resumed
+import test_nextgen_resume_source as prior
+from test_nextgen_resume_source import ASOF, NOW, response, ENDPOINTS
+
+class WorkCheckpointTests(TestCase):
+    def test_before_cutoff_never_contacts_source_or_catalog(self):
+        with TemporaryDirectory() as td:
+            client=Mock()
+            with patch('work_krx_checkpoint.approved_capture_start',return_value=datetime.fromisoformat('2026-12-11T08:00:00+09:00')):
+                with self.assertRaisesRegex(ValueError,'WAIT_FOR_NEXT_TRADING_DAY'):
+                    collect_panel('20261210',Path(td),client=client,key='not-used',now=datetime.fromisoformat('2026-12-11T07:59:59+09:00'))
+            client.call.assert_not_called()
+            self.assertEqual(json.loads((Path(td)/'gate.json').read_text())['krx_requests'],0)
+
+    def test_research_artifact_run_policy(self):
+        r=dict(id=123,path=WORKFLOW,head_branch=BRANCH,event='push',status='completed',
+            repository={'full_name':'shdmfpsj-beep/krx-auto-scanner'},
+            head_repository={'full_name':'shdmfpsj-beep/krx-auto-scanner'},
+            created_at='2026-12-09T00:00:00+00:00')
+        self.assertTrue(run_matches(r,NOW,99))
+        for key,val in [('head_branch','main'),('path','untrusted.yml'),('event','pull_request')]:
+            self.assertFalse(run_matches({**r,key:val},NOW,99))
+
+    def test_historical_archive_guard_prevents_mass_refetch(self):
+        with TemporaryDirectory() as td, patch('work_krx_checkpoint.approved_capture_start',return_value=NOW),              patch('work_krx_checkpoint.expected_sessions',return_value=['20261208','20261210']),              patch('work_krx_checkpoint.work_pins',return_value=[]),              patch('work_krx_checkpoint.initial_pins',return_value=[]),              patch('work_krx_checkpoint.LiveKRX') as live:
+            with self.assertRaisesRegex(ValueError,'HISTORICAL_SLOT_MISSING'):
+                collect_panel('20261210',Path(td),client=Mock(),key='ignored',now=NOW)
+            live.assert_not_called()
+
+class PreservationTests(TestCase):
+    setUp=prior.ResumedCollectTests.setUp
+    collect=prior.ResumedCollectTests.collect
+    def test_other_market_preserved_even_if_first_request_fails(self):
+        self.live.fetch.side_effect=TimeoutError('test')
+        with self.assertRaises(TimeoutError):
+            self.collect({(ASOF, ENDPOINTS['KOSDAQ']):response('KOSDAQ')},self.live)
+        self.assertTrue((self.root/'krx_live_attempt'/f"{ENDPOINTS['KOSDAQ']}_{ASOF}.json").is_file())
+        diag=json.loads((self.root/'resume_source_diagnostics.json').read_text())
+        self.assertEqual((diag['preserved_slots'],diag['pending_slots']),(1,1))
+        self.assertFalse((self.root/'krx_source_manifest.json').exists())
