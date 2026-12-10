@@ -11,7 +11,8 @@ from official_raw_resume import RawResumeCache
 from recover_official_panel import inspect
 from restore_krx_checkpoints import SCOPE
 
-PREFIX = {'complete': 'krx_source/', 'partial': 'krx_live_attempt/'}
+PREFIX = {'complete': 'krx_source/', 'partial': 'krx_live_attempt/',
+          'work_complete': 'krx_live_attempt/', 'work_partial': 'krx_live_attempt/'}
 UTC = ZoneInfo('UTC')
 KST = ZoneInfo('Asia/Seoul')
 
@@ -43,8 +44,11 @@ def collect_resumed(asof, root, archives, now, live=None):
                 or artifact in ids or origin_day > asof):
             raise ValueError('INVALID_OR_DUPLICATE_CAPTURE_ORIGIN')
         ids.add(artifact)
-        _, recovered = inspect(Path(path), pin, PREFIX[kind], origin_day)
-        if kind == 'complete' and set(recovered) != {
+        if kind.startswith('work_'):
+            _, recovered = inspect(Path(path), pin, PREFIX[kind], origin_day, work_checkpoint=True)
+        else:
+            _, recovered = inspect(Path(path), pin, PREFIX[kind], origin_day)
+        if kind in ('complete','work_complete') and set(recovered) != {
             (d, e) for d in expected_sessions(origin_day) for e in ENDPOINTS.values()
         }:
             raise ValueError('ARCHIVE_MARKED_COMPLETE_BUT_MISSING')
@@ -68,6 +72,10 @@ def collect_resumed(asof, root, archives, now, live=None):
     payloads, reused, requested = {}, 0, 0
     diag = dict(asof=asof, trade_approved=False, telegram_sends=0)
     try:
+        for (day,ep),(raw,meta,rows,digest,_) in slots.items():
+            name=ep+'_'+day
+            exclusive_bytes(received/(name+'.json'),raw)
+            exclusive_bytes(received/(name+'.meta.json'),meta)
         for day in reversed(days):
             for market, ep in ENDPOINTS.items():
                 key = (day, ep)
@@ -100,8 +108,10 @@ def collect_resumed(asof, root, archives, now, live=None):
             exclusive_bytes(root/'krx_source'/p.name,p.read_bytes())
         diag.update(state='RESEARCH_SOURCE_READY',verification=verification)
     finally:
-        diag.update(reused=reused, requested=requested, pending_slots=len(expected)-len(payloads),
-                    authenticated_slots_before_fetch=len(slots))
+        captured = {k for k in expected if (received/(k[1]+'_'+k[0]+'.json')).is_file()
+                    and (received/(k[1]+'_'+k[0]+'.meta.json')).is_file()}
+        diag.update(reused=reused, requested=requested, pending_slots=len(expected-captured),
+                    authenticated_slots_before_fetch=len(slots), preserved_slots=len(captured))
         diag.setdefault('state','SOURCE_DATA_PENDING_OR_ERROR_NO_SEND')
         write(root/'resume_source_diagnostics.json',diag)
     provenance = dict(source='RESEARCH_VERIFIED_INCREMENTAL_KRX_RAW',asof=asof,
@@ -110,3 +120,4 @@ def collect_resumed(asof, root, archives, now, live=None):
     write(root/'krx_source_manifest.json',dict(schema='C3_RESEARCH_RESUMED_RAW_SOURCE_V1',
         session_dates=days,**provenance))
     return payloads, provenance
+
