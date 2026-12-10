@@ -1,0 +1,48 @@
+name: C3 December 9 missing debt note layout audit (research only)
+on:
+  push:
+    branches: [research/premarket-swing-20261203]
+    paths: ['.github/workflows/research_c3_debt_note_layout_20261209.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/research/premarket-swing-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/debt_note_layout_audit.py
+            /research/premarket/debt_note_samples_20261209.json
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/c3_dart_document_evidence.py
+            /scripts/c3_dart_normalization.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare structure of three exact dated original annual notes
+        env:
+          PYTHONPATH: pinned/scripts
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: |
+          python research/premarket/debt_note_layout_audit.py research/premarket/debt_note_samples_20261209.json "$RUNNER_TEMP/debt-layout-proof.json"
+      - name: Retain schema diagnosis only (no raw documents or approvals)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-dec9-debt-layout
+          path: ${{ runner.temp }}/debt-layout-proof.json
+          retention-days: 3
+          if-no-files-found: error
