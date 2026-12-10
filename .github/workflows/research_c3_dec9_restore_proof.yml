@@ -1,0 +1,69 @@
+name: C3 December 9 sealed artifact restore (research, no send)
+on:
+  push:
+    branches: [research/premarket-swing-20261203]
+    paths: ['.github/workflows/research_c3_dec9_restore_proof.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/research/premarket-swing-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/premarket
+            scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare only the calendar validation runtime
+        run: python -m pip install --disable-pip-version-check exchange-calendars==4.13.2
+      - name: Retrieve and check the two original Actions archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 -p "$RUNNER_TEMP/c3-origins"
+          cd "$RUNNER_TEMP/c3-origins"
+          fetch() {
+            local run="$1" artifact="$2" hash="$3" dest="$4" start="$SECONDS"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" > "$dest.meta"
+            jq -e --argjson id "$artifact" --argjson run "$run" --arg digest "sha256:$hash" \
+              '.id == $id and .workflow_run.id == $run and .expired == false and .digest == $digest' "$dest.meta" >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$dest"
+            echo "$hash  $dest" | sha256sum -c
+            echo "Upstream run $run artifact $artifact downloaded and matched in $((SECONDS-start))s"
+          }
+          fetch 48184276951 16229652843 b4410f191297e8130b14cf5ddc2b39f2d9802d5c0db21696b28daed9f69a3be4 previous.zip
+          fetch 48427670963 16346718648 992fc0ff149e85a6086d18721bf65dd32da0c3c335ba87aaa72da2d185afd383 partial.zip
+      - name: Restore historical 118 slots, then fill only two missing slots
+        env:
+          PYTHONPATH: scripts:research/premarket
+        run: |
+          set -euo pipefail
+          origins="$RUNNER_TEMP/c3-origins"
+          out="$RUNNER_TEMP/c3-proof"
+          mkdir -m 700 "$out"
+          prior=(--archive complete 20261208 b4410f191297e8130b14cf5ddc2b39f2d9802d5c0db21696b28daed9f69a3be4 16229652843 "$origins/previous.zip")
+          partial=(--archive partial 20261209 992fc0ff149e85a6086d18721bf65dd32da0c3c335ba87aaa72da2d185afd383 16346718648 "$origins/partial.zip")
+          script=research/premarket/restore_krx_checkpoints.py
+          time python "$script" --target 20261209 --cutoff '2026-12-10T09:00:00+09:00' --cache "$RUNNER_TEMP/c3-slots" "${prior[@]}" > "$out/prior.json"
+          jq -e '.hit_count == 118 and (.pending | sort_by(.market)) == [{"date":"20261209","market":"KOSDAQ"},{"date":"20261209","market":"KOSPI"}] and (.delivery_authorized|not)' "$out/prior.json" >/dev/null
+          time python "$script" --target 20261209 --cutoff '2026-12-10T09:00:00+09:00' --cache "$RUNNER_TEMP/c3-slots" "${prior[@]}" "${partial[@]}" > "$out/full.json"
+          jq -e '.hit_count == 120 and (.pending|length) == 0 and ([.rows[] | select((.origins|length)==2)]|length)==35 and (.delivery_authorized|not)' "$out/full.json" >/dev/null
+          if python "$script" --target 20261209 --cutoff '2026-12-10T08:00:00+09:00' --cache "$RUNNER_TEMP/c3-late" "${prior[@]}" "${partial[@]}" > /dev/null 2>"$RUNNER_TEMP/late.stderr"; then exit 1; fi
+          grep -q CHECKPOINT_OBSERVED_AFTER_CUTOFF "$RUNNER_TEMP/late.stderr"
+          test ! -d "$RUNNER_TEMP/c3-late" || test -z "$(find "$RUNNER_TEMP/c3-late" -type f -print -quit)"
+          echo 'PROVENANCE_RESTORE_PASS prior=118 full=120 missing=0 dual=35 late_input_rejected=1 no_send=1'
+      - name: Retain only provenance receipts, never raw sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-c3-dec9-restore-provenance
+          path: ${{ runner.temp }}/c3-proof/*.json
+          retention-days: 3
+          if-no-files-found: error
