@@ -1,5 +1,6 @@
 """Reuse the existing NEXTGEN engine on one verified common KRX source; no send."""
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import subprocess
 import sys
 from time import monotonic
 from work_krx_financial_resume import collect
+from work_krx_public_evidence import export
 from work_krx_proof_audit import research_selection
 
 from c3_balanced_validation import embedded, recent_signals, verify_images, write, REPO
@@ -81,6 +83,7 @@ c3_source_archive.collect_source=restored
     fin=collect(read(out/'financial_input.json'),out/'finance_work',checkpoint.resolve(),fenv,
         REPO/'scripts/c3_top5_dart_bridge.py')
     write(out/'issuer.json',fin)
+    export(fin,out/'finance_work'/'local_public_snapshot_cache',out/'public_statement_evidence.json',datetime.now(timezone.utc))
     if fin.get('asof')!=asof or fin.get('aggregate_policy')!='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2' or fin.get('trade_approved') is not False:
         raise ValueError('FINANCE_WRONG_DATE_OR_POLICY')
     native_selection=select(geometry,fin)

@@ -2,11 +2,11 @@ name: Work KRX incremental stability — no send
 on:
   push:
     branches: ['work/krx-incremental-stability-20261211']
-    paths: ['.github/workflows/work_krx_incremental_validation.yml','research/premarket/work_krx*.py','research/premarket/test_work_krx*.py']
+    paths: ['.github/workflows/work_krx_incremental_validation.yml','research/premarket/work_krx*.py','research/premarket/test_work_krx*.py','research/premarket/nextgen_resume_source.py','research/premarket/work_krx_run_request.txt']
   workflow_dispatch:
     inputs:
       asof:
-        description: 'Exact KRX trading date YYYYMMDD; only after next session 08:00 KST'
+        description: 'Exact KRX trading date YYYYMMDD; only after next calendar day 08:00 KST'
         type: string
         required: true
         default: '20261210'
@@ -22,7 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      TARGET_DATE: ${{ inputs.asof || '20261210' }}
       PYTHONPATH: pinned-nextgen/scripts:research/premarket
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +45,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Resolve explicit no-send request or offline audit
+        id: mode
+        run: python research/premarket/work_krx_run_mode.py
       - name: Install unchanged runtime
         run: |
           python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
@@ -53,36 +55,49 @@ jobs:
       - name: Run source regression tests and verify pinned production
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
-          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit
+          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation
       - name: Verify archived successful execution without KRX or DART requests
-        if: github.event_name == 'push'
+        if: steps.mode.outputs.live == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
+        run: |
+          python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
+          python research/premarket/work_krx_next_preflight.py --out evidence/audit/next_preflight.json
       - name: Upload archived execution audit
-        if: github.event_name == 'push'
+        if: steps.mode.outputs.live == 'false'
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-proof-audit-${{ github.run_attempt }}
-          path: evidence/audit/proof_audit.json
+          path: evidence/audit/
           if-no-files-found: error
           retention-days: 14
       - name: Preflight before KST 08:00; otherwise proceed to exact-date collection
         id: gate
-        if: github.event_name == 'workflow_dispatch'
+        if: steps.mode.outputs.live == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p evidence/checkpoint
-          if python -c 'from datetime import datetime; from zoneinfo import ZoneInfo; from nextgen_resume_source import approved_capture_start; import os,sys; sys.exit(0 if datetime.now(ZoneInfo("Asia/Seoul"))>=approved_capture_start(os.environ["TARGET_DATE"]) else 1)'; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            python research/premarket/work_krx_checkpoint.py --asof "$TARGET_DATE" --root evidence/checkpoint --offline
-            cat evidence/checkpoint/preflight.json
-            echo "WAIT_FOR_NEXT_TRADING_DAY_0800_KST — no KRX request; rerun after cutoff"
-            exit 2
-          fi
+          python - <<'PYCODE'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from nextgen_resume_source import approved_capture_start
+          from c3_source_archive import write
+          import os
+          now=datetime.now(ZoneInfo("Asia/Seoul"))
+          asof=os.environ["TARGET_DATE"]
+          try:
+              earliest=approved_capture_start(asof)
+          except ValueError:
+              write("evidence/checkpoint/gate.json",dict(asof=asof,state="INVALID_TARGET_SESSION",krx_requests=0,delivery_authorized=False))
+              raise
+          state="READY" if now>=earliest else "WAIT_FOR_NEXT_CALENDAR_DAY_0800_KST"
+          write("evidence/checkpoint/gate.json",dict(asof=asof,state=state,approved_start=earliest.isoformat(),checked_at=now.isoformat(),krx_requests=0,delivery_authorized=False))
+          if now<earliest:
+              raise SystemExit(2)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("ready=true\n")
+          PYCODE
       - name: Restore shared original data; request only missing target markets
         id: source
         if: steps.gate.outputs.ready == 'true'
@@ -128,7 +143,7 @@ jobs:
           path: evidence/issuer_checkpoints
           key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish diagnostics and PNG; do not export financial cache or credentials
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && steps.mode.outputs.live == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-krx-no-send-proof-${{ github.run_attempt }}
@@ -149,6 +164,7 @@ jobs:
             evidence/analysis/geometry.json
             evidence/analysis/pool.json
             evidence/analysis/issuer.json
+            evidence/analysis/public_statement_evidence.json
             evidence/analysis/selection.json
             evidence/analysis/selection_native.json
             evidence/analysis/all_candidate_report/

@@ -21,6 +21,10 @@ WORKFLOW='.github/workflows/work_krx_incremental_validation.yml'
 INITIAL=((48184276951,16229652843,'b4410f191297e8130b14cf5ddc2b39f2d9802d5c0db21696b28daed9f69a3be4'),
          (48427670963,16346718648,'992fc0ff149e85a6086d18721bf65dd32da0c3c335ba87aaa72da2d185afd383'))
 KST=ZoneInfo('Asia/Seoul')
+# Anchor survives unrelated offline audit pushes; expires naturally.
+ANCHOR_RUN=48733916118
+ANCHOR_ARTIFACT=16496083532
+ANCHOR_DIGEST='sha256:af487699da521d40f6aa5ff6e7cc94bacdafe4aa7ef5a1451cd5321462888f50'
 
 def run_matches(r, cutoff, current_id):
     try:
@@ -42,8 +46,16 @@ def work_pins(client, asof, cutoff, materialize, current_id, attempt):
     rows=listing.get('workflow_runs')
     if not isinstance(rows,list):
         raise ValueError('WORK_RUN_CATALOG_MISSING')
+    # Audit-only pushes must not evict the latest established source checkpoint.
+    # Scan up to 20 recent runs; the verified initial anchor also gives a
+    # bounded recovery route when the first successful checkpoint ages out.
+    rows=rows[:20]
+    if not any(r.get('id')==ANCHOR_RUN for r in rows) and '20261210' in expected_sessions(asof)[-6:]:
+        rows.append(client.call(f'actions/runs/{ANCHOR_RUN}'))
     result=[]
-    for r in rows[:6]:
+    expected={(d,e) for d in expected_sessions(asof) for e in ENDPOINTS.values()}
+    covered={}
+    for r in rows:
         if not run_matches(r,cutoff,current_id): continue
         listing=client.call(f"actions/runs/{r['id']}/artifacts?per_page=100")
         arts=listing['artifacts']
@@ -59,6 +71,8 @@ def work_pins(client, asof, cutoff, materialize, current_id, attempt):
                 raise ValueError('WORK_ARTIFACT_RUN_MISMATCH')
             if not datetime.fromisoformat(item['created_at'])<=cutoff<datetime.fromisoformat(item['expires_at']):
                 continue
+            if item['id']==ANCHOR_ARTIFACT and item['digest']!=ANCHOR_DIGEST:
+                raise ValueError('ANCHOR_ARTIFACT_DIGEST_MISMATCH')
             path=materialize(item)
             pin=item['digest'].removeprefix('sha256:')
             from zipfile import ZipFile
@@ -69,7 +83,17 @@ def work_pins(client, asof, cutoff, materialize, current_id, attempt):
             if int(rec['run_id'])!=r['id'] or int(rec['run_attempt'])!=int(name[len(prefix):]):
                 raise ValueError('CHECKPOINT_RECEIPT_RUN_MISMATCH')
             kind='work_complete' if rec['status']=='COMPLETE' else 'work_partial'
+            usable={k:v[3] for k,v in slots.items() if k in expected}
+            if any(k in covered and covered[k]!=v for k,v in usable.items()):
+                raise ValueError('CHECKPOINT_OVERLAP_CONFLICT')
+            if usable.keys()<=covered.keys():
+                continue
+            covered.update(usable)
             result.append((kind,origin,pin,str(item['id']),str(path)))
+        # A full target panel is enough; otherwise older partial runs may
+        # still contain one target market, so do not stop at 118 slots.
+        if expected<=covered.keys():
+            break
     return result
 
 def initial_pins(client, cutoff, materialize):
@@ -128,12 +152,14 @@ def snapshot_receipt(asof,root,complete):
         regular_session_certified=False,corporate_actions_certified=False))
 
 def collect_panel(asof, root, *, client, key, now, offline=False, download=verified_zip):
+    if now.utcoffset() is None:
+        raise ValueError('ASOF_CUTOFF_TIMEZONE_REQUIRED')
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     if now<approved_capture_start(asof) and not offline:
-        write(root/'gate.json',dict(asof=asof,state='WAIT_FOR_NEXT_TRADING_DAY_0800_KST',
+        write(root/'gate.json',dict(asof=asof,state='WAIT_FOR_NEXT_CALENDAR_DAY_0800_KST',
              checked_at=now.isoformat(),krx_requests=0,delivery_authorized=False))
-        raise ValueError('WAIT_FOR_NEXT_TRADING_DAY_0800_KST')
+        raise ValueError('WAIT_FOR_NEXT_CALENDAR_DAY_0800_KST')
     started=monotonic()
     with TemporaryDirectory(prefix='c3-work-pins-') as tmp:
         downloaded={}

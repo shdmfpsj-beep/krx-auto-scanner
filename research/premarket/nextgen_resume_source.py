@@ -19,9 +19,14 @@ KST = ZoneInfo('Asia/Seoul')
 
 def approved_capture_start(asof):
     import exchange_calendars as xc
+    if not isinstance(asof, str) or not re.fullmatch(r'\d{8}', asof):
+        raise ValueError('INVALID_CAPTURE_DATE')
     day = date.fromisoformat(asof)
     krx = xc.get_calendar('XKRX', start=str(day-timedelta(days=10)), end=str(day+timedelta(days=14)))
-    return datetime.combine(krx.next_session(day.isoformat()).date(), time(8), KST)
+    if not krx.is_session(day.isoformat()):
+        raise ValueError('CAPTURE_TARGET_NOT_TRADING_SESSION')
+    # Capture policy is next calendar day, not next entry/trading session.
+    return datetime.combine(day + timedelta(days=1), time(8), KST)
 
 
 def collect_resumed(asof, root, archives, now, live=None):
@@ -35,7 +40,7 @@ def collect_resumed(asof, root, archives, now, live=None):
     root = Path(root)
     earliest = approved_capture_start(asof)
     if now < earliest:
-        raise ValueError('WAIT_FOR_NEXT_TRADING_DAY_0800_KST')
+        raise ValueError('WAIT_FOR_NEXT_CALENDAR_DAY_0800_KST')
     days = expected_sessions(asof)
     expected = {(d, ep) for d in days for ep in ENDPOINTS.values()}
     slots, proofs, ids = {}, {}, set()

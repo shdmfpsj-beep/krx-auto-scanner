@@ -14,7 +14,7 @@ class WorkCheckpointTests(TestCase):
         with TemporaryDirectory() as td:
             client=Mock()
             with patch('work_krx_checkpoint.approved_capture_start',return_value=datetime.fromisoformat('2026-12-11T08:00:00+09:00')):
-                with self.assertRaisesRegex(ValueError,'WAIT_FOR_NEXT_TRADING_DAY'):
+                with self.assertRaisesRegex(ValueError,'WAIT_FOR_NEXT_CALENDAR_DAY'):
                     collect_panel('20261210',Path(td),client=client,key='not-used',now=datetime.fromisoformat('2026-12-11T07:59:59+09:00'))
             client.call.assert_not_called()
             self.assertEqual(json.loads((Path(td)/'gate.json').read_text())['krx_requests'],0)

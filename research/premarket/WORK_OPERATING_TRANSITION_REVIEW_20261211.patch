@@ -1,0 +1,201 @@
+--- a/.github/workflows/c3_top5_daily_telegram.yml
++++ b/.github/workflows/c3_top5_daily_telegram.yml
+@@ -1,9 +1,6 @@
+ name: C3 TOP5 classic per-stock Telegram (user trades)
+ run-name: C3 TOP5 + WATCH5 ${{ inputs.asof || 'latest' }} · ${{ inputs.operation_request_id || github.event_name }}
+ on:
+-  schedule:
+-    # 08:00 KST Monday-Friday. GitHub may delay a scheduled event.
+-    - cron: '0 23 * * 0-4'
+   push:
+     branches: [main]
+     paths: ['scripts/c3_top5_session_policy.py']
+@@ -14,9 +11,9 @@
+         required: false
+         type: string
+       live_delivery:
+-        description: 'Owner current-session live delivery; uncheck for preview'
++        description: 'Preview by default; check only to request current-session live delivery'
+         required: false
+-        default: true
++        default: false
+         type: boolean
+       operation_request_id:
+         description: 'Leave blank for normal owner run; legacy recovery ID only'
+@@ -33,6 +30,11 @@
+         default: balanced
+         type: choice
+         options: [legacy, balanced]
++      reuse_work_krx_checkpoint:
++        description: 'Read exact-date shared Work panel (no-send only; live and test send must be unchecked)'
++        required: false
++        default: false
++        type: boolean
+ permissions:
+   contents: write
+   actions: read
+@@ -41,7 +43,8 @@
+   cancel-in-progress: false
+ jobs:
+   admit:
+-    # Existing session-policy deployment trigger is a strictly NO SEND preview.
++    # Only manual execution or existing deployment preview; shared source can never send.
++    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && ((!inputs.live_delivery && !inputs.test_send_telegram) || (!inputs.reuse_work_krx_checkpoint && inputs.live_delivery && inputs.asof == '' && inputs.operation_request_id == '') || (!inputs.reuse_work_krx_checkpoint && inputs.test_send_telegram && !inputs.live_delivery)))
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     outputs:
+@@ -94,6 +97,8 @@
+       C3_MANUAL_ASOF: ${{ inputs.asof }}
+       C3_MANUAL_LIVE_DELIVERY: ${{ inputs.live_delivery || 'false' }}
+       C3_OPERATION_REQUEST_ID: ${{ inputs.operation_request_id }}
++      C3_WORK_SHARED_PREVIEW: ${{ inputs.reuse_work_krx_checkpoint || 'false' }}
++      C3_WORK_TEST_SEND: ${{ inputs.test_send_telegram || 'false' }}
+       C3_KRX_CAPTURE_DIR: ${{ inputs.live_delivery && 'output/c3_top5/krx_source' || '' }}
+     steps:
+       - name: Use the validated Python runtime
+@@ -133,6 +138,13 @@
+             with urllib.request.urlopen(req,timeout=20) as r:module_code=base64.b64decode(json.load(r)['content']).decode()
+             ast.parse(module_code,filename=module)
+             Path('scripts',module).write_text(module_code)
++          if os.environ.get('C3_WORK_SHARED_PREVIEW') == 'true':
++            for module in ('native_shared_panel_intake.py','recover_official_panel.py','official_raw_resume.py'):
++              url='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/research/premarket/'+module+'?ref='+os.environ['GITHUB_SHA']
++              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
++              with urllib.request.urlopen(req,timeout=20) as r:module_code=base64.b64decode(json.load(r)['content']).decode()
++              ast.parse(module_code,filename=module)
++              Path('scripts',module).write_text(module_code)
+           print('EMBEDDED_PYTHON_SYNTAX_OK')
+           PY
+         env:
+@@ -178,7 +190,13 @@
+             receipt['session_policy']=plan
+             receipt['entry_valid_until']=plan['entry_valid_until']
+             receipt['asof']=plan['asof']
+-            source_payloads,provenance=collect_source(plan['asof'],root)
++            if os.environ.get('C3_WORK_SHARED_PREVIEW')=='true':
++              if os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch' or os.environ.get('C3_MANUAL_LIVE_DELIVERY')!='false' or os.environ.get('C3_WORK_TEST_SEND')!='false':
++                raise ValueError('WORK_SHARED_PANEL_REQUIRES_NO_SEND_PREVIEW')
++              from native_shared_panel_intake import shared_preview
++              source_payloads,provenance=shared_preview(plan['asof'],root,now,os.environ.get('GH_TOKEN',''))
++            else:
++              source_payloads,provenance=collect_source(plan['asof'],root)
+             receipt['source']=provenance['source']
+             receipt['source_provenance']=provenance
+             target=datetime.datetime.strptime(plan['asof'],'%Y%m%d').date()
+@@ -952,7 +970,7 @@
+           manual_live=approved_manual_delivery(os.environ,report.get('asof'),receipt.get('entry_valid_until'))
+           delivery.update(execution_event=os.environ.get('GITHUB_EVENT_NAME'),
+             operation_request_id=os.environ.get('C3_OPERATION_REQUEST_ID',''),
+-            delivery_mode='MANUAL_USER_APPROVED' if manual_live else 'SCHEDULED_PRODUCTION' if os.environ.get('GITHUB_EVENT_NAME')=='schedule' else 'PREVIEW')
++            delivery_mode='MANUAL_USER_APPROVED' if manual_live else 'PREVIEW')
+           if report.get('asof')!=receipt.get('asof'):
+             raise ValueError('ALL_CANDIDATE_DATE_MISMATCH')
+           if source.get('session_count',0)<60 or source.get('last_session')!=report.get('asof'):
+@@ -1027,12 +1045,16 @@
+             validated.append(p)
+           print('C3_FINAL_DELIVERY_PREFLIGHT_PASSED',report['asof'],len(validated))
+           event=os.environ.get('GITHUB_EVENT_NAME')
+-          on_main=os.environ.get('GITHUB_REF_NAME')=='main'
+           test_requested=os.environ.get('C3_TEST_SEND_TELEGRAM','').lower()=='true'
+           is_test=(event=='workflow_dispatch' and test_requested and
+             os.environ.get('GITHUB_REF_NAME')=='fix/c3-top5-confirmed-chart-20261120' and
+             os.environ.get('C3_MANUAL_ASOF','').strip()=='20261119' and report['asof']=='20261119')
+-          is_production=(event=='schedule' and on_main) or manual_live
++          is_production=(event=='workflow_dispatch' and manual_live and not os.environ.get('C3_MANUAL_ASOF') and not os.environ.get('C3_OPERATION_REQUEST_ID'))
++          if receipt.get('source')=='WORK_SHARED_RAW_PREVIEW_ONLY' or os.environ.get('C3_WORK_SHARED_PREVIEW')=='true':
++            if test_requested or manual_live:
++              raise ValueError('WORK_SHARED_PREVIEW_SEND_FORBIDDEN')
++            is_test=False
++            is_production=False
+           if test_requested and not is_test:
+             raise ValueError('TEST_SEND_REQUIRES_CORRECTED_CHART_BRANCH_ASOF_20261119')
+           if not (is_test or is_production):
+--- a/.github/workflows/c3_operating_recovery.yml
++++ b/.github/workflows/c3_operating_recovery.yml
+@@ -1,9 +1,5 @@
+-name: C3 operating incident verification and approved manual dispatch
++name: C3 operating incident verification (read-only)
+ on:
+-  schedule:
+-    # Check only for a missing 08:00 KST event; never retry a failed send.
+-    - cron: '27 23 * * 0-4'
+-    - cron: '57 23 * * 0-4'
+   pull_request:
+     paths:
+       - 'scripts/c3_delivery_authorization.py'
+@@ -40,38 +36,6 @@
+   group: c3-operating-incident-20261125
+   cancel-in-progress: false
+ jobs:
+-  missing_event:
+-    if: github.event_name == 'schedule'
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 5
+-    permissions:
+-      contents: write
+-      actions: write
+-    steps:
+-      - uses: actions/checkout@v4
+-        with:
+-          sparse-checkout: |
+-            /scripts/c3_schedule_guard.py
+-            /scripts/c3_operating_recovery.py
+-            /scripts/c3_delivery_authorization.py
+-            /scripts/c3_top5_session_policy.py
+-          sparse-checkout-cone-mode: false
+-          persist-credentials: false
+-      - uses: actions/setup-python@v5
+-        with:
+-          python-version: '3.12'
+-      - name: Install the existing reference calendar
+-        run: python -m pip install pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+-      - name: Admit one missing daily event without retrying any prior failure
+-        env:
+-          GH_TOKEN: ${{ github.token }}
+-        run: PYTHONPATH=scripts python scripts/c3_schedule_guard.py --recover
+-      - uses: actions/upload-artifact@v4
+-        if: always()
+-        with:
+-          name: c3-missing-event-admission
+-          path: output/c3_schedule_guard/
+-          retention-days: 30
+   verify:
+     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+     runs-on: ubuntu-latest
+@@ -157,36 +121,3 @@
+           name: c3-operating-recovery-verification
+           path: output/c3_operating_recovery/
+           retention-days: 30
+-  dispatch:
+-    needs: verify
+-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'C3 approved operational recovery 20261125') || startsWith(github.event.head_commit.message, 'C3 approved independent financial release 20261125') || startsWith(github.event.head_commit.message, 'C3 approved morning recovery 20261126'))
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 5
+-    permissions:
+-      contents: read
+-      actions: write
+-    steps:
+-      - uses: actions/checkout@v4
+-        with:
+-          sparse-checkout: |
+-            /scripts/c3_operating_recovery.py
+-            /scripts/c3_delivery_authorization.py
+-            /scripts/c3_top5_session_policy.py
+-          sparse-checkout-cone-mode: false
+-          persist-credentials: false
+-      - uses: actions/setup-python@v5
+-        with:
+-          python-version: '3.12'
+-      - name: Install existing reference calendar for the current-session gate
+-        run: python -m pip install pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+-      - name: Enable only if disabled and dispatch the approved real main workflow once
+-        env:
+-          GH_TOKEN: ${{ github.token }}
+-        run: PYTHONPATH=scripts python scripts/c3_operating_recovery.py --dispatch --out output/c3_operating_dispatch
+-      - uses: actions/upload-artifact@v4
+-        if: always()
+-        with:
+-          name: c3-operating-manual-dispatch
+-          path: output/c3_operating_dispatch/
+-          retention-days: 30
+-
