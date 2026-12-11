@@ -1,0 +1,7 @@
+# Work / DOTS research-only integration
+Inputs: pinned Work raw 16485086654 and proof 16496059751. Use a separate checkout of DOTS at 689e43d075244d8351fc151c7c7cf553658d4aad and NEXTGEN at d61f0912dba95361e2ab8a04149a0114b6c8c1d9; set PYTHONPATH to DOTS research/premarket and pinned NEXTGEN scripts, then run:
+```
+python work_ultimate_compare.py --raw 16485086654.zip --proof 16496059751.zip --out comparison
+python work_ultimate_mobile.py --comparison comparison/comparison.json --proof 16496059751.zip --out comparison/mobile.html
+```
+Whole-market price scan is as-of 20261210; 2770 raw, 2521 60-session technical series, 2656 valid attention observations. Native pool of 19 reproduced exact entry, stop, resistance and status. Independent route review adds zero actionable candidates and one watch-only (035720); its duplicate and finance status are unknown. 715 VCP-style contraction findings are diagnostic only, not admission. Native two duplicate exclusions are preserved. 15 native WATCH, 1 REVIEW (439260), 1 financial rejection and 2 duplicate exclusions. TOP A/B zero, not normal CASH. Native financial review 16, excluded 1. Growth observations use exact receipt and statement hash observations, not raw quarter assurance. Missing issued capital, same-date restrictions, corporate actions and sector-wide classification are not filled in. Sector relationship and total score are not certified. No live collection or sends. The fixed source pins make this a reproducible historical comparison, not a scheduled production scanner.
