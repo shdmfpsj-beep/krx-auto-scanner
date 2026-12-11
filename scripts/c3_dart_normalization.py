@@ -360,14 +360,14 @@ def normalize_notes(document, xbrl, identity, references, finance_costs=None, kn
     return result
 
 
-def enrich_financial_notes(cache, key, identity, references, metrics, audit, document_fetch=None):
+def enrich_financial_notes(cache, key, identity, references, metrics, audit, document_fetch=None, *, audit_only=False):
     from c3_dart_note_reconciliation import primary_debt_covered
     from c3_balanced_source_probe import DocumentCache
     from c3_dart_document_evidence import download_document
     docs=DocumentCache(cache.root/'documents')
     try:
         payloads=[]
-        for endpoint in ('document.xml','fnlttXbrl.xml'):
+        for endpoint in (('document.xml',) if audit_only else ('document.xml','fnlttXbrl.xml')):
             binary=docs.get(endpoint,identity['receipt_no'],'11011',key,document_fetch or download_document)
             if not zipfile.is_zipfile(io.BytesIO(binary)):
                 observed=inspect_archive(binary,identity['division'])
@@ -376,8 +376,16 @@ def enrich_financial_notes(cache, key, identity, references, metrics, audit, doc
                 if status not in ('013','014'):raise ValueError('NOTE_DOCUMENT_API_ERROR_'+str(status))
                 return dict(state='REVIEW_REQUIRED',reason='ORIGINAL_NOTE_FILE_UNAVAILABLE',api_status=status)
             payloads.append(binary)
-        floor=sum(v for v in metrics.get('debt_components',[]) if isinstance(v,(int,float)) and v>=0)
-        result=normalize_notes(*payloads,identity,references,metrics.get('finance_costs'),floor)
+        if audit_only:
+            # This is the exact dated annual receipt. Original document validation
+            # binds it to issuer, fiscal period and consolidation scope without
+            # reading debt-note tables or requesting an XBRL archive for them.
+            root,_,_=original_document(payloads[0],identity)
+            result=dict(state='VALIDATED_ORIGINAL_NOTE_EVIDENCE',identity=identity,
+                        metrics={},errors=[],audit=audit_note(root,identity['division'],identity['fiscal_year']))
+        else:
+            floor=sum(v for v in metrics.get('debt_components',[]) if isinstance(v,(int,float)) and v>=0)
+            result=normalize_notes(*payloads,identity,references,metrics.get('finance_costs'),floor)
         if result.get('errors'):raise ValueError('NOTE_FINANCIAL_COMPONENT_MISMATCH')
         if result.get('reason') in ('DOCUMENT_COMPANY_MISMATCH','DOCUMENT_PERIOD_MISMATCH'):
             raise ValueError(result['reason'])

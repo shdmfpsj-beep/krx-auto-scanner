@@ -657,7 +657,35 @@ def related_audit_receipt(payload, version):
     return max(returned & allowed)
 
 
-def collect_balanced(asof, stocks, key, today, cache, request=api_json, get_corps=corp_codes, document_fetch=None):
+def research_core_financial_risk(risk, metrics):
+    """Normalize research evidence only; keep unexplained and official core risks."""
+    skip={'interest_expense','interest_bearing_debt_excluding_leases','net_debt_excluding_leases',
+          'interest_coverage','INTEREST_COVERAGE_ROUNDING_REVIEW','DEBT_SERVICE_MITIGANTS_REVIEW',
+          'LOSS_PERSISTENCE_OR_TURNAROUND_EVIDENCE','LOSS_RECOVERY_CONTEXT_REVIEW'}
+    if (finite(metrics.get('interest_expense')) and metrics['interest_expense']<0
+            and not any(finite(metrics.get(k)) and metrics[k]<0 for k in
+                        ('current_assets','current_liabilities','cash'))):
+        skip.add('INVALID_NEGATIVE_BALANCE_OR_INTEREST')  # It's the interest, not a balance defect.
+    soft_veto={'EXISTING_LEVERAGE_CEILING_300PCT','RECENT_EXISTING_LEVERAGE_CEILING_300PCT',
+               'TWO_ANNUAL_LOSSES_AND_CURRENT_YTD_LOSS'}
+    pending=sorted(set(risk['mandatory_missing'])-skip)
+    failed=[v for v in risk['hard_failures'] if v not in soft_veto and v not in skip]
+    flags=[v for v in risk['risk_flags'] if v not in ('INTEREST_COVERAGE_BELOW_ONE_REVIEW',
+                                                      'EBITDA_AND_NET_DEBT_EXCLUDE_LEASE_ADJUSTMENTS')]
+    return risk|{'state':'FAIL' if failed else 'REVIEW_REQUIRED' if pending else 'PASS',
+        'mandatory_missing':pending,'hard_failures':failed,'risk_flags':flags,
+        'additional_checks_not_required_for_rejection':pending if failed else [],
+        'leverage_ceiling_pct':None,'leverage_policy_changed':True,
+        'financial_risk_scope':'RESEARCH_CORE_ONLY_NO_DELIVERY'}
+
+
+def notes_required(metrics, audit, *, research_core_only=False):
+    return audit.get('state')=='REVIEW_REQUIRED' or (not research_core_only and
+        any(metrics.get(k) is None for k in ('interest_expense','interest_bearing_debt_excluding_leases')))
+
+
+def collect_balanced(asof, stocks, key, today, cache, request=api_json, get_corps=corp_codes, document_fetch=None,
+                     *, _research_core_only=False):
     """Read only filings <= signal date; API rows must match selected receipts."""
     result = {"model": MODEL, "asof": asof.strftime("%Y%m%d"), "researched": [], "excluded": [],
               "status": "FAILED_FINANCIAL_EVIDENCE", "financial_data_complete": False,
@@ -792,20 +820,23 @@ def collect_balanced(asof, stocks, key, today, cache, request=api_json, get_corp
             audit['source_receipt_no']=audit_receipt
             # Source enrichment never replaces already-valid direct metrics or
             # an adverse audit opinion. A transport failure remains an error.
-            needs_notes=any(m.get(k) is None for k in ('interest_expense','interest_bearing_debt_excluding_leases')) or audit.get('state')=='REVIEW_REQUIRED'
-            decisive=assess(annual,interim,m,audit,profile,recent_metrics)['state']=='FAIL'
+            needs_notes=notes_required(m,audit,research_core_only=_research_core_only)
+            initial_risk=assess(annual,interim,m,audit,profile,recent_metrics)
+            if _research_core_only:
+                initial_risk=research_core_financial_risk(initial_risk,m)
+            decisive=initial_risk['state']=='FAIL'
             if needs_notes and not decisive and (request is api_json or document_fetch is not None):
                 from c3_dart_normalization import enrich_financial_notes
                 enriched=enrich_financial_notes(cache,key,dict(ticker=ticker,corp_code=company,
                     receipt_no=receipt,fiscal_year=year,report_code='11011',division=division,
                     filing_date=received.isoformat()),dict(Assets=annual['assets_krw'],
-                    Liabilities=annual['liabilities_krw'],Equity=annual['equity_krw']),m,audit,document_fetch)
+                    Liabilities=annual['liabilities_krw'],Equity=annual['equity_krw']),m,audit,document_fetch,**({'audit_only':True} if _research_core_only else {}))
                 item['note_normalization']=enriched
                 derived_metrics(m)
             risk = assess(annual, interim, m, audit, profile, recent_metrics)
             interest_source=m.get('metric_sources',{}).get('interest_expense',{})
             uncertainty=interest_source.get('reconciliation',{}).get('maximum_rounding_error_krw',0)
-            if uncertainty and finite(m.get('interest_expense')) and m['interest_expense']>0:
+            if not _research_core_only and uncertainty and finite(m.get('interest_expense')) and m['interest_expense']>0:
                 lower=m['operating_profit']/(m['interest_expense']+uncertainty)
                 m['interest_coverage_min_verified']=lower
                 if lower<1 and risk['state']!='FAIL':
@@ -814,7 +845,9 @@ def collect_balanced(asof, stocks, key, today, cache, request=api_json, get_corp
             if version['attachment_review_required']:
                 risk['mandatory_missing']=sorted(set(risk['mandatory_missing']+['ATTACHMENT_AMENDMENT_CONTENT_REVIEW']))
                 if risk['state']!='FAIL':risk['state']='REVIEW_REQUIRED'
-            quality = quality_score(m, annual, interim, recent_metrics)
+            if _research_core_only:
+                risk=research_core_financial_risk(risk,m)
+            quality = None if _research_core_only else quality_score(m, annual, interim, recent_metrics)
             item.update(annual_status=annual["status"], interim_status=interim["status"],
                 filing_date=received.isoformat(), annual_receipt_no=receipt,
                 interim_filing_date=interim_filing["receipt_date"], interim_receipt_no=interim_filing["receipt_no"],
@@ -875,6 +908,24 @@ def collect_balanced(asof, stocks, key, today, cache, request=api_json, get_corp
     else:
         result['status']='REVIEW_REQUIRED'
     return result
+
+
+def collect_research_core(*args, **kwargs):
+    """Opt-in issuer evidence only; output cannot be used as a NEXTGEN approval result."""
+    if '_research_core_only' in kwargs:
+        raise ValueError('RESERVED_RESEARCH_OPTION')
+    report=collect_balanced(*args,**kwargs,_research_core_only=True)
+    rows=[]
+    for row in report['researched']+report['excluded']:
+        view=dict(row)
+        view['research_accounting_state']=view.pop('financial_decision',None)
+        view.pop('financial_verdict',None)
+        view.pop('financial_risk_gate_pass',None)
+        view['trade_approved']=False
+        rows.append(view)
+    return {'schema':'ULTIMATE_RESEARCH_CORE_ISSUER_EVIDENCE_V1','asof':report['asof'],
+        'status':'RESEARCH_ONLY_NO_DELIVERY','rows':rows,'trade_approved':False,
+        'financial_data_complete':False,'delivery_enabled':False}
 
 
 def rejection_proven(item, asof):

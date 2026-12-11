@@ -73,8 +73,9 @@ def assess(code, n, g, scan, quality, risk, blocked, expiry):
         reasons.append('OVERHEAT_OR_UNVERIFIED')
     if risk['status'] == 'FAIL' or (n.get('financial_verdict') == 'REJECTED_FINANCIAL_RISK'
             and not (risk.get('risk_policy')=='WORK_MINIMAL_RISK_SHADOW_V1'
-                     and risk['status']=='REVIEW_REQUIRED'
-                     and 'PRIOR_HARD_RISK_RECONCILIATION_REQUIRED' in risk['pending'])):
+                     and (risk.get('research_archived_veto_reconciled') is True
+                          or (risk['status']=='REVIEW_REQUIRED'
+                              and 'PRIOR_HARD_RISK_RECONCILIATION_REQUIRED' in risk['pending'])))):
         reasons.append('HARD_FINANCIAL_OR_LISTING_RISK')
     if (not matching or g.get('geometry_validated') is not True
             or plan.get('valid') is not True or geometry.get('valid') is not True

@@ -145,34 +145,47 @@ def cash_risk(row, capital, listing_state=None):
             'blocked':sorted(blocked),'optional_missing':sorted(soft),'trade_approved':False}
 
 # Exact WORK b754d880 metric-only demotions. Unrecognized flags stay gating.
+RESEARCH_LEASE_AND_INTEREST_FLAGS = frozenset({
+    'interest_bearing_debt_excluding_leases','net_debt_excluding_leases','interest_expense',
+    'interest_coverage','INTEREST_COVERAGE_BELOW_ONE_REVIEW','INTEREST_COVERAGE_ROUNDING_REVIEW',
+    'DEBT_SERVICE_MITIGANTS_REVIEW','EBITDA_AND_NET_DEBT_EXCLUDE_LEASE_ADJUSTMENTS',
+})
+
 RESEARCH_OPTIONAL_METRIC_FLAGS = frozenset({
     'ANNUAL_GROSS_LEVERAGE_UNVERIFIED','RECENT_GROSS_LEVERAGE_UNVERIFIED',
     'LOSS_TREND_UNVERIFIED','CURRENT_OPERATING_LOSS_REVIEW','RECENT_LIQUIDITY_UNVERIFIED',
+    'LOSS_PERSISTENCE_OR_TURNAROUND_EVIDENCE','LOSS_RECOVERY_CONTEXT_REVIEW',
     'roe','roic','roe_pct','roic_pct','per','pbr','PER','PBR','ROE','ROIC',
 })
 RESEARCH_METRIC_ONLY_VETOES = frozenset({
     'ANNUAL_GROSS_LEVERAGE_OVER_EXISTING_CAP','RECENT_GROSS_LEVERAGE_OVER_EXISTING_CAP',
     'EXISTING_LEVERAGE_CEILING_300PCT','RECENT_EXISTING_LEVERAGE_CEILING_300PCT',
-    'PERSISTENT_OPERATING_LOSSES',
+    'PERSISTENT_OPERATING_LOSSES','TWO_ANNUAL_LOSSES_AND_CURRENT_YTD_LOSS',
 })
 
 
-def research_minimal_risk(old, source_validated, archived_verdict):
+def research_minimal_risk(old, source_validated, archived_verdict, *, archived_hard_failures=None):
     """Only downgrade named metrics; keep official risks and unresolved source gates."""
     pending=set(old['pending'])
     blocked=set(old['blocked'])
     warnings=(pending & RESEARCH_OPTIONAL_METRIC_FLAGS)|(blocked & RESEARCH_METRIC_ONLY_VETOES)
-    pending-=RESEARCH_OPTIONAL_METRIC_FLAGS
-    blocked-=RESEARCH_METRIC_ONLY_VETOES
-    if archived_verdict=='REJECTED_FINANCIAL_RISK' and not blocked:
+    pending-=RESEARCH_OPTIONAL_METRIC_FLAGS|RESEARCH_LEASE_AND_INTEREST_FLAGS
+    blocked-=RESEARCH_METRIC_ONLY_VETOES|RESEARCH_LEASE_AND_INTEREST_FLAGS
+    archived_rejection=archived_verdict=='REJECTED_FINANCIAL_RISK'
+    reconciled=(archived_rejection and source_validated is True and isinstance(archived_hard_failures,list)
+                and bool(archived_hard_failures) and all(isinstance(v,str) and
+                v in RESEARCH_METRIC_ONLY_VETOES|RESEARCH_LEASE_AND_INTEREST_FLAGS for v in archived_hard_failures))
+    if archived_rejection and not blocked and not reconciled:
         pending.add('PRIOR_HARD_RISK_RECONCILIATION_REQUIRED')
+    elif reconciled:
+        pending.discard('EXISTING_HARD_REJECTION_NOT_RECONCILED')
     if source_validated is not True:
         pending.add('OFFICIAL_FINANCIAL_SOURCE_UNVERIFIED')
     return old|{'status':'FAIL' if blocked else 'REVIEW_REQUIRED' if pending else 'CORE_PASS',
         'accounting_cleared':not blocked and not (pending-{'KRX_RESTRICTION_STATUS_UNVERIFIED'}),
         'pending':sorted(pending),'blocked':sorted(blocked),
-        'optional_missing':sorted(set(old['optional_missing'])|warnings),
-        'prior_core_status':old['status'],'risk_policy':'WORK_MINIMAL_RISK_SHADOW_V1',
+        'optional_missing':sorted((set(old['optional_missing'])|warnings)-RESEARCH_LEASE_AND_INTEREST_FLAGS),
+        'prior_core_status':old['status'],'research_archived_veto_reconciled':reconciled,'risk_policy':'WORK_MINIMAL_RISK_SHADOW_V1',
         'trade_approved':False}
 
 
@@ -291,7 +304,8 @@ def compare(path, sha, asof, completed_at, listing=None, *, use_research_minimal
             a=cash_risk(r,caps,(listing or {}).get(k))
             if use_research_minimal_risk:
                 a=research_minimal_risk(a,(r.get('decision_basis') or {}).get('source_validated'),
-                                        native[k]['financial_verdict'])
+                                        native[k]['financial_verdict'],
+                                        archived_hard_failures=(r.get('risk_assessment') or {}).get('hard_failures'))
             changes.append(a|{'code':k,'name':native[k]['name'],
                 'old_status':native[k]['financial_verdict'],'technical_eligible':k in eligible})
     digest_check(path,sha)
