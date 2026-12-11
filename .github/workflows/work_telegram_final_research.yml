@@ -1,0 +1,42 @@
+name: WORK verified 20261210 result — one-time Telegram album
+on:
+  push:
+    branches: ['work/telegram-test-20261211']
+    paths: ['.github/workflows/work_telegram_final_research.yml','research/premarket/work_telegram_final_research.py']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: work-telegram-final-research-20261210
+  cancel-in-progress: false
+jobs:
+  deliver-once:
+    if: "github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/telegram-test-20261211' && github.event_name == 'push' && github.event.head_commit.message == 'WORK: deliver verified 20261210 research result once' && github.run_attempt == '1'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/work_telegram_final_research.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image validation dependency
+        run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+      - name: Verify closed result and send one research album
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python research/premarket/work_telegram_final_research.py
+      - name: Publish sanitized delivery receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: work-telegram-final-research-proof
+          path: evidence/telegram_final_research/
+          retention-days: 14
+          if-no-files-found: warn
