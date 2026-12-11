@@ -55,7 +55,7 @@ jobs:
       - name: Run source regression tests and verify pinned production
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
-          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation
+          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation test_work_krx_result_card
       - name: Verify archived successful execution without KRX or DART requests
         if: steps.mode.outputs.live == 'false'
         env:
@@ -84,6 +84,7 @@ jobs:
           path: |
             evidence/replay/replay_summary.json
             evidence/replay/analysis/proof.json
+            evidence/replay/analysis/result_card.html
             evidence/replay/analysis/technical.log
             evidence/replay/analysis/financial_input.json
             evidence/replay/analysis/public_statement_evidence.json
@@ -177,6 +178,7 @@ jobs:
             evidence/checkpoint/continuity.json
             evidence/checkpoint/shared_panel.json
             evidence/analysis/proof.json
+            evidence/analysis/result_card.html
             evidence/analysis/technical.log
             evidence/analysis/technical_preview/
             evidence/analysis/technical_selection.json

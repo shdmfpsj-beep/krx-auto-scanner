@@ -9,6 +9,7 @@ import sys
 from time import monotonic
 from work_krx_financial_resume import collect
 from work_krx_public_evidence import export
+from work_krx_result_card import build as build_result_card
 from work_krx_proof_audit import research_selection
 
 from c3_balanced_validation import embedded, recent_signals, verify_images, write, REPO
@@ -106,7 +107,9 @@ c3_source_archive.collect_source=restored
          seconds=round(monotonic()-t,3),operational_status=decision['operational_status'],
          status=('FINANCE_ERROR_NO_SEND' if decision['operational_status']=='ERROR' or fin.get('status')=='ERROR'
                  else 'NO_SEND_RESEARCH_COMPLETE' if fin.get('financial_data_complete') else 'NO_SEND_RESEARCH_REVIEW_REQUIRED'))
-    write(out/'proof.json',summary);print(json.dumps(summary,ensure_ascii=False))
+    write(out/'proof.json',summary)
+    (out/'result_card.html').write_text(build_result_card(out),encoding='utf-8')
+    print(json.dumps(summary,ensure_ascii=False))
     if summary['status']=='FINANCE_ERROR_NO_SEND': raise ValueError('FINANCE_ERROR_NO_SEND')
 
 if __name__=='__main__':
