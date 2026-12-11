@@ -1,7 +1,7 @@
 """Research-only issuer checkpointing around the unchanged pinned DART bridge.
 
 Resume is a replay of recorded observations, not fresh financial certification.
-Cache only public result envelopes, never credentials or raw document caches.
+Cache public results and independently verifiable, receipt-bound public statement witnesses only. Never cache credentials or raw document caches.
 """
 import hashlib
 import json
@@ -112,6 +112,7 @@ def collect(receipt, root, checkpoint, env, bridge, *, timeout=90, budget=1080,
         stamp = folder/(code+'.json')
         state = 'FETCH'
         row = None
+        stamp_result = None
         # Completed same-date observations are replayed with their original metadata.
         # Never reuse incomplete rows, a different cohort, another date or code revision.
         if stamp.is_file():
@@ -148,15 +149,24 @@ def collect(receipt, root, checkpoint, env, bridge, *, timeout=90, budget=1080,
                     elif shared(row):
                         halted = 'FINANCIAL_SHARED_EVIDENCE_ERROR'
                     if row is not None and reusable(row,receipt['asof']):
-                        atomic(stamp, dict(identity=ident, result=result,sha256=digest(result)))
+                        stamp_result = result
             except subprocess.TimeoutExpired:
                 row, state = unavailable(stock,'FINANCIAL_ISSUER_TIMEOUT'), 'TIMEOUT'
             except (OSError, ValueError, KeyError,TypeError):
                 halted = 'FINANCIAL_RESULT_INTEGRITY_ERROR'
                 row,state = unavailable(stock,halted),'ERROR'
+        # Keep public statement records separately from verdict checkpoint and
+        # native cache; a reused issuer has no native observations on the new runner.
+        from work_krx_public_evidence import preserve
+        from datetime import timezone
+        statement_count=preserve(row,receipt['asof'],root/'local_public_snapshot_cache',
+            folder/'public_statement_records'/(code+'.json'),root/'public_statement_records'/(code+'.json'),
+            datetime.now(timezone.utc))
+        if stamp_result is not None:
+            atomic(stamp, dict(identity=ident, result=stamp_result,sha256=digest(stamp_result)))
         rows.append(row)
         diagnostics.append(dict(code=code,state=state,verdict=row['financial_verdict'],
-            error=row.get('error'),seconds_so_far=round(clock()-start,3)))
+            error=row.get('error'),public_statement_records=statement_count,seconds_so_far=round(clock()-start,3)))
         atomic(root/'progress.json',dict(asof=receipt['asof'],observation_day=day,
             observation_replay_only=True,requested=len(codes),processed=len(rows),rows=diagnostics,
             trade_approved=False,telegram_sends=0))

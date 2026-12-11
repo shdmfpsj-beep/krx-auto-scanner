@@ -85,7 +85,8 @@ c3_source_archive.collect_source=restored
     fin=collect(read(out/'financial_input.json'),out/'finance_work',checkpoint.resolve(),fenv,
         REPO/'scripts/c3_top5_dart_bridge.py')
     write(out/'issuer.json',fin)
-    export(fin,out/'finance_work'/'local_public_snapshot_cache',out/'public_statement_evidence.json',datetime.now(timezone.utc))
+    public_evidence=export(fin,out/'finance_work'/'local_public_snapshot_cache',out/'public_statement_evidence.json',datetime.now(timezone.utc),
+        preserved=out/'finance_work'/'public_statement_records')
     if fin.get('asof')!=asof or fin.get('aggregate_policy')!='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2' or fin.get('trade_approved') is not False:
         raise ValueError('FINANCE_WRONG_DATE_OR_POLICY')
     native_selection=select(geometry,fin)
@@ -105,6 +106,9 @@ c3_source_archive.collect_source=restored
          png_verified=len(manifest['candidates']),trade_approved=False,telegram_sends=0,orders_enabled=False,
          production_applied=False,regular_session_certified=False,corporate_actions_certified=False,
          finance_status=fin.get('status'),financial_data_complete=fin.get('financial_data_complete'),
+         public_statement_count=public_evidence['original_statement_count'],
+         public_statement_expected=2*(len(fin['researched'])+len(fin['excluded'])),
+         official_listing_restriction_certified=False,
          seconds=round(monotonic()-t,3),operational_status=decision['operational_status'],
          status=('FINANCE_ERROR_NO_SEND' if decision['operational_status']=='ERROR' or fin.get('status')=='ERROR'
                  else 'NO_SEND_RESEARCH_COMPLETE' if fin.get('financial_data_complete') else 'NO_SEND_RESEARCH_REVIEW_REQUIRED'))

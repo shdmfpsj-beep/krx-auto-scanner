@@ -117,6 +117,35 @@ class CheckpointTest(unittest.TestCase):
         self.calls.clear();self.collect()
         self.assertEqual(self.calls,['000001'])
 
+    def test_new_runner_reuses_result_and_original_statement_without_request(self):
+        from work_krx_public_evidence import export
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+        receipt={**RECEIPT,'candidates':RECEIPT['candidates'][:1]}
+        def enriched(cmd,**kw):
+            result=self.execute(cmd,**kw)
+            dest=Path(cmd[cmd.index('--out')+1])
+            d=json.loads(dest.read_text());row=d['researched'][0]
+            row.update(corp_code='12345678',statement_division='CFS')
+            cache=Path(cmd[cmd.index('--cache')+1])/'observations'/'run';cache.mkdir(parents=True)
+            for part,report,year,receipt_no in [('annual','11011','2025',row['annual_receipt_no']),('interim','11014','2026',row['interim_receipt_no'])]:
+                payload=dict(status='000',message='정상',list=[dict(rcept_no=receipt_no,corp_code='12345678',bsns_year=year,reprt_code=report,sj_div='BS',account_id='ifrs-full_IssuedCapital',currency='KRW',thstrm_amount='120000')])
+                sig=digest(payload);row['decision_basis'][part+'_sha256']=sig
+                record=dict(identity=dict(endpoint='fnlttSinglAcntAll.json',receipt=receipt_no,params=dict(corp_code='12345678',bsns_year=year,reprt_code=report,fs_div='CFS')),payload=payload,sha256=sig,observed_at='2026-12-11T00:00:00+00:00')
+                (cache/(part+'.json')).write_text(json.dumps(record))
+            dest.write_text(json.dumps(d));return result
+        with patch('work_krx_financial_resume.reusable',return_value=True):
+            first=collect(receipt,self.path/'first',self.path/'checkpoints',{},Path('bridge'),execute=enriched,day=DAY)
+            second=collect(receipt,self.path/'second',self.path/'checkpoints',{},Path('bridge'),execute=enriched,day=DAY)
+        self.assertEqual(self.calls,['000001'])
+        self.assertEqual(first['resume_diagnostics'][0]['public_statement_records'],2)
+        self.assertEqual(second['resume_diagnostics'][0]['public_statement_records'],2)
+        self.assertEqual(second['resume_diagnostics'][0]['state'],'REUSED_OBSERVATION')
+        x=export(second,self.path/'second'/'local_public_snapshot_cache',self.path/'proof.json',datetime.now(timezone.utc),preserved=self.path/'second'/'public_statement_records')
+        self.assertEqual(x['original_statement_count'],2)
+        self.assertEqual(x['rows'][0]['annual']['issued_capital_krw'],120000)
+        self.assertFalse(x['trade_approved'])
+
     def test_empty_cohort(self):
         r=self.collect({**RECEIPT,'candidates':[]})
         self.assertEqual(r['status'],'NO_CANDIDATES')

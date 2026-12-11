@@ -82,3 +82,47 @@ class PublicEvidence(TestCase):
             root=Path(td); doc=export(dict(asof='20261210',researched=[],excluded=[self.row]),root,root/'evidence.json',self.cutoff)
             self.assertIsNone(doc['rows'][0]['annual'])
             self.assertTrue(doc['independent_raw_verification_required'])
+
+class PublicEvidenceResume(TestCase):
+    def setUp(self):
+        self.asof='20261211';self.cutoff=datetime.fromisoformat('2026-12-12T01:00:00+00:00')
+        self.row=dict(ticker='123456',corp_code='12345678',statement_division='CFS',decision_basis=dict(source_validated=True))
+        self.records={}
+        for part,receipt,report in [('annual','20260301000001','11011'),('interim','20261114000001','11014')]:
+            year='2025' if part=='annual' else '2026'
+            params=dict(corp_code='12345678',bsns_year=year,fs_div='CFS',reprt_code=report)
+            payload=dict(status='000',message='정상',list=[dict(rcept_no=receipt,corp_code='12345678',bsns_year=year,reprt_code=report,sj_div='BS',account_id='ifrs-full_IssuedCapital',currency='KRW',thstrm_amount='123,400')])
+            record=dict(identity=dict(endpoint='fnlttSinglAcntAll.json',receipt=receipt,params=params),payload=payload,sha256=digest(payload),observed_at='2026-12-12T00:00:00+00:00')
+            self.records[part]=record
+            self.row[('annual_receipt_no' if part=='annual' else 'interim_receipt_no')]=receipt
+            self.row[('filing_date' if part=='annual' else 'interim_filing_date')]=str(datetime.strptime(receipt[:8],'%Y%m%d').date())
+            self.row['decision_basis'][part+'_sha256']=record['sha256']
+        self.fin=dict(asof=self.asof,researched=[],excluded=[self.row])
+    def test_original_preserved_across_new_runner_without_dart(self):
+        from work_krx_public_evidence import preserve, original
+        with TemporaryDirectory() as td:
+            root=Path(td);cache=root/'old'/'observations'/'run';cache.mkdir(parents=True)
+            for part,record in self.records.items():(cache/(part+'.json')).write_text(json.dumps(record))
+            sidecar=root/'checkpoint'/'123456.json';out1=root/'old_handoff'/'123456.json';out2=root/'new_handoff'/'123456.json'
+            self.assertEqual(preserve(self.row,self.asof,root/'old',sidecar,out1,self.cutoff),2)
+            self.assertEqual(preserve(self.row,self.asof,root/'new_empty',sidecar,out2,self.cutoff),2)
+            d=export(self.fin,root/'new_empty',root/'proof.json',self.cutoff,preserved=out2.parent)
+            self.assertEqual(d['original_statement_count'],2)
+            self.assertEqual(d['rows'][0]['annual']['issued_capital_krw'],123400)
+            self.assertEqual(d['original_statements'][0]['annual'],self.records['annual'])
+            self.assertEqual(digest(d['original_statements'][0]['annual']['payload']),self.row['decision_basis']['annual_sha256'])
+            self.assertFalse(d['trade_approved'])
+            # Corruption cannot reappear as verified evidence.
+            doc=json.loads(sidecar.read_text());doc['records']['annual']['payload']['list'][0]['thstrm_amount']='999';sidecar.write_text(json.dumps(doc))
+            self.assertEqual(preserve(self.row,self.asof,root/'empty',sidecar,root/'third'/'123456.json',self.cutoff),0)
+    def test_reject_auth_metadata_and_wrong_identity(self):
+        from copy import deepcopy
+        from work_krx_public_evidence import original
+        for mode in ('auth','extra','wrong_receipt','future'):
+            r=deepcopy(self.records['annual']);row=deepcopy(self.row)
+            if mode=='auth':r['identity']['params']['crtfc_key']='secret'
+            elif mode=='extra':r['payload']['list'][0]['unknown']='secret'
+            elif mode=='wrong_receipt':r['payload']['list'][0]['corp_code']='87654321'
+            else:r['observed_at']='2026-12-13T00:00:00+00:00'
+            r['sha256']=digest(r['payload']);row['decision_basis']['annual_sha256']=r['sha256']
+            self.assertIsNone(original(r,row,'annual',self.asof,self.cutoff),mode)
