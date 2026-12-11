@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 from c3_operating_recovery import GitHub
-from c3_source_archive import ENDPOINTS, LiveKRX, expected_sessions, verified_zip, write
+from c3_source_archive import ENDPOINTS, LiveKRX, expected_sessions, verified_zip, write, exclusive_bytes, validate_payloads
 from nextgen_checkpoint_catalog import from_github, trusted_run, trusty_artifact, read_origin
 from nextgen_resume_source import collect_resumed, approved_capture_start
 from recover_official_panel import inspect, continuity
@@ -85,6 +85,41 @@ def initial_pins(client, cutoff, materialize):
         kind, origin=read_origin(path,pin)
         result.append((kind,origin,pin,str(aid),str(path)))
     return result
+
+def restore_analysis_panel(asof, panel, root):
+    """Reproduce the native collector contract, including immutable raw files."""
+    panel, root = Path(panel), Path(root)
+    doc=json.loads((panel/'shared_panel.json').read_bytes())
+    if (doc.get('schema')!='C3_WORK_SHARED_RAW_PANEL_V1' or doc.get('asof')!=asof
+            or doc.get('trade_approved') is not False or doc['source'].get('delivery_authorized') is not False):
+        raise ValueError('ANALYSIS_PANEL_DATE_OR_AUTHORIZATION')
+    days=expected_sessions(asof)
+    data,files={},{}
+    for day in days:
+        for ep in ENDPOINTS.values():
+            name=ep+'_'+day
+            raw=(panel/'krx_source'/(name+'.json')).read_bytes()
+            meta_raw=(panel/'krx_source'/(name+'.meta.json')).read_bytes()
+            meta=json.loads(meta_raw)
+            if (meta.get('sha256')!=sha256(raw).hexdigest() or meta.get('asof')!=day
+                or meta.get('endpoint')!=ep or meta.get('file')!=name+'.json'
+                or meta.get('source_url')!='https://data-dbg.krx.co.kr/svc/apis/sto/'+ep+'?basDd='+day
+                or meta.get('http_status')!=200):
+                raise ValueError('PANEL_MEMBER_PIN_MISMATCH')
+            rows=json.loads(raw)['OutBlock_1']
+            if len(rows)!=meta.get('rows') or datetime.fromisoformat(meta['observed_at_utc']).utcoffset() is None:
+                raise ValueError('PANEL_ROW_COUNT_OR_TIMESTAMP')
+            data[day,ep]=rows
+            files[name+'.json']=raw
+            files[name+'.meta.json']=meta_raw
+    verification=validate_payloads(data,days)
+    provenance={**doc['source'],'verification':verification}
+    for name,binary in files.items():
+        exclusive_bytes(root/'krx_source'/name,binary)
+    write(root/'krx_source_manifest.json',dict(schema='C3_VERIFIED_RAW_SOURCE_V1',
+         **provenance,session_dates=days,files=[dict(file=n,sha256=sha256(b).hexdigest()) for n,b in sorted(files.items())]))
+    return data,provenance
+
 
 def snapshot_receipt(asof,root,complete):
     write(root/'receipt.json',dict(schema='C3_WORK_KRX_CHECKPOINT_V1',asof=asof,

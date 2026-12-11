@@ -29,29 +29,14 @@ def run(asof, panel, out):
         C3_APPROVAL_POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2',
         C3_FONT_DIR='/usr/share/fonts/truetype/nanum')
     # The previously collected raw panel is immutable, checked again at the calculation boundary.
-    prefix=f'''import urllib.request, json, hashlib
-from pathlib import Path
+    prefix=f'''import urllib.request
 import c3_source_archive
+from work_krx_checkpoint import restore_analysis_panel
 def denied(*a,**k): raise AssertionError('NETWORK_FORBIDDEN_DURING_TECHNICAL_ANALYSIS')
 urllib.request.urlopen=denied
 def restored(asof,root):
     if asof!={asof!r}: raise ValueError('LOCKED_DATE_MISMATCH')
-    panel=Path({str(panel)!r})
-    doc=json.loads((panel/'shared_panel.json').read_text())
-    days=c3_source_archive.expected_sessions(asof)
-    data={{}}
-    for day in days:
-        for ep in c3_source_archive.ENDPOINTS.values():
-            stem=panel/'krx_source'/(ep+'_'+day)
-            raw=Path(str(stem)+'.json').read_bytes()
-            meta=json.loads(Path(str(stem)+'.meta.json').read_bytes())
-            if meta['sha256']!=hashlib.sha256(raw).hexdigest() or meta['asof']!=day or meta['endpoint']!=ep:
-                raise ValueError('PANEL_MEMBER_PIN_MISMATCH')
-            rows=json.loads(raw)['OutBlock_1']
-            if len(rows)!=meta['rows']: raise ValueError('PANEL_ROW_COUNT')
-            data[day,ep]=rows
-    verification=c3_source_archive.validate_payloads(data,days)
-    return data,{{**doc['source'],'verification':verification}}
+    return restore_analysis_panel(asof,{str(panel)!r},root)
 c3_source_archive.collect_source=restored
 '''
     work=out/'execution';work.mkdir()

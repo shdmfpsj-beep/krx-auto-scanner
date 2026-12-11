@@ -45,3 +45,40 @@ class PreservationTests(TestCase):
         diag=json.loads((self.root/'resume_source_diagnostics.json').read_text())
         self.assertEqual((diag['preserved_slots'],diag['pending_slots']),(1,1))
         self.assertFalse((self.root/'krx_source_manifest.json').exists())
+
+class AnalysisBoundaryTests(TestCase):
+    def test_native_archive_can_read_restored_files(self):
+        from hashlib import sha256
+        from io import BytesIO
+        from zipfile import ZipFile
+        from work_krx_checkpoint import restore_analysis_panel
+        from c3_source_archive import archive_payloads
+        with TemporaryDirectory() as td:
+            p=Path(td)/'panel'; dest=Path(td)/'engine'
+            (p/'krx_source').mkdir(parents=True)
+            (p/'shared_panel.json').write_text(json.dumps(dict(schema='C3_WORK_SHARED_RAW_PANEL_V1',
+                asof=ASOF,trade_approved=False,source={'delivery_authorized':False})))
+            for market,ep in ENDPOINTS.items():
+                raw,meta,*_=response(market)
+                meta=json.loads(meta); name=f'{ep}_{ASOF}.json'
+                meta.update(file=name,source_url=f'https://data-dbg.krx.co.kr/svc/apis/sto/{ep}?basDd={ASOF}')
+                (p/'krx_source'/name).write_bytes(raw)
+                (p/'krx_source'/f'{ep}_{ASOF}.meta.json').write_text(json.dumps(meta))
+            with patch('work_krx_checkpoint.expected_sessions',return_value=[ASOF]), patch('work_krx_checkpoint.validate_payloads',return_value={'valid':True}):
+                payloads,_=restore_analysis_panel(ASOF,p,dest)
+                self.assertEqual(len(list((dest/'krx_source').glob('*.json'))),4)
+                mem=BytesIO()
+                with ZipFile(mem,'w') as z:
+                    z.writestr('receipt.json',json.dumps(dict(asof=ASOF, source_integrity=dict(
+                        session_count=60,first_session=ASOF,last_session=ASOF))))
+                    for f in (dest/'krx_source').glob('*.json'):
+                        z.write(f,'krx_source/'+f.name)
+                binary=mem.getvalue()
+                with patch('c3_source_archive.expected_sessions',return_value=[ASOF]), patch('c3_source_archive.validate_payloads',return_value={'valid':True}):
+                    actual,_,_=archive_payloads(binary,sha256(binary).hexdigest(),ASOF)
+                self.assertEqual(payloads,actual)
+                # A corrupt input must fail without creating a native source directory.
+                (p/'krx_source'/f'{ENDPOINTS["KOSDAQ"]}_{ASOF}.json').write_text('{}')
+                with self.assertRaisesRegex(ValueError,'PANEL_MEMBER_PIN_MISMATCH'):
+                    restore_analysis_panel(ASOF,p,Path(td)/'corrupt')
+                self.assertFalse((Path(td)/'corrupt'/'krx_source').exists())
