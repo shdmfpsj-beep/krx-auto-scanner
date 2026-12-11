@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/work_telegram_one_time_test.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
