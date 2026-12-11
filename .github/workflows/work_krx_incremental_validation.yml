@@ -71,6 +71,28 @@ jobs:
           path: evidence/audit/
           if-no-files-found: error
           retention-days: 14
+      - name: Replay the entire latest analysis with pinned raw and issuer evidence
+        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: replay pinned 20261210 no-send'"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research/premarket/work_krx_closed_replay.py --out evidence/replay
+      - name: Publish newly rendered offline replay proof
+        if: "always() && github.event_name == 'push' && github.event.head_commit.message == 'Work: replay pinned 20261210 no-send'"
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-work-closed-replay-${{ github.run_attempt }}
+          path: |
+            evidence/replay/replay_summary.json
+            evidence/replay/analysis/proof.json
+            evidence/replay/analysis/technical.log
+            evidence/replay/analysis/financial_input.json
+            evidence/replay/analysis/public_statement_evidence.json
+            evidence/replay/analysis/selection.json
+            evidence/replay/analysis/selection_native.json
+            evidence/replay/analysis/candidate_decisions*
+            evidence/replay/analysis/all_candidate_report/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Preflight before KST 08:00; otherwise proceed to exact-date collection
         id: gate
         if: steps.mode.outputs.live == 'true'
