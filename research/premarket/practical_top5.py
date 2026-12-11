@@ -71,7 +71,10 @@ def assess(code, n, g, scan, quality, risk, blocked, expiry):
         reasons.append('PHARMA_BIO_OR_SCREEN_UNVERIFIED')
     if scan.get('overheated') is not False:
         reasons.append('OVERHEAT_OR_UNVERIFIED')
-    if risk['status'] == 'FAIL' or n.get('financial_verdict') == 'REJECTED_FINANCIAL_RISK':
+    if risk['status'] == 'FAIL' or (n.get('financial_verdict') == 'REJECTED_FINANCIAL_RISK'
+            and not (risk.get('risk_policy')=='WORK_MINIMAL_RISK_SHADOW_V1'
+                     and risk['status']=='REVIEW_REQUIRED'
+                     and 'PRIOR_HARD_RISK_RECONCILIATION_REQUIRED' in risk['pending'])):
         reasons.append('HARD_FINANCIAL_OR_LISTING_RISK')
     if (not matching or g.get('geometry_validated') is not True
             or plan.get('valid') is not True or geometry.get('valid') is not True
@@ -118,9 +121,9 @@ def get_geometry(z, asof):
     return data, indexed(data['candidates'],'code')
 
 
-def run(path, sha, asof, completed_at, listing=None, sector=None):
+def run(path, sha, asof, completed_at, listing=None, sector=None, *, use_research_minimal_risk=False):
     growth = growth_replay(path,sha,asof,completed_at,sector)
-    core = compare(path,sha,asof,completed_at,listing)
+    core = compare(path,sha,asof,completed_at,listing,use_research_minimal_risk=True) if use_research_minimal_risk else compare(path,sha,asof,completed_at,listing)
     with ZipFile(path) as z:
         geometry, original = get_geometry(z,asof)
         native = indexed(read(z,'candidate_decisions.json')['candidates'],'code')

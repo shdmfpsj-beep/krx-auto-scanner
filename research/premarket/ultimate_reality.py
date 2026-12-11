@@ -342,7 +342,7 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
             if r['asof']!=asof or r['code'] in scan:
                 raise ValueError('INVALID_MARKET_SCAN_RECORD')
             scan[r['code']]=r
-    reviewed=practical(p,sha,asof,completed,listing,sector)
+    reviewed=practical(p,sha,asof,completed,listing,sector,use_research_minimal_risk=True)
     sectors={}
     if sector:
         with ZipFile(p) as z:

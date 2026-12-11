@@ -1,5 +1,5 @@
 import unittest
-from ultimate_shadow_score import score, compare
+from ultimate_shadow_score import score, compare, reweight
 
 class RubricTests(unittest.TestCase):
     def test_missing_data_does_not_score_or_renormalize(self):
@@ -21,7 +21,7 @@ class RubricTests(unittest.TestCase):
         rows=[{'code':'a'},{'code':'b'}]; original={'a':{'score':7},'b':{'score':5}}
         scan={k:{'metrics':{'rvol':1,'value20':1e9,'rs':.1}} for k in original}
         report=compare(rows,original,scan,{'a':True})
-        self.assertEqual(sorted(x['denominator'] for x in report['groups']),[20,40])
+        self.assertEqual(sorted(x['denominator'] for x in report['groups']),[45,60])
         self.assertFalse(report['used_to_select_candidates'])
         self.assertTrue(all(group['rows'][0]['shadow_rank_same_group'] is None for group in report['groups']))
 
@@ -44,6 +44,15 @@ class RubricTests(unittest.TestCase):
         self.assertEqual(len({g['growth_basis'] for g in report['groups']}),3)
         tied=next(g for g in report['groups'] if g['members']==2)
         self.assertEqual([r['shadow_rank_same_group'] for r in tied['rows']],[1,1])
+
+    def test_new_weights_reuse_identical_fractions_and_never_complete_missing_score(self):
+        row={'components':{'structure':35,'turnover':15,'relative_strength':5,'sector':None,'growth':None}}
+        r=reweight(row)
+        self.assertEqual((r['observed_points'],r['observed_weight'],r['full_score']),(80,80,None))
+        full=reweight({'components':row['components']|{'sector':20,'growth':25}})
+        self.assertEqual(full['full_score'],100)
+        with self.assertRaisesRegex(ValueError,'INVALID_COMPARE_COMPONENT_VALUE'):
+            reweight({'components':row['components']|{'growth':float('nan')}})
 
 if __name__=='__main__':
     unittest.main()

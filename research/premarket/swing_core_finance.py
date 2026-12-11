@@ -144,6 +144,38 @@ def cash_risk(row, capital, listing_state=None):
     return {'status':status,'accounting_cleared':core,'pending':sorted(pending),
             'blocked':sorted(blocked),'optional_missing':sorted(soft),'trade_approved':False}
 
+# Exact WORK b754d880 metric-only demotions. Unrecognized flags stay gating.
+RESEARCH_OPTIONAL_METRIC_FLAGS = frozenset({
+    'ANNUAL_GROSS_LEVERAGE_UNVERIFIED','RECENT_GROSS_LEVERAGE_UNVERIFIED',
+    'LOSS_TREND_UNVERIFIED','CURRENT_OPERATING_LOSS_REVIEW','RECENT_LIQUIDITY_UNVERIFIED',
+    'roe','roic','roe_pct','roic_pct','per','pbr','PER','PBR','ROE','ROIC',
+})
+RESEARCH_METRIC_ONLY_VETOES = frozenset({
+    'ANNUAL_GROSS_LEVERAGE_OVER_EXISTING_CAP','RECENT_GROSS_LEVERAGE_OVER_EXISTING_CAP',
+    'EXISTING_LEVERAGE_CEILING_300PCT','RECENT_EXISTING_LEVERAGE_CEILING_300PCT',
+    'PERSISTENT_OPERATING_LOSSES',
+})
+
+
+def research_minimal_risk(old, source_validated, archived_verdict):
+    """Only downgrade named metrics; keep official risks and unresolved source gates."""
+    pending=set(old['pending'])
+    blocked=set(old['blocked'])
+    warnings=(pending & RESEARCH_OPTIONAL_METRIC_FLAGS)|(blocked & RESEARCH_METRIC_ONLY_VETOES)
+    pending-=RESEARCH_OPTIONAL_METRIC_FLAGS
+    blocked-=RESEARCH_METRIC_ONLY_VETOES
+    if archived_verdict=='REJECTED_FINANCIAL_RISK' and not blocked:
+        pending.add('PRIOR_HARD_RISK_RECONCILIATION_REQUIRED')
+    if source_validated is not True:
+        pending.add('OFFICIAL_FINANCIAL_SOURCE_UNVERIFIED')
+    return old|{'status':'FAIL' if blocked else 'REVIEW_REQUIRED' if pending else 'CORE_PASS',
+        'accounting_cleared':not blocked and not (pending-{'KRX_RESTRICTION_STATUS_UNVERIFIED'}),
+        'pending':sorted(pending),'blocked':sorted(blocked),
+        'optional_missing':sorted(set(old['optional_missing'])|warnings),
+        'prior_core_status':old['status'],'risk_policy':'WORK_MINIMAL_RISK_SHADOW_V1',
+        'trade_approved':False}
+
+
 def read(z,name,limit=12_000_000):
     members=[i for i in z.infolist() if i.filename==name]
     if len(members)!=1 or members[0].file_size>limit:
@@ -215,7 +247,7 @@ def same_archived_financial_verdict(published, raw, delivery):
             and raw.get('exclusion_reasons') == [])
 
 
-def compare(path, sha, asof, completed_at, listing=None):
+def compare(path, sha, asof, completed_at, listing=None, *, use_research_minimal_risk=False):
     verify_native_evidence(path,sha,asof)
     with ZipFile(path) as z:
         gate=read(z,'financial_pool_gate.json')
@@ -257,6 +289,9 @@ def compare(path, sha, asof, completed_at, listing=None):
             caps=tuple(issued_capital(cache.get((r.get('decision_basis') or {}).get(key+'_sha256')),
                 r,key,asof,cutoff) for key in ('annual','interim'))
             a=cash_risk(r,caps,(listing or {}).get(k))
+            if use_research_minimal_risk:
+                a=research_minimal_risk(a,(r.get('decision_basis') or {}).get('source_validated'),
+                                        native[k]['financial_verdict'])
             changes.append(a|{'code':k,'name':native[k]['name'],
                 'old_status':native[k]['financial_verdict'],'technical_eligible':k in eligible})
     digest_check(path,sha)
