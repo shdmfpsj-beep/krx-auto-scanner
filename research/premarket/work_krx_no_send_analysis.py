@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 from time import monotonic
+from work_krx_financial_resume import collect
 
 from c3_balanced_validation import embedded, recent_signals, verify_images, write, REPO
 from c3_candidate_decisions import report, save
@@ -14,7 +15,7 @@ from c3_top5_financial_selection import select, attach_support_evidence, financi
 
 def read(path): return json.loads(path.read_bytes())
 
-def run(asof, panel, out):
+def run(asof, panel, out, checkpoint):
     t=monotonic()
     panel=panel.resolve();out=out.resolve()
     out.mkdir(parents=True,exist_ok=False)
@@ -59,15 +60,28 @@ c3_source_archive.collect_source=restored
     cohort=financial_review_candidates(geometry)
     write(out/'financial_input.json',dict(asof=asof,request_scope=REVIEW_SCOPE,
           candidates=[dict(code=c['code'],name=c.get('name','')) for c in cohort]))
-    # Only the existing OpenDART bridge gets the DART key. No Telegram/GH/KRX secrets.
+    geometry=attach_support_evidence(geometry,pool)
+    for name,value in [('pool',pool),('geometry',geometry),('receipt',receipt)]:
+        write(out/(name+'.json'),value)
+    # Publish technical evidence and review-only PNG before any external financial request.
+    preview=dict(asof=asof,model='BALANCED_QUALITY_TIMING_V1',trade_approved=False,
+        status='REVIEW_REQUIRED',researched=[],excluded=[])
+    write(out/'technical_finance_pending.json',preview)
+    write(out/'technical_selection.json',dict(asof=asof,selected=[],trade_approved=False,
+         financial_verdicts={c['code']:'REVIEW_REQUIRED' for c in pool['candidates']}))
+    subprocess.run([sys.executable,str(REPO/'scripts/c3_all_candidate_report.py'),
+        '--pool',str(out/'pool.json'),'--selection',str(out/'technical_selection.json'),
+        '--financial',str(out/'technical_finance_pending.json'),
+        '--out',str(out/'technical_preview'/'all_candidate_report')],env=env,check=True,timeout=180)
+    preview_root=out/'technical_preview'
+    verify_images(preview_root,read(preview_root/'all_candidate_report'/'manifest.json'))
+    # Only the unchanged pinned DART bridge gets the DART key. No Telegram/GH/KRX secrets.
     fenv={**env,'DART_API_KEY':os.environ.get('DART_API_KEY','')}
-    subprocess.run([sys.executable,str(REPO/'scripts/c3_top5_dart_bridge.py'),
-         '--model','balanced','--receipt',str(out/'financial_input.json'),'--out',str(out/'issuer.json'),
-         '--cache',str(out/'financial_cache')],env=fenv,check=True,timeout=1500)
-    fin=read(out/'issuer.json')
+    fin=collect(read(out/'financial_input.json'),out/'finance_work',checkpoint.resolve(),fenv,
+        REPO/'scripts/c3_top5_dart_bridge.py')
+    write(out/'issuer.json',fin)
     if fin.get('asof')!=asof or fin.get('aggregate_policy')!='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2' or fin.get('trade_approved') is not False:
         raise ValueError('FINANCE_WRONG_DATE_OR_POLICY')
-    geometry=attach_support_evidence(geometry,pool)
     selection=select(geometry,fin)
     if selection.get('trade_approved') is not False: raise ValueError('SELECTION_NOT_ISOLATED')
     for name,value in [('pool',pool),('selection',selection),('geometry',geometry)]:
@@ -83,10 +97,13 @@ c3_source_archive.collect_source=restored
          png_verified=len(manifest['candidates']),trade_approved=False,telegram_sends=0,orders_enabled=False,
          production_applied=False,regular_session_certified=False,corporate_actions_certified=False,
          finance_status=fin.get('status'),financial_data_complete=fin.get('financial_data_complete'),
-         seconds=round(monotonic()-t,3),status='NO_SEND_RESEARCH_COMPLETE' if not decision['summary']['error'] else 'FINANCE_ERROR_NO_SEND')
+         seconds=round(monotonic()-t,3),operational_status=decision['operational_status'],
+         status=('FINANCE_ERROR_NO_SEND' if decision['operational_status']=='ERROR' or fin.get('status')=='ERROR'
+                 else 'NO_SEND_RESEARCH_COMPLETE' if fin.get('financial_data_complete') else 'NO_SEND_RESEARCH_REVIEW_REQUIRED'))
     write(out/'proof.json',summary);print(json.dumps(summary,ensure_ascii=False))
-    if decision['summary']['error']: raise ValueError('FINANCE_ERROR_NO_SEND')
+    if summary['status']=='FINANCE_ERROR_NO_SEND': raise ValueError('FINANCE_ERROR_NO_SEND')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--asof',required=True);p.add_argument('--panel',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    a=p.parse_args();run(a.asof,a.panel,a.out)
+    p.add_argument('--checkpoint',type=Path,required=True)
+    a=p.parse_args();run(a.asof,a.panel,a.out,a.checkpoint)

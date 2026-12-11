@@ -2,7 +2,7 @@ name: Work KRX incremental stability — no send
 on:
   push:
     branches: ['work/krx-incremental-stability-20261211']
-    paths: ['.github/workflows/work_krx_incremental_validation.yml','research/premarket/work_krx*.py','research/premarket/test_work_krx_checkpoint.py']
+    paths: ['.github/workflows/work_krx_incremental_validation.yml','research/premarket/work_krx*.py','research/premarket/test_work_krx*.py']
   workflow_dispatch:
 permissions:
   actions: read
@@ -47,7 +47,7 @@ jobs:
       - name: Run source regression tests and verify pinned production
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
-          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint
+          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume
       - name: Preflight before KST 08:00; otherwise proceed to exact-date collection
         id: gate
         env:
@@ -83,12 +83,30 @@ jobs:
             evidence/checkpoint/shared_panel.json
           if-no-files-found: error
           retention-days: 30
+      - name: Determine observation epoch for research-only resume
+        id: finance_epoch
+        if: steps.source.outcome == 'success'
+        run: echo "day=$(TZ=Asia/Seoul date +%F)" >> "$GITHUB_OUTPUT"
+      - name: Restore completed public issuer observations only
+        id: finance_restore
+        if: steps.source.outcome == 'success'
+        uses: actions/cache/restore@v4
+        with:
+          path: evidence/issuer_checkpoints
+          key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-
       - name: Full unchanged NEXTGEN classification and chart verification, no Telegram
         if: steps.source.outcome == 'success'
         env:
           DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: |
-          python research/premarket/work_krx_no_send_analysis.py --asof "$TARGET_DATE" --panel evidence/checkpoint --out evidence/analysis
+          python research/premarket/work_krx_no_send_analysis.py --asof "$TARGET_DATE" --panel evidence/checkpoint --out evidence/analysis --checkpoint evidence/issuer_checkpoints
+      - name: Save public completed issuer observations even on partial failure
+        if: always() && steps.finance_epoch.outcome == 'success' && hashFiles('evidence/issuer_checkpoints/**/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: evidence/issuer_checkpoints
+          key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish diagnostics and PNG; do not export financial cache or credentials
         if: always()
         uses: actions/upload-artifact@v4
@@ -103,6 +121,15 @@ jobs:
             evidence/checkpoint/shared_panel.json
             evidence/analysis/proof.json
             evidence/analysis/technical.log
+            evidence/analysis/technical_preview/
+            evidence/analysis/technical_selection.json
+            evidence/analysis/financial_input.json
+            evidence/analysis/finance_work/progress.json
+            evidence/analysis/receipt.json
+            evidence/analysis/geometry.json
+            evidence/analysis/pool.json
+            evidence/analysis/issuer.json
+            evidence/analysis/selection.json
             evidence/analysis/all_candidate_report/
             evidence/analysis/candidate_decisions*
           if-no-files-found: warn
