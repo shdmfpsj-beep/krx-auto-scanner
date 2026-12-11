@@ -1,6 +1,7 @@
 """Non-operative research rubric: score verified observations, not missing data."""
 from collections import defaultdict
 from math import isfinite
+import re
 
 WEIGHTS={'structure':35,'growth':25,'sector':20,'turnover':15,'relative_strength':5}
 
@@ -9,6 +10,16 @@ def finite(x):
 
 def positive_fraction(value, target):
     return max(0,min(1,value/target))
+
+def growth_basis(q):
+    """Scoring requires the verified standalone quarter; YTD summaries are descriptive."""
+    year, period, division = (q.get(k) for k in ('fiscal_year','period','division'))
+    if (q.get('basis') == 'VERIFIED_STANDALONE_QUARTER_YOY'
+            and isinstance(year,str) and re.fullmatch(r'\d{4}',year)
+            and period in ('11013','11012','11014') and division in ('CFS','OFS')):
+        return (year,period,division)
+    return None
+
 
 def score(row, metrics, sector):
     pts={k:None for k in WEIGHTS}
@@ -23,15 +34,16 @@ def score(row, metrics, sector):
     q=row.get('growth') or {}
     sales, op, margin, improvement=(q.get(k) for k in ('sales_yoy_pct','operating_profit_krw','margin_pct','margin_yoy_pp'))
     op_pct=q.get('op_yoy_pct')
-    if all(map(finite,(sales,op,margin,improvement))):
-        op_signal=(8 if q.get('state')=='TURNAROUND_REPORTED' and op>0 else
-                   8*positive_fraction(op_pct,30) if op>0 and finite(op_pct) else 0)
+    basis=growth_basis(q)
+    turnaround=q.get('state')=='TURNAROUND_REPORTED' and finite(op) and op>0
+    if (basis and all(map(finite,(sales,op,margin,improvement)))
+            and (op<=0 or turnaround or finite(op_pct))):
+        op_signal=(8 if turnaround else 8*positive_fraction(op_pct,30) if op>0 else 0)
         pts['growth']=(8*positive_fraction(sales,20) + op_signal
                        +5*positive_fraction(margin,15)+4*positive_fraction(improvement,4))
-    if sector is not None:
-        # No points for an unavailable or theme-only business linkage.
-        if sector:
-            pts['sector']=20
+    # Only the upstream verified leading, profitable operating segment is scoreable.
+    if sector is True:
+        pts['sector']=20
     value, rvol, rs=(metrics.get(k) for k in ('value20','rvol','rs'))
     if finite(value) and value>=0 and finite(rvol) and rvol>=0:
         # These are traded-value/participation proxies, not investor net flows.
@@ -40,7 +52,8 @@ def score(row, metrics, sector):
         pts['relative_strength']=5*positive_fraction(rs,.10)
     observed=tuple(k for k in WEIGHTS if pts[k] is not None)
     return {'components':{k:round(v,3) if v is not None else None for k,v in pts.items()},
-            'evidence':observed,'observed_weight':sum(WEIGHTS[k] for k in observed),
+            'evidence':observed,'growth_basis':basis if pts['growth'] is not None else None,
+            'observed_weight':sum(WEIGHTS[k] for k in observed),
             'observed_points':round(sum(v for v in pts.values() if v is not None),3)}
 
 def compare(rows, native, scan, sector_links):
@@ -52,19 +65,25 @@ def compare(rows, native, scan, sector_links):
         if not finite(old):
             old=native[code].get('opportunity_score')
         if finite(old):
-            grouped[current['evidence']].append((code,old,current))
+            grouped[(current['evidence'],current['growth_basis'])].append((code,old,current))
     output=[]
-    for evidence, members in sorted(grouped.items()):
+    for (evidence,basis), members in sorted(grouped.items()):
         if not evidence:
             continue
         old_order=sorted(members,key=lambda x:(-x[1],x[0]))
         new_order=sorted(members,key=lambda x:(-x[2]['observed_points'],x[0]))
-        rank={t[0]:i for i,t in enumerate(old_order,1)}
-        output.append({'evidence':list(evidence),'denominator':sum(WEIGHTS[k] for k in evidence),
+        compared=len(members)>1
+        old_rank={}
+        new_rank={}
+        for i,(_,points,_) in enumerate(old_order,1):
+            old_rank.setdefault(points,i)
+        for i,(_,_,sc) in enumerate(new_order,1):
+            new_rank.setdefault(sc['observed_points'],i)
+        output.append({'evidence':list(evidence),'growth_basis':basis,'denominator':sum(WEIGHTS[k] for k in evidence),
                        'members':len(members),'rows':[{
-                           'code':code,'old_score':old,'old_rank_same_group':rank[code],
-                           'shadow_rank_same_group':i,**sc
-                       } for i,(code,old,sc) in enumerate(new_order,1)]})
+                           'code':code,'old_score':old,'old_rank_same_group':old_rank[old] if compared else None,
+                           'shadow_rank_same_group':new_rank[sc['observed_points']] if compared else None,**sc
+                       } for code,old,sc in new_order]})
     return {'schema':'ULTIMATE_SCORE_RUBRIC_SHADOW_V1','weights':WEIGHTS,'groups':output,
             'rank_is_within_same_evidence_only':True,'used_to_select_candidates':False,
             'trade_approved':False}

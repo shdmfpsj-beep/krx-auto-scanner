@@ -10,7 +10,8 @@ class RubricTests(unittest.TestCase):
 
     def test_stop_and_turnaround(self):
         r={'band':[96,100],'stop':95,'r1':110,'close':98,'price_state':'ENTRY_READY',
-           'growth':{'state':'TURNAROUND_REPORTED','sales_yoy_pct':30,'operating_profit_krw':100,
+           'growth':{'state':'TURNAROUND_REPORTED','basis':'VERIFIED_STANDALONE_QUARTER_YOY',
+                     'fiscal_year':'2026','period':'11014','division':'CFS','sales_yoy_pct':30,'operating_profit_krw':100,
                      'op_yoy_pct':None,'margin_pct':20,'margin_yoy_pp':5}}
         s=score(r,{},True)
         self.assertEqual((s['components']['structure'],s['components']['growth'],s['components']['sector']),(30,25,20))
@@ -22,6 +23,27 @@ class RubricTests(unittest.TestCase):
         report=compare(rows,original,scan,{'a':True})
         self.assertEqual(sorted(x['denominator'] for x in report['groups']),[20,40])
         self.assertFalse(report['used_to_select_candidates'])
+        self.assertTrue(all(group['rows'][0]['shadow_rank_same_group'] is None for group in report['groups']))
+
+    def test_growth_and_sector_do_not_treat_missing_as_zero_or_thematic_as_true(self):
+        q=dict(basis='VERIFIED_STANDALONE_QUARTER_YOY',fiscal_year='2026',period='11014',division='CFS',
+               state='PROFITABLE_MIXED',sales_yoy_pct=15,operating_profit_krw=100,
+               op_yoy_pct=None,margin_pct=12,margin_yoy_pp=3)
+        self.assertIsNone(score({'growth':q},{},'BUSINESS_RELATED')['components']['sector'])
+        self.assertIsNone(score({'growth':q},{},True)['components']['growth'])
+        self.assertIsNone(score({'growth':q|{'basis':'YTD','op_yoy_pct':15}},{},False)['components']['growth'])
+
+    def test_growth_comparison_separates_period_and_statement_scope(self):
+        q=dict(basis='VERIFIED_STANDALONE_QUARTER_YOY',fiscal_year='2026',period='11014',division='CFS',
+               state='PROFITABLE_MIXED',sales_yoy_pct=15,operating_profit_krw=100,
+               op_yoy_pct=15,margin_pct=12,margin_yoy_pp=3)
+        rows=[{'code':c,'growth':q|delta} for c,delta in
+              [('a',{}),('b',{'period':'11012'}),('c',{'division':'OFS'}),('d',{})]]
+        report=compare(rows,{r['code']:{'score':10} for r in rows},{r['code']:{} for r in rows},{})
+        self.assertEqual(sorted(g['members'] for g in report['groups']),[1,1,2])
+        self.assertEqual(len({g['growth_basis'] for g in report['groups']}),3)
+        tied=next(g for g in report['groups'] if g['members']==2)
+        self.assertEqual([r['shadow_rank_same_group'] for r in tied['rows']],[1,1])
 
 if __name__=='__main__':
     unittest.main()

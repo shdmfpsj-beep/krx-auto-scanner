@@ -94,6 +94,17 @@ class RealityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'DUPLICATE_CANDIDATE_DISPOSITION'):
             disposition(scan,{}, {},{'TOP':review, 'REVIEW':review},set(),set(scan),'20261208')
 
+    def test_missing_or_watch_price_state_never_defaults_to_top_b(self):
+        core={'code':'000001','core_state':'CORE_PASS','price_state':'NO_ENTRY_BAND',
+              'score':80,'sector_evidence':False,'reasons':[]}
+        result={'research_top5':[core],'pending_core_review':[]}
+        top,watch,review=build_buckets(result,[],True)
+        self.assertFalse(top or review)
+        self.assertIn('PRICE_ACCESS_NOT_READY',watch[0]['reasons'])
+        top,watch,review=build_buckets(result,[],False)
+        self.assertFalse(top or watch)
+        self.assertIn('KRX_CORPORATE_ACTIONS_UNVERIFIED',review[0]['reasons'])
+
     def test_limits_five_and_uses_entry_tiers(self):
         eligible=[{'code':f'{i:06}', 'core_state':'CORE_PASS','price_state':'NEAR_ENTRY',
                    'score':67-i,'sector_evidence':False,'reasons':[]} for i in range(1,7)]

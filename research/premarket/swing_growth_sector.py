@@ -85,7 +85,8 @@ def quarter(entry, issuer, asof, cutoff):
     else:
         state = 'NONPROFITABLE_QUARTER'
     return {'state': state, 'receipt': receipt, 'period': params['reprt_code'], 'division': div,
-            'corp_code': params['corp_code'],
+            'corp_code': params['corp_code'], 'fiscal_year': params.get('bsns_year'),
+            'basis': 'VERIFIED_STANDALONE_QUARTER_YOY',
             'sales_yoy_pct': 100*(sales/prev_sales-1), 'op_yoy_pct': 100*(op/prev_op-1) if prev_op > 0 else None,
             'operating_profit_krw': op, 'margin_pct': 100*margin,
             'margin_yoy_pp': 100*(margin-prev_margin),

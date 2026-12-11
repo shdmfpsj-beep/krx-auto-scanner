@@ -162,10 +162,17 @@ def build_buckets(reviewed, independent, verified_scope):
         r.setdefault('sector_relationship','DIRECT_EARNINGS_EVIDENCE' if r['sector_evidence'] else 'UNVERIFIED')
         if 'asof' in r and excluded_business(r['code'],r['asof']):
             continue
-        if r['core_state']=='CORE_PASS' and verified_scope and not r.get('legacy_observation_only'):
+        price_ready = r.get('price_state') in READY
+        core_ready = r['core_state']=='CORE_PASS' and verified_scope and not r.get('legacy_observation_only')
+        reasons = r['reasons'] + ([] if verified_scope else ['KRX_CORPORATE_ACTIONS_UNVERIFIED'])
+        if not price_ready:
+            reasons = [*reasons, 'PRICE_ACCESS_NOT_READY']
+        if core_ready and price_ready:
             top.append(r|{'tier':'TOP A' if r['price_state']=='ENTRY_READY' else 'TOP B'})
+        elif core_ready:
+            watch.append(r|{'watch_only':True,'reasons':reasons})
         else:
-            review.append(r|{'reasons':r['reasons']+([] if verified_scope else ['KRX_CORPORATE_ACTIONS_UNVERIFIED'])})
+            review.append(r|{'reasons':reasons})
     for r in independent:
         if r['code'] in reviewed_codes:
             continue
@@ -196,6 +203,18 @@ def observe(ohlc, band, stop):
     if l==hi or h==lo:
         return 'BAND_EDGE_ONLY_NOT_A_FILL'
     return 'RANGE_OVERLAPS_BAND_NOT_A_FILL'
+
+
+def opening_access(ohlc, band, stop):
+    """Counterfactual opening accessibility, separate from daily range overlap."""
+    opening=ohlc[0]
+    if opening<=stop:
+        return 'OPEN_AT_OR_BELOW_STOP_DO_NOT_ENTER'
+    if opening<band[0]:
+        return 'OPEN_BELOW_BAND_NEEDS_RECONFIRMATION'
+    if opening>band[1]:
+        return 'OPEN_ABOVE_BAND_NO_CHASE'
+    return 'OPEN_WITHIN_BAND_NOT_A_FILL'
 
 
 def quote_snapshot(z,asof):
@@ -268,6 +287,7 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
                 out.append(base|{'state':'NO_VALID_OHLC'})
                 continue
             out.append(base|{'ohlc':bar,'state':result,'scope_certified':certified,
+                'opening_access':opening_access(bar,r['band'],r['stop']),
                 'prior_bar_matched':True,'analytical_daily_only':not certified,
                 'entry_executed':None})
     return {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':out}
@@ -406,21 +426,28 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
             'complete_dated_restriction_snapshot':listing is not None and raw.keys() <= listing.keys(),
             'verified_sector_bundle_loaded':sector is not None},
         'decision':'RESEARCH_TOP' if top else 'REVIEW_DATA_PENDING' if review else 'CASH_NO_ELIGIBLE',
-        'followup':followup(follow,asof,policy,observation_rows(n,top,review),origin_quotes,proof),
+        'followup':followup(follow,asof,policy,observation_rows(n,top,review,watch),origin_quotes,proof),
         'trade_approved':False,'live_delivery':False}
 
 
-def observation_rows(native,top,review):
+def observation_rows(native,top,review,watch=()):
     output={}
     for code,r in native.items():
         lo,hi,stop=(r.get(k) for k in ('entry_low','entry_high','stop_ref'))
         if (r.get('top5') is True and all(type(x) is int for x in (lo,hi,stop))
                 and 0<stop<lo<=hi and 20*(hi-stop)<=hi):
             output[code]={'code':code,'band':[lo,hi],'stop':stop,'observation_role':'ARCHIVED_NATIVE_TOP5'}
-    for r in top+review:
-        if 'band' not in r or not all(r['band']) or r['code'] in output:
-            continue
-        output[r['code']]=r|{'observation_role':'RESEARCH_TOP' if 'tier' in r else 'RESEARCH_REVIEW'}
+    for rows,role in ((top,'RESEARCH_TOP'),(review,'RESEARCH_REVIEW'),(watch,'RESEARCH_WATCH_ONLY')):
+        for r in rows:
+            band=r.get('band')
+            if not isinstance(band,(list,tuple)) or len(band)!=2 or r['code'] in output:
+                continue
+            lo,hi=band
+            stop=r.get('stop')
+            if (not all(type(x) is int for x in (lo,hi,stop))
+                    or not 0<stop<lo<=hi or 20*(hi-stop)>hi):
+                continue
+            output[r['code']]=r|{'observation_role':role}
     return list(output.values())
 
 
@@ -492,7 +519,8 @@ def mobile(r):
             tag=x.get('tier') or bucket
             shadow=rubric_rows.get(x['code'])
             rubric_note=(f"<br>시험 배점 {shadow['observed_points']:.1f}/{shadow['observed_weight']}점"
-                         f" · 같은 근거를 가진 종목 중 {shadow['shadow_rank_same_group']}위"
+                          + (f" · 같은 근거를 가진 종목 중 {shadow['shadow_rank_same_group']}위"
+                            if shadow['shadow_rank_same_group'] is not None else " · 비교 상대 없음")
                          if shadow else '')
 
             product=r.get('issuer_product_sales_context',{}).get(x['code'])
@@ -528,7 +556,15 @@ def mobile(r):
         'NO_VERIFIED_ROW':'정확한 날짜 종목 자료 미확인',
         'NO_VALID_OHLC':'유효한 일봉 확인 불가',
     }
+    opening_labels={
+        'OPEN_AT_OR_BELOW_STOP_DO_NOT_ENTER':'시가가 구조손절가 이하 · 진입 배제',
+        'OPEN_BELOW_BAND_NEEDS_RECONFIRMATION':'시가가 범위 아래 · 구조 재확인 필요',
+        'OPEN_ABOVE_BAND_NO_CHASE':'시가가 범위 위 · 추격 금지',
+        'OPEN_WITHIN_BAND_NOT_A_FILL':'시가가 범위 안 · 체결 미확인',
+    }
     obs=''.join(f"<p>{esc(x['code'])} · {esc(obs_labels[x['state']])}"
+                + (' · WATCH 관찰만' if x.get('role')=='RESEARCH_WATCH_ONLY' else '')
+                + (f" · {esc(opening_labels[x['opening_access']])}" if x.get('opening_access') in opening_labels else '')
                 + ('' if x.get('scope_certified') else ' · 정규장·권리변동 범위 미인증') + '</p>'
                 for x in r['followup']['rows'])
     rejected=[x for x in r.get('candidate_disposition',[]) if x['bucket']=='REJECTED' and x['origin']=='NEXTGEN']
