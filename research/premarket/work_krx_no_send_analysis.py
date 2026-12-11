@@ -7,6 +7,7 @@ import subprocess
 import sys
 from time import monotonic
 from work_krx_financial_resume import collect
+from work_krx_proof_audit import research_selection
 
 from c3_balanced_validation import embedded, recent_signals, verify_images, write, REPO
 from c3_candidate_decisions import report, save
@@ -82,7 +83,9 @@ c3_source_archive.collect_source=restored
     write(out/'issuer.json',fin)
     if fin.get('asof')!=asof or fin.get('aggregate_policy')!='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2' or fin.get('trade_approved') is not False:
         raise ValueError('FINANCE_WRONG_DATE_OR_POLICY')
-    selection=select(geometry,fin)
+    native_selection=select(geometry,fin)
+    write(out/'selection_native.json',native_selection)
+    selection=research_selection(native_selection,fin)
     if selection.get('trade_approved') is not False: raise ValueError('SELECTION_NOT_ISOLATED')
     for name,value in [('pool',pool),('selection',selection),('geometry',geometry)]:
         write(out/(name+'.json'),value)

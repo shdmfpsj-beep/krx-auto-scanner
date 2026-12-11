@@ -4,6 +4,12 @@ on:
     branches: ['work/krx-incremental-stability-20261211']
     paths: ['.github/workflows/work_krx_incremental_validation.yml','research/premarket/work_krx*.py','research/premarket/test_work_krx*.py']
   workflow_dispatch:
+    inputs:
+      asof:
+        description: 'Exact KRX trading date YYYYMMDD; only after next session 08:00 KST'
+        type: string
+        required: true
+        default: '20261210'
 permissions:
   actions: read
   contents: read
@@ -16,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      TARGET_DATE: '20261210'
+      TARGET_DATE: ${{ inputs.asof || '20261210' }}
       PYTHONPATH: pinned-nextgen/scripts:research/premarket
     steps:
       - uses: actions/checkout@v4
@@ -47,9 +53,23 @@ jobs:
       - name: Run source regression tests and verify pinned production
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
-          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume
+          python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit
+      - name: Verify archived successful execution without KRX or DART requests
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
+      - name: Upload archived execution audit
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-work-proof-audit-${{ github.run_attempt }}
+          path: evidence/audit/proof_audit.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Preflight before KST 08:00; otherwise proceed to exact-date collection
         id: gate
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -108,7 +128,7 @@ jobs:
           path: evidence/issuer_checkpoints
           key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish diagnostics and PNG; do not export financial cache or credentials
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-krx-no-send-proof-${{ github.run_attempt }}
@@ -130,6 +150,7 @@ jobs:
             evidence/analysis/pool.json
             evidence/analysis/issuer.json
             evidence/analysis/selection.json
+            evidence/analysis/selection_native.json
             evidence/analysis/all_candidate_report/
             evidence/analysis/candidate_decisions*
           if-no-files-found: warn
