@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from urllib.error import HTTPError, URLError
 from zipfile import ZipFile, BadZipFile
 from xml.etree import ElementTree as ET
+from work_krx_minrisk_finalize import no_concern
 from work_krx_minrisk import ASOF, sha, compact, write, read, receipt_valid, NEG_OPINIONS, POS_OPINIONS, NO_MATTER, validate_replay
 from c3_dart_normalization import original_document, audit_note, grid
 from c3_dart_document_evidence import tag, ReviewDocumentParser, normalized
@@ -68,7 +69,7 @@ def annual_table(r,source,key):
         root,_,_=original_document(b,dict(receipt_no=receipt,corp_code=source['corp_code'],fiscal_year=2025,division='CFS'))
         table=audit_note(root,'CFS',2025);out['audit_table']=table
         if table.get('scope')=='연결감사보고서' and 'going_concern' in table:
-            out['going_concern']='EXPLICIT_NO_UNCERTAINTY_OBSERVED' if compact(table['going_concern']) in NO_MATTER else 'EXPLICIT_TEXT_REQUIRES_REVIEW'
+            out['going_concern']='EXPLICIT_NO_UNCERTAINTY_OBSERVED' if no_concern(table['going_concern']) else 'EXPLICIT_TEXT_REQUIRES_REVIEW'
     except (ValueError,KeyError,TypeError,OverflowError,BadZipFile,ET.ParseError,UnicodeError) as e:
         out['parse_state']='ORIGINAL_IDENTITY_OR_SCOPE_NOT_VERIFIED'
         # Never expose exception URLs or credentials.
