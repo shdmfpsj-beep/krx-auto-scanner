@@ -1,0 +1,13 @@
+# DOTS official evidence intake (research only)
+
+This is a preflight, not a publisher attestation, approval, or production input generator. It never downloads files, rewrites an approval flag, selects a stock, sends a photo, or modifies a ledger. The exact WORK results archive and optional external evidence index must be pinned independently of the JSON in those files.
+
+Usage: python evidence_intake_audit.py RESULT.zip RESULT_SHA256 --session YYYYMMDD [--index INDEX.json --index-sha256 SHA256 --docs DIRECTORY]
+
+The index schema is DOTS_EVIDENCE_INDEX_V1 with ISO asof, price_sha256, trade_approved=false, records. Each record contains a subject (MARKET or exact shortlisted code), category, asof, official_url, document_sha256, published_at and captured_at with zone offsets, effective_from/effective_through inclusive dates, and state (NO_EVENT_IN_SCOPE, EVENT_ACTIVE, SCOPE_DOCUMENTED). Issuer records must match the candidate geometry_sha256. In docs, each independently archived document has a filename equal to the SHA-256 of the unchanged bytes. A late-retrieved cutoff-sensitive document also references separate pinned vintage_sha256 bytes. Byte presence is never treated as verification that the source document actually contains the declared scope. The human/independently verified source adapter still needs to confirm version lineage, market coverage and effective time.
+
+Global and individual checks are reported separately. Official-looking URLs with wrong domains, hash mismatch, duplicate scope, expired notices, wrong geometry, after-cutoff issuer evidence and a version index pinned to a different price universe cannot silently look like usable evidence. A valid-looking artifact is marked PRESENT_REVIEW_REQUIRED, not CLEAR. An active event is marked for review. The original operational decision is returned unchanged.
+
+Actual baseline: WORK 48976099691, artifact 16617965920, SHA-256 95f05c888142f22a1cabc1a31ca817de03e5dc9cfadc92f1137a23da94a8b644. With no independently pinned evidence index supplied, it reports four missing shared inputs and eight missing categories per each of the four actionable-price candidates without a policy veto. This means a clean index was not supplied, not that no public document exists. Tests: python -m unittest -q test_evidence_intake_audit (12 synthetic cases). No change to strategy, price bands, or no-send approval.
+
+Next handoff: use one real date, authenticate the official exchange OHLC scope and candidate risk documents by bytes, then run this check before WORK connects its production verification input. Resume on evidence arrival; no recapture of the existing KRX archive.
