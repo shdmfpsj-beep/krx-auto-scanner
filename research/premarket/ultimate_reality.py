@@ -350,7 +350,7 @@ def eligible_independent_entries(plans, native_codes, blocked, seen, raw, scan, 
                 'independent_local_review_id':r['unsent_local_review_id']}
 
 
-def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
+def run(p,sha,asof,completed,listing=None,sector=None,follow=None,*,daily_context=None):
     proof=verify_native_evidence(p,sha,asof)
     with ZipFile(p) as z:
         raw,days,policy,quality=native_input(z,asof,completed)
@@ -364,6 +364,15 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
             if r['asof']!=asof or r['code'] in scan:
                 raise ValueError('INVALID_MARKET_SCAN_RECORD')
             scan[r['code']]=r
+        if daily_context is not None:
+            summary=read(z,'nextgen_execution.json')
+            if (summary.get('asof')!=asof or summary.get('source_verification')!=quality
+                    or summary.get('raw_market_symbols')!=len(raw)
+                    or summary.get('valid_data_symbols')!=len(scan)
+                    or summary.get('session_count')!=len(days)
+                    or any(code not in raw or raw[code][0]!=row['market']
+                           for code,row in scan.items())):
+                raise ValueError('INCOMPLETE_DAILY_FULL_MARKET_SCAN')
     reviewed=practical(p,sha,asof,completed,listing,sector,use_research_minimal_risk=True)
     sectors={}
     if sector:
@@ -411,6 +420,10 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     for row in extra:
         if row.get('price_state') in READY:
             row.setdefault('entry_valid_until',policy['entry_valid_until'])
+    if daily_context is not None:
+        daily_context.update(raw=raw,scan=scan,native_rows=reviewed['rows'],independent_rows=extra,
+                            blocked=set(duplicate['blocked_codes']),expiry=policy['entry_valid_until'],
+                            proof=proof,days=days)
     verified=proof['corporate_actions_certified'] and proof['regular_session_certified']
     top,watch,review=build_buckets(reviewed,extra,verified)
     watch.sort(key=lambda r:(r['price_state'] not in READY,-(r.get('avg_turnover_krw') or 0),r['code']))
@@ -488,11 +501,13 @@ def mobile_state(row, bucket):
                   f"하단보다 {lo-close:,}원 낮음" if close<lo else '범위 안')
         label=f"기준일 종가 {close:,}원 · {distance}"
     expiry=row.get('entry_valid_until')
-    if bucket!='WATCH' and isinstance(expiry,str):
+    if isinstance(expiry,str):
         dt=datetime.fromisoformat(expiry)
         if dt.utcoffset() is None:
             raise ValueError('UNZONED_RESEARCH_ENTRY_EXPIRY')
         label+=dt.astimezone(KST).strftime(' · 당시 관찰 기한 %m/%d %H:%M KST')
+    if 'EXPIRED_SIGNAL' in row.get('reasons',[]):
+        label+=' · 매수계획 만료'
     return label
 
 
@@ -540,6 +555,12 @@ def mobile(r):
                           + (f" · 같은 근거를 가진 종목 중 {shadow['shadow_rank_same_group']}위"
                             if shadow['shadow_rank_same_group'] is not None else " · 비교 상대 없음")
                          if shadow else '')
+
+            daily_score=x.get('research_score')
+            if daily_score:
+                rubric_note=(f"<br>확인된 근거 점수 {daily_score['observed_points']:.1f}/{daily_score['observed_weight']}"
+                             " · 검증되지 않은 항목은 제외")
+                score=''
 
             product=r.get('issuer_product_sales_context',{}).get(x['code'])
             product_note=(
@@ -607,6 +628,21 @@ def mobile(r):
 
 
 KOREAN_REASONS={
+    'NO_CONFIRMED_ENTRY_BAND':'확인된 매수구간 없음',
+    'UNVERIFIED_OR_INACTIVE_ORIGINAL_STRUCTURE':'기존 매수구조 불일치 또는 유효성 미확인',
+    'MARKET_OR_DUPLICATE_SCOPE_UNVERIFIED':'정규장·권리변동·20거래일 중복 근거 중 일부 미확인',
+    'DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED':'기준일 거래정지·관리종목 등 공식 거래 제한 미확인',
+    'WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED':'WORK의 종목·거래일·매수계획에 연동된 핵심 위험 증빙 미확인',
+    'EXPIRED_SIGNAL':'유효기간 종료 · 이전 매수계획 사용 금지',
+    'DELISTING_RISK_UNVERIFIED':'공식 상장폐지 위험 미확인',
+    'OFFICIAL_DELISTING_RISK':'공식 상장폐지 위험 확인',
+    'CAPITAL_IMPAIRMENT_UNVERIFIED':'심각한 자본잠식 여부 미확인',
+    'AUDIT_OPINION_UNVERIFIED':'감사의견 유효 근거 미확인',
+    'GOING_CONCERN_UNVERIFIED':'중대한 계속기업 위험 여부 미확인',
+    'INSOLVENCY_UNVERIFIED':'중대한 지급불능 위험 여부 미확인',
+    'STOP_RISK_ABOVE_5PCT':'매수상단에서 구조손절 위험 5% 초과',
+    'BELOW_SHARED_TOP5_CAP':'적격 후보이나 통합 순위 5개 한도 밖',
+
     'LEGACY_FILTER_OBSERVATION_ONLY':'기존 조건 미충족으로 관찰 전용 · TOP 승격 금지',
     'CLOSE_GE_MA20':'종가가 20일선 아래',
     'MA20_DISTANCE_MINUS1_TO8PCT':'20일선 이격 허용범위 벗어남',
