@@ -216,6 +216,8 @@ def collect_panel(asof, root, *, client, key, now, offline=False, download=verif
             complete=True
         finally:
             snapshot_receipt(asof,root,complete)
+            from work_krx_diagnostics import transport
+            for request in diagnostics['requests']: request['classification']=transport(request)
             write(root/'transport.json',dict(asof=asof,
                 actual_http_attempts=sum(len(x['attempts']) for x in diagnostics['requests']),
                 requested_slots=len(diagnostics['requests']),requests=diagnostics['requests'],

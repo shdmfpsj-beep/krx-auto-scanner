@@ -139,8 +139,9 @@ jobs:
           python -m unittest -v test_ultimate_frozen_cohort test_full_independent_handoff test_ultimate_first_pullback test_work_krx_preview_gate test_work_krx_residual
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           python dots-pinned/research/premarket/ultimate_final_work_replay.py --raw "$RUNNER_TEMP/work-original.zip" --prior "$RUNNER_TEMP/work-prior.zip" --accounts "$RUNNER_TEMP/accounts.zip" --risk "$RUNNER_TEMP/risk.zip" --residual "$RUNNER_TEMP/residual.zip" --policy research/premarket/work_krx_policy_20261210.json --out "$dest"
-          python dots-pinned/research/premarket/render_ultimate_frozen_mobile.py "$dest/ultimate_final.json" "$dest/mobile"
+          python -m unittest -v test_work_krx_chart_only
           python research/premarket/work_krx_release_check.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$dest/ultimate_final.json" "$dest/cards"
+          python research/premarket/work_krx_official_review.py "$dest"
           cp research/premarket/WORK_manual_only.patch "$dest/"
       - name: Publish newly rendered offline replay proof
         if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"

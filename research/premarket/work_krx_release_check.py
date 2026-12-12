@@ -4,7 +4,8 @@ import json,sys
 from pathlib import Path
 from hashlib import sha256
 from zipfile import ZipFile
-from work_krx_mobile_png import validate_bars, render
+from work_krx_mobile_png import validate_bars
+from work_krx_chart_only import encode, checked_bytes
 from work_krx_preview_gate import verify_png,market_state
 from work_krx_residual import guards
 from PIL import Image
@@ -52,7 +53,9 @@ def run(root,raw,scan,out):
             if abs((p['entry_high']-p['stop_ref'])*100/p['entry_high']-p['risk_pct'])>.011:raise ValueError('RISK_MISMATCH')
             if not 0<p['stop_ref']<p['entry_low']<p['entry_high'] or (p['entry_high']-p['stop_ref'])*100>5*p['entry_high']:raise ValueError('STOP')
             path=out/(code+'_ULTIMATE_REVIEW.png')
-            render(day,'REVIEW',p,{},datetime.now(timezone.utc),ultimate=True).save(path)
+            clock=datetime.now(timezone.utc)
+            path.write_bytes(encode(day,'REVIEW',p,clock))
+            checked_bytes(out,day,'REVIEW',p,clock)
             with Image.open(path) as im:im.verify()
             pending[code]=market_state(code,day,{}, {})
             cards.append(dict(code=code,name=p['name'],route=r['route'],technical=r['technical'],category='REVIEW',image=path.name,sha256=digest(path),trade_approved=False))
