@@ -12,12 +12,14 @@ from c3_balanced_validation import recent_signals,REPO
 from work_krx_capture_clock import approved_capture_start
 from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
-from ultimate_daily_work import classify,NO_SEND,duplicate_scope_verified,risk_handoff
+from work_krx_classify import classify
+from work_krx_light import cohort
+from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified,risk_handoff
 from swing_core_finance import listing_evidence
 from work_krx_chart_only import encode,checked_bytes,photo_parts
 
 from ultimate_weekly_context import weekly_from_native,entry_quality
-from swing_growth_sector import market_bundle
+from swing_growth_sector import market_bundle,link_sector
 import scanner
 import combined_discovery as u
 
@@ -29,7 +31,9 @@ def require(value,why):
 def delivery(result,day,pin,proof):
     top=[]
     for r in result['top']:
-        top.append(dict(code=r['code'],name=r['name'],asof_close=r['close'],
+        top.append(dict(core_pass=r.get('core_pass') is True,
+            duplicate_clear_20d=r.get('duplicate_clear_20d') is True,
+            evidence=r.get('market_evidence',{}),code=r['code'],name=r['name'],asof_close=r['close'],
             entry_low=r['band'][0],entry_high=r['band'][1],stop_ref=r['stop'],
             r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
             entry_valid_until=r['entry_valid_until'],weekly_context=r['weekly_context'],research_score=r['research_score'],entry_quality=r['entry_quality'],**{'class':r['bucket'].replace(' ','_')}))
@@ -136,7 +140,7 @@ def scan(panel,view,analyses,existing,blocked,asof):
         elif route:funnel['NO_SAFE_CONFIRMED_BAND']+=1
     return extras,watch,dict(funnel),paid_coverage,len(att)
 
-def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None):
+def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None,market_pins=None):
     now=datetime.now(timezone.utc)
     data,bundle,view,pin,src=load_panel(day,panel,now)
     frame,days,bar_index,_=bundle
@@ -164,10 +168,9 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     first=scan_research(frame,days,bar_index,analyses,set(native),blocked)
     rows={}
     for c,x in native.items():
-        v=by.get(c,{}).get('financial_verdict')
         rows[c]=dict(code=c,name=x['name'],origin='NEXTGEN',route='EXISTING_NEXTGEN_STRUCTURE',
             close=x['close'],band=[x['entry_low'],x['entry_high']],stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],
-            signal_date=day,reasons=['PRIOR_HARD_RISK_RECONCILIATION_REQUIRED'] if v=='REJECTED_FINANCIAL_RISK' else [])
+            signal_date=day,reasons=[])
     def independent(x,p):
         c=x['code']
         if c in rows:return
@@ -183,13 +186,34 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     proof=dict(duplicate_scope_verified=attested==scope and duplicate_scope_verified(attested,days,blocked,day),
         regular_session_certified=src['verification']['regular_session_price_certified'] is True,
         corporate_actions_certified=src['verification']['corporate_actions_certified'] is True)
+    finance=cohort(analysis,by,rows,day,now)
+    write(out/'finance_checkpoint.json',dict(asof=day,source_sha256=pin,finance=finance))
+    peers={}; pulse={}; segments={}
+    if sector_input:
+        with ZipFile(view) as z:
+            pulse,segments=market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),
+                peer_context=peers,peer_codes=set(rows))
+    for c,row in rows.items():
+        f=finance[c]
+        row['work_finance']=f
+        meta=f['statement']
+        op=f['finance']['operating_profit'][2]
+        if meta and op is not None and c in segments:
+            q=dict(receipt=meta['receipt'],corp_code=meta['corp_code'],period=meta['report_code'],
+                   division=meta['statement_division'],operating_profit_krw=op)
+            if link_sector(segments[c],pulse,q,day):
+                row['sector_evidence']=True
+        packet=risk.get(c,{})
+        if packet and packet.get('geometry_sha256')==geometry_key(row,day,pin,expiry):
+            from work_krx_preview_gate import market_state
+            evidence=packet.get('market_evidence',{})
+            if not market_state(c,day,evidence,market_pins or {}):
+                row['market_evidence']=evidence
+        if listing.get(c)=='CLEAR' and not row.get('market_evidence'):
+            listing[c]='MISSING_CATEGORY_RECEIPTS'
     result=classify(list(rows.values()),allrows,raw,blocked,listing,risk,proof,day,pin,expiry,now.isoformat())
     weekly=weekly_from_native(view,days,rows,day)
     confirmed={v['code']:v for v in first['candidates']}
-    peers={}
-    if sector_input:
-        with ZipFile(view) as z:
-            market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),peer_context=peers,peer_codes=set(rows))
     for x in result['candidate_disposition']:
         c=x['code']
         x['weekly_context']=weekly[c]
@@ -205,6 +229,11 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     require(not contract['trade_approved'] and not contract['live_delivery'],'DELIVERY')
     final={x['code']:x for x in result['candidate_disposition']}
     require(final.keys()==rows.keys() and len(final)==len(result['candidate_disposition']),'MISSING_CANDIDATE')
+    write(out/'finance_comparison.json',dict(asof=day,source_sha256=pin,proof=proof,
+        rows=[dict(**x['work_finance'],name=x['name'],origin=x['origin'],bucket=x['bucket'],
+            pending=x['core_risk_reasons'],veto=x['veto_reasons'],price_state=x['price_state'],
+            score=x['research_score']['observed_points'],weight=x['research_score']['observed_weight'],
+            sector=x['sector_relationship']) for x in final.values()]))
     charts=out/'charts';charts.mkdir(parents=True,exist_ok=False)
     files=[]
     for c,x in final.items():

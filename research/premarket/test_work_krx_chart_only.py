@@ -59,3 +59,24 @@ class Chart(unittest.TestCase):
     def test_errors(self):
         for row,result in [({'status':'EMPTY_OUTBLOCK','http_status':200},'NO_ROWS_RETURNED'),({'status':'INVALID_RESPONSE'},'BAD_RESPONSE'),({'attempts':[{'exception_type':'TimeoutError'}]},'TIMEOUT'),({},'UNRESOLVED_VALIDATION_OR_INTERNAL')]:
             self.assertEqual(transport(row),result)
+
+    def test_work_adapter_in_memory_only(self):
+        from work_krx_sessions import delivery
+        t=self.t
+        x=t.u['top'][0]
+        row=dict(x,close=x['asof_close'],band=[x['entry_low'],x['entry_high']],
+            stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],bucket='TOP A',
+            market_evidence=x['evidence'],weekly_context={},research_score={},entry_quality={})
+        contract=delivery(dict(top=[row],decision='RESEARCH_TOP'),t.day,'b'*64,dict(regular_session_certified=True))
+        t.u=contract
+        with self.assertRaisesRegex(ValueError,'NOT_APPROVED'):self.call()
+        # Separate synthetic approved fixture; never change the original research object.
+        t.u=dict(contract,decision='TOP',trade_approved=True)
+        self.assertFalse(contract['trade_approved'])
+        self.assertEqual(self.call()[0][2],self.f.read_bytes())
+        t.u['top'][0]['core_pass']=False
+        with self.assertRaisesRegex(ValueError,'RISK'):self.call()
+
+    def test_code_mismatch(self):
+        self.t.u['top'][0]['code']='000002'
+        with self.assertRaisesRegex(ValueError,'NATIVE_SELECTION'):self.call()
