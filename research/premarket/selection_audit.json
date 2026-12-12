@@ -1,0 +1,175 @@
+{
+  "asof": "20261211",
+  "source_sha256": "72d7a4abb84555e7d92db7a4edca86f3237d7e16f29933ebc7f3e689f5c63b15",
+  "decision": "HOLD",
+  "global_proof": {
+    "duplicate_scope_verified": false,
+    "regular_session_certified": false,
+    "corporate_actions_certified": false
+  },
+  "signal_active": true,
+  "value_semantics": "PRICE_KRW; TURNOVER_IS_NOT_NET_FLOW",
+  "no_send": true,
+  "counts": {
+    "REVIEW": 26,
+    "EXCLUDED": 3,
+    "WATCH": 2
+  },
+  "price_states": {
+    "ENTRY_READY": 1,
+    "NEAR_ENTRY": 4,
+    "TOO_FAR_ABOVE_BAND": 2,
+    "NO_CONFIRMED_ENTRY_BAND": 24
+  },
+  "risk_reasons": {
+    "DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED": 31,
+    "WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED": 31,
+    "UNRESOLVED_AMENDMENT": 4
+  },
+  "core_pass_count": 0,
+  "duplicate_clear_count": 0,
+  "sector_points_available": 0,
+  "affiliation_field_counts": {
+    "ksq/PRESENT": 1836,
+    "stk/EMPTY": 934
+  },
+  "point_in_time_finance_count": 0,
+  "technically_ready": [
+    {
+      "code": "473980",
+      "name": "노머스",
+      "state": "ENTRY_READY",
+      "veto": []
+    },
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "state": "NEAR_ENTRY",
+      "veto": [
+        "DUPLICATE_WITHIN_20_SESSIONS"
+      ]
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "state": "NEAR_ENTRY",
+      "veto": []
+    },
+    {
+      "code": "011210",
+      "name": "현대위아",
+      "state": "NEAR_ENTRY",
+      "veto": []
+    },
+    {
+      "code": "039130",
+      "name": "하나투어",
+      "state": "NEAR_ENTRY",
+      "veto": []
+    }
+  ],
+  "ready_except_evidence": [
+    "473980",
+    "439260",
+    "011210",
+    "039130"
+  ],
+  "market_price_proxy": {
+    "5": {
+      "comparable": 2596,
+      "market_median_pct": 0.68,
+      "market_breadth_positive_pct": 56.12,
+      "sample": {
+        "473980": {
+          "return_pct": -2.41,
+          "market_relative_pp": -3.09,
+          "turnover_market_share_bp": 0.184,
+          "turnover_market_share_change_bp": -0.183
+        },
+        "439260": {
+          "return_pct": 2.8,
+          "market_relative_pp": 2.11,
+          "turnover_market_share_bp": 0.595,
+          "turnover_market_share_change_bp": 0.046
+        },
+        "011210": {
+          "return_pct": 1.2,
+          "market_relative_pp": 0.52,
+          "turnover_market_share_bp": 2.902,
+          "turnover_market_share_change_bp": 1.785
+        },
+        "039130": {
+          "return_pct": -0.81,
+          "market_relative_pp": -1.49,
+          "turnover_market_share_bp": 0.425,
+          "turnover_market_share_change_bp": -0.281
+        }
+      },
+      "caveat": "PRICE_PROXY_ONLY_RIGHTS_AND_SECTOR_UNVERIFIED"
+    },
+    "10": {
+      "comparable": 2548,
+      "market_median_pct": 2.73,
+      "market_breadth_positive_pct": 67.31,
+      "sample": {
+        "473980": {
+          "return_pct": -5.78,
+          "market_relative_pp": -8.51,
+          "turnover_market_share_bp": 0.285,
+          "turnover_market_share_change_bp": -0.782
+        },
+        "439260": {
+          "return_pct": 0.26,
+          "market_relative_pp": -2.47,
+          "turnover_market_share_bp": 0.57,
+          "turnover_market_share_change_bp": -0.092
+        },
+        "011210": {
+          "return_pct": 1.5,
+          "market_relative_pp": -1.22,
+          "turnover_market_share_bp": 1.911,
+          "turnover_market_share_change_bp": 0.71
+        },
+        "039130": {
+          "return_pct": -5.81,
+          "market_relative_pp": -8.54,
+          "turnover_market_share_bp": 0.581,
+          "turnover_market_share_change_bp": -3.233
+        }
+      },
+      "caveat": "PRICE_PROXY_ONLY_RIGHTS_AND_SECTOR_UNVERIFIED"
+    },
+    "20": {
+      "comparable": 2468,
+      "market_median_pct": 0.22,
+      "market_breadth_positive_pct": 50.73,
+      "sample": {
+        "473980": {
+          "return_pct": 9.63,
+          "market_relative_pp": 9.41,
+          "turnover_market_share_bp": 0.627,
+          "turnover_market_share_change_bp": 0.373
+        },
+        "439260": {
+          "return_pct": 8.73,
+          "market_relative_pp": 8.52,
+          "turnover_market_share_bp": 0.61,
+          "turnover_market_share_change_bp": -0.1
+        },
+        "011210": {
+          "return_pct": 3.26,
+          "market_relative_pp": 3.04,
+          "turnover_market_share_bp": 1.601,
+          "turnover_market_share_change_bp": 0.108
+        },
+        "039130": {
+          "return_pct": 1.32,
+          "market_relative_pp": 1.1,
+          "turnover_market_share_bp": 1.993,
+          "turnover_market_share_change_bp": 1.523
+        }
+      },
+      "caveat": "PRICE_PROXY_ONLY_RIGHTS_AND_SECTOR_UNVERIFIED"
+    }
+  }
+}
