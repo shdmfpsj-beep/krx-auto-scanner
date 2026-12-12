@@ -30,6 +30,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/premarket/*.py
+            /research/premarket/work_krx_events_20261210.json
+            /research/premarket/WORK_manual_only.patch
             /research/premarket/work_krx_core_observation_20261210.json
             /research/premarket/work_krx_core_handoff_20261210.json.gz
             /research/premarket/work_krx_minrisk_20261210.json.gz
@@ -75,11 +77,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Replay the entire latest analysis with pinned raw and issuer evidence
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || (github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python research/premarket/work_krx_closed_replay.py --out evidence/replay --market-risk
+          WORK_KEEP_VERIFIED_TEMP=1 python research/premarket/work_krx_closed_replay.py --out evidence/replay --market-risk
       - name: Bounded receipt-bound public major-account handoff (no send)
         if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send'"
         env:
@@ -103,7 +105,7 @@ jobs:
           python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk test_work_krx_minrisk_documents
           python research/premarket/work_krx_minrisk_documents.py --root evidence/replay
       - name: Offline final risk evidence verification and exact quote normalization
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send')"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send')"
         run: |
           python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk test_work_krx_minrisk_documents test_work_krx_minrisk_finalize
           python research/premarket/work_krx_minrisk_finalize.py --root evidence/replay --archived research/premarket/work_krx_minrisk_20261210.json.gz --financial research/premarket/work_krx_core_handoff_20261210.json.gz
@@ -114,13 +116,32 @@ jobs:
         run: |
           python -m unittest -v test_work_krx_residual
           python research/premarket/work_krx_residual.py evidence/replay
+      - uses: actions/checkout@v4
+        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: release review 20261210 no-send'"
+        with:
+          ref: c6bbc85d8e62b0a8e92a309fda88844a6b6c3f85
+          path: dots-pinned
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - name: Validate historical DOTS comparison and offline photo contract
+        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: release review 20261210 no-send'"
+        run: |
+          set -eu
+          export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
+          dest=evidence/replay/integration
+          mkdir -p "$dest"
+          python -m unittest -v test_full_independent_handoff test_ultimate_first_pullback test_work_krx_preview_gate test_work_krx_residual
+          python research/premarket/work_krx_ultimate_link.py "$RUNNER_TEMP/work-original.zip" "$RUNNER_TEMP/work-prior.zip" "$dest/discovery.json"
+          python research/premarket/work_krx_release_check.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$dest/discovery.json" "$dest"
+          cp research/premarket/WORK_manual_only.patch "$dest/"
       - name: Publish newly rendered offline replay proof
-        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || (github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
+        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-closed-replay-${{ github.run_attempt }}
           path: |
             evidence/replay/replay_summary.json
+            evidence/replay/integration/
             evidence/replay/core_public_handoff.json
             evidence/replay/market_observation.json
             evidence/replay/minimum_risk_evidence.json
@@ -171,7 +192,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
         run: |
-          python research/premarket/work_krx_checkpoint.py --asof "$TARGET_DATE" --root evidence/checkpoint
+          WORK_SINGLE_ATTEMPT=1 python research/premarket/work_krx_checkpoint.py --asof "$TARGET_DATE" --root evidence/checkpoint
           cat evidence/checkpoint/transport.json
       - name: Preserve verified raw and partial checkpoints even after source failure
         if: always() && hashFiles('evidence/checkpoint/receipt.json') != ''

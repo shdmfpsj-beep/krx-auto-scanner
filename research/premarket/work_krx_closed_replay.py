@@ -96,6 +96,12 @@ def main():
         if item.get('digest')!='sha256:'+pin or w.get('id')!=runid or w.get('head_sha')!=run['head_sha'] or w.get('head_branch')!=BRANCH:
             raise ValueError('ARTIFACT_IDENTITY_MISMATCH')
         return verified_zip(client,item)
-    replay(get(ANCHOR_ARTIFACT,ANCHOR_DIGEST[7:],ANCHOR_RUN),get(PROOF_ID,PIN,RUN_ID),a.out,a.market_risk)
+    raw=get(ANCHOR_ARTIFACT,ANCHOR_DIGEST[7:],ANCHOR_RUN)
+    proof=get(PROOF_ID,PIN,RUN_ID)
+    replay(raw,proof,a.out,a.market_risk)
+    if os.getenv('WORK_KEEP_VERIFIED_TEMP')=='1':
+        root=Path(os.environ['RUNNER_TEMP'])
+        (root/'work-original.zip').write_bytes(raw)
+        (root/'work-prior.zip').write_bytes(proof)
 
 if __name__=='__main__':main()

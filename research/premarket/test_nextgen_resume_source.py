@@ -39,6 +39,22 @@ class ResumedCollectTests(TestCase):
         with patch('nextgen_resume_source.inspect',return_value=({},captured)):
             return collect_resumed(ASOF,self.root,self.a,NOW,live)
 
+    def test_timeout_preserves_other_market(self):
+        def get(day,ep):
+            if ep==ENDPOINTS['KOSPI']:raise ValueError('KRX_TRANSPORT_TimeoutError')
+            raw,meta,rows,*_=response('KOSDAQ')
+            dest=self.live.capture
+            dest.mkdir(exist_ok=True)
+            (dest/f'{ep}_{day}.json').write_bytes(raw)
+            (dest/f'{ep}_{day}.meta.json').write_bytes(meta)
+            return rows
+        self.live.fetch.side_effect=get
+        with self.assertRaisesRegex(ValueError,'KRX_TRANSPORT_'):
+            self.collect({},self.live)
+        doc=json.loads((self.root/'resume_source_diagnostics.json').read_text())
+        self.assertEqual((doc['preserved_slots'],doc['pending_slots'],doc['failed_markets']),(1,1,['KOSPI']))
+        self.assertFalse((self.root/'krx_source_manifest.json').exists())
+
     def test_only_miss_uses_original_provider_and_keeps_exact_bytes(self):
         full = { (ASOF, ENDPOINTS['KOSPI']):response('KOSPI') }
         def get(day, ep):

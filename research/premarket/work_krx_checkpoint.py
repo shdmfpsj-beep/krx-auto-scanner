@@ -201,6 +201,12 @@ def collect_panel(asof, root, *, client, key, now, offline=False, download=verif
             raise ValueError('HISTORICAL_SLOT_MISSING_RESTORE_BEFORE_NEW_FETCH')
         diagnostics=dict(requests=[])
         live=LiveKRX(key,root/'krx_live_attempt',diagnostics)
+        if os.getenv('WORK_SINGLE_ATTEMPT')=='1':
+            # The upstream LiveKRX calls pause only between failed attempts.
+            # Use a bounded provider attempt per missing market during outages.
+            def stop_retry(_):
+                raise ValueError('KRX_TRANSPORT_RETRY_DEFERRED')
+            live.pause=stop_retry
         complete=False
         try:
             payloads, provenance=collect_resumed(asof,root,pins,now,live)

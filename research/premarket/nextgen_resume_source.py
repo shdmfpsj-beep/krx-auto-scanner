@@ -81,6 +81,7 @@ def collect_resumed(asof, root, archives, now, live=None):
             name=ep+'_'+day
             exclusive_bytes(received/(name+'.json'),raw)
             exclusive_bytes(received/(name+'.meta.json'),meta)
+        unavailable=[]
         for day in reversed(days):
             for market, ep in ENDPOINTS.items():
                 key = (day, ep)
@@ -92,7 +93,13 @@ def collect_resumed(asof, root, archives, now, live=None):
                     if live is None or Path(live.capture).resolve() != received.resolve():
                         raise ValueError('OFFICIAL_SOURCE_PENDING_'+day+'_'+market)
                     requested += 1
-                    rows = live.fetch(day, ep)
+                    try:
+                        rows = live.fetch(day, ep)
+                    except (TimeoutError,ConnectionError,ValueError) as err:
+                        if day!=asof or (isinstance(err,ValueError) and not str(err).startswith(('KRX_TRANSPORT_', 'SOURCE_MARKET_MISSING_', 'KRX_HTTP_503','KRX_HTTP_504'))):
+                            raise
+                        unavailable.append((market,err))
+                        continue
                     raw = (received/(name+'.json')).read_bytes()
                     meta = (received/(name+'.meta.json')).read_bytes()
                     obj = json.loads(meta); digest = sha256(raw).hexdigest()
@@ -108,6 +115,9 @@ def collect_resumed(asof, root, archives, now, live=None):
                     exclusive_bytes(received/(name+'.json'), raw)
                     exclusive_bytes(received/(name+'.meta.json'), meta)
                 payloads[key] = rows
+        if unavailable:
+            diag['failed_markets']=[market for market,_ in unavailable]
+            raise unavailable[0][1]
         verification = validate_payloads(payloads, days)
         for p in sorted(received.glob('*.json')):
             exclusive_bytes(root/'krx_source'/p.name,p.read_bytes())
@@ -125,4 +135,3 @@ def collect_resumed(asof, root, archives, now, live=None):
     write(root/'krx_source_manifest.json',dict(schema='C3_RESEARCH_RESUMED_RAW_SOURCE_V1',
         session_dates=days,**provenance))
     return payloads, provenance
-

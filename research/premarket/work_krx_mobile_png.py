@@ -66,7 +66,7 @@ def plans(root):
     if not selected<= {p['code'] for _,p,_ in out}:raise ValueError('MISSING_SELECTED_PLAN')
     return asof,sorted(out,key=lambda x:({'TOP 연구':0,'REVIEW':1,'WATCH':2}[x[0]],x[1]['code']))
 
-def render(asof,status,p,d,now):
+def render(asof,status,p,d,now,*,ultimate=False):
     if now.tzinfo is None:raise ValueError('TIMEZONE_REQUIRED')
     expired=now>=datetime.fromisoformat(p['entry_valid_until'])
     im=Image.new('RGB',(W,H),BG);dr=ImageDraw.Draw(im)
@@ -85,7 +85,7 @@ def render(asof,status,p,d,now):
         if chunk:t(x,y,chunk,size,color);y+=size+9
         return y
     dr.rectangle((0,0,W,174),fill='#173850')
-    t(40,25,'강현AI PRO  |  NEXTGEN 연구검증',27,'#D9E8F3',True)
+    t(40,25,'강현AI PRO  |  ULTIMATE 연구검증' if ultimate else '강현AI PRO  |  NEXTGEN 연구검증',27,'#D9E8F3',True)
     title=p['name']+'  '+p['code']
     size=43
     while dr.textlength(title,font=font(size,True))>690 and size>26:size-=1
@@ -134,10 +134,10 @@ def render(asof,status,p,d,now):
     t(64,1104,'선정·보류 이유',28,INK,True)
     dist=(p['close']/p['entry_high']-1)*100
     t(64,1146,f"{PATTERNS.get(p.get('hypothesis'),'기술 구조 관찰')}  |  상단 대비 {dist:+.2f}%",25,INK)
-    t(64,1184,f"기술점수 {p['score']:.2f}  ·  기회점수 {p['opportunity_score']:.2f}  ·  최종 승인 아님",24,MUTED)
+    t(64,1184,'독립 관찰 후보 · 핵심 위험 및 중복 확인 전 · 점수 미확정' if ultimate else f"기술점수 {p['score']:.2f}  ·  기회점수 {p['opportunity_score']:.2f}  ·  최종 승인 아님",24,MUTED)
     g=d.get('annual_growth')
     t(64,1220, f'연간 매출 {g[0]:+.2f}%  ·  영업익 {g[1]:+.2f}%  ·  이익률 {g[2]:.2f}%' if g else '연간 성장 지표: 검증 근거 부족',24,MUTED)
-    reasons=d.get('reasons',[]); reason=' / '.join(REASONS.get(r,'추가 근거 확인 필요') for r in reasons[:4]) or '별도 승인 필요'
+    reasons=d.get('reasons',[]); reason='기준일 거래 제한 및 권리변동 확인 필요' if ultimate else ' / '.join(REASONS.get(r,'추가 근거 확인 필요') for r in reasons[:4]) or '별도 승인 필요'
     if len(reasons)>4:reason+=f' / 외 {len(reasons)-4}건 (상세 자료)'
     yy=wrap(64,1262,'보류: '+reason,24,STOP,946)
     t(64,max(yy+4,1390),'매수 조건 재확인 전 관찰 · 추격매수 금지',25,INK,True)
