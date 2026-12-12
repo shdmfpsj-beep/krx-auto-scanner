@@ -150,7 +150,7 @@ jobs:
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           python -m unittest -v test_ultimate_daily_work test_work_krx_preview_gate test_work_krx_chart_only test_work_krx_residual
-          python research/premarket/work_krx_daily_bridge.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$RUNNER_TEMP/work-prior.zip" evidence/replay/integration
+          python -P research/premarket/work_krx_daily_bridge.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$RUNNER_TEMP/work-prior.zip" evidence/replay/integration
       - name: Publish newly rendered offline replay proof
         if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
         uses: actions/upload-artifact@v4
