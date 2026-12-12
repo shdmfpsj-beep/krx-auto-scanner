@@ -501,7 +501,7 @@ def mobile_state(row, bucket):
                   f"하단보다 {lo-close:,}원 낮음" if close<lo else '범위 안')
         label=f"기준일 종가 {close:,}원 · {distance}"
     expiry=row.get('entry_valid_until')
-    if isinstance(expiry,str):
+    if isinstance(expiry,str) and (bucket!='WATCH' or 'research_score' in row):
         dt=datetime.fromisoformat(expiry)
         if dt.utcoffset() is None:
             raise ValueError('UNZONED_RESEARCH_ENTRY_EXPIRY')
