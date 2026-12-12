@@ -17,7 +17,7 @@ class TestEvidenceIntake(unittest.TestCase):
         (self.docs/self.v).write_bytes(b'fixture-original-version-chain')
         self.r=dict(asof='20261211',source_sha256='a'*64,decided_at='2026-12-12T21:49:00+09:00',
                     trade_approved=False,telegram_sends=0,decision='HOLD',
-                    archive_expiry='2026-12-14T15:30:00+09:00',
+                    archive_expiry='2026-12-14T15:30:00+09:00',signal_active=True,
                     candidate_disposition=[
                         dict(code='000001',geometry_sha256='b'*64,entry_valid_until='2026-12-14T15:30:00+09:00',price_state='ENTRY_READY',veto_reasons=[]),
                         dict(code='000002',geometry_sha256='c'*64,entry_valid_until='2026-12-14T06:30:00+00:00',price_state='NEAR_ENTRY',veto_reasons=[]),
@@ -122,6 +122,36 @@ class TestEvidenceIntake(unittest.TestCase):
         self.r['candidate_disposition'][0]['entry_valid_until']='2026-12-15T15:30:00+09:00'
         with self.assertRaisesRegex(ValueError,'ENTRY_WINDOW_SCOPE'):
             self.inspect()
+
+    def expire(self):
+        self.r.update(decided_at=self.r['archive_expiry'],signal_active=False)
+        for row in self.r['candidate_disposition']:
+            row['entry_valid_until']=None
+
+    def test_historical_row_at_cutoff_keeps_price_context_not_active_checks(self):
+        self.expire()
+        result=audit(self.r)
+        self.assertFalse(result['signal_active'])
+        self.assertEqual(result['historical_only_codes'],['000001','000002'])
+        self.assertEqual(result['entry_window_through'],{})
+        self.assertEqual(result['issuer_checks'],{})
+        self.assertFalse(result['approval_authorized'])
+
+    def test_expired_result_cannot_reuse_old_plan_or_turn_into_cash(self):
+        self.expire()
+        self.r['candidate_disposition'][0]['entry_valid_until']=self.r['archive_expiry']
+        with self.assertRaisesRegex(ValueError,'EXPIRED_PLAN_EXPORTED'):
+            audit(self.r)
+        self.r['candidate_disposition'][0]['entry_valid_until']=None
+        self.r['decision']='CASH'
+        with self.assertRaisesRegex(ValueError,'EXPIRED_DECISION_NOT_HOLD'):
+            audit(self.r)
+
+    def test_declared_active_disagrees_with_timestamp(self):
+        self.expire()
+        self.r['signal_active']=True
+        with self.assertRaisesRegex(ValueError,'SIGNAL_STATUS_SCOPE'):
+            audit(self.r)
 
     def test_wrong_raw_set_and_manifest_pin(self):
         self.m['price_sha256']='b'*64

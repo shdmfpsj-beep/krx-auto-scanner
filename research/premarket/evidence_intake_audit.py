@@ -89,18 +89,25 @@ def audit(d, manifest=None, docs=None):
     by=time(d['decided_at'])
     require(d['trade_approved'] is False and d['telegram_sends']==0,'NOT_RESEARCH_INPUT')
     require(by>=cutoff and bool(HEX.fullmatch(d['source_sha256'])),'RESULT_SCOPE')
-    candidates=[r for r in d['candidate_disposition'] if r['price_state'] in ('ENTRY_READY','NEAR_ENTRY')
-                and not r['veto_reasons']]
+    price_candidates=[r for r in d['candidate_disposition'] if r['price_state'] in ('ENTRY_READY','NEAR_ENTRY')
+                      and not r['veto_reasons']]
+    require(type(d['signal_active']) is bool,'INVALID_SIGNAL_STATUS')
+    active=d['signal_active']
+    archive_expiry=time(d['archive_expiry'])
+    require(cutoff<archive_expiry and active==(by<archive_expiry),'SIGNAL_STATUS_SCOPE')
+    if not active:
+        # The engine keeps historical price geometry but clears executable expiry.
+        require(all(r['entry_valid_until'] is None for r in price_candidates),'EXPIRED_PLAN_EXPORTED')
+        require(d['decision']=='HOLD','EXPIRED_DECISION_NOT_HOLD')
+    candidates=price_candidates if active else []
     expected={r['code']:r['geometry_sha256'] for r in candidates}
     require(len(expected)==len(candidates),'DUPLICATE_CANDIDATE')
     trading_categories={'HALT','MANAGEMENT','DELISTING','RIGHTS'}
     expiry_by_issuer={}
-    if candidates:
-        archive_expiry=time(d['archive_expiry'])
-        for r in candidates:
-            expiry=time(r['entry_valid_until'])
-            require(cutoff<expiry<=archive_expiry,'ENTRY_WINDOW_SCOPE')
-            expiry_by_issuer[r['code']]=expiry.astimezone(KST).date()
+    for r in candidates:
+        expiry=time(r['entry_valid_until'])
+        require(by<expiry<=archive_expiry,'ENTRY_WINDOW_SCOPE')
+        expiry_by_issuer[r['code']]=expiry.astimezone(KST).date()
     items={}
     if manifest is not None:
         require(docs is not None and docs.is_dir() and not docs.is_symlink(),'DOCUMENT_DIRECTORY')
@@ -130,6 +137,8 @@ def audit(d, manifest=None, docs=None):
     return dict(asof=asof,price_sha256=d['source_sha256'],global_checks=global_results,issuer_checks=rows,
                 global_counts=dict(Counter(global_results.values())),pending_by_issuer={
                     k:sum(v!='PRESENT_REVIEW_REQUIRED' for v in row.values()) for k,row in rows.items()},
+                signal_active=active,
+                historical_only_codes=[r['code'] for r in price_candidates] if not active else [],
                 entry_window_through={code:day.isoformat() for code,day in expiry_by_issuer.items()},
                 manifest_present=manifest is not None, approval_authorized=False,
                 telegram_sends=0, operational_decision_unchanged=d['decision'])
