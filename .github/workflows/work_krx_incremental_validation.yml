@@ -78,7 +78,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Replay the entire latest analysis with pinned raw and issuer evidence
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -106,7 +106,7 @@ jobs:
           python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk test_work_krx_minrisk_documents
           python research/premarket/work_krx_minrisk_documents.py --root evidence/replay
       - name: Offline final risk evidence verification and exact quote normalization
-        if: "github.event_name == 'push' && ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send')"
+        if: "github.event_name == 'push' && ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send')"
         run: |
           python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk test_work_krx_minrisk_documents test_work_krx_minrisk_finalize
           python research/premarket/work_krx_minrisk_finalize.py --root evidence/replay --archived research/premarket/work_krx_minrisk_20261210.json.gz --financial research/premarket/work_krx_core_handoff_20261210.json.gz
@@ -123,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send')"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
         with:
           ref: c86479f3b926aa67872688236dc9337167fb2775
           path: dots-pinned
@@ -152,7 +152,7 @@ jobs:
           python -m unittest -v test_ultimate_daily_work test_work_krx_preview_gate test_work_krx_chart_only test_work_krx_residual
           python -P research/premarket/work_krx_daily_bridge.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$RUNNER_TEMP/work-prior.zip" evidence/replay/integration
       - name: Publish newly rendered offline replay proof
-        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
+        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || ((github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-closed-replay-${{ github.run_attempt }}
@@ -276,4 +276,33 @@ jobs:
             evidence/analysis/all_candidate_report/
             evidence/analysis/candidate_decisions*
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Evaluate the verified session with DOTS and block delivery
+        if: steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')
+        run: |
+          set -eu
+          export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+          python -m unittest -v test_ultimate_daily_work test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
+          if [ "${{ steps.mode.outputs.live }}" = true ]; then
+            python -P research/premarket/work_krx_sessions.py "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
+          else
+            python -P research/premarket/work_krx_session_replay.py
+          fi
+      - name: Restore earlier market and issuer artifacts read only
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research/premarket/work_krx_archive_pair.py
+      - name: Cross-check prior session without network or fresh pricing
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send'
+        run: |
+          export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
+          python -P research/premarket/work_krx_sessions.py 20261209 "$RUNNER_TEMP/older" "$RUNNER_TEMP/older" evidence/sessions/20261209
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('evidence/sessions/**') != ''
+        with:
+          name: work-session-review-${{ github.run_attempt }}
+          path: evidence/sessions/
           retention-days: 14

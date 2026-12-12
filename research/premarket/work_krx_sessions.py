@@ -1,0 +1,218 @@
+"""No-send WORK session adapter. Accept only validated source directories or pinned replay."""
+import json,collections,sys,os
+from datetime import datetime,timezone
+from pathlib import Path
+from zipfile import ZipFile,ZIP_DEFLATED
+from hashlib import sha256
+from tempfile import TemporaryDirectory
+from c3_source_archive import ENDPOINTS,expected_sessions,validate_payloads,write
+from c3_top5_session_policy import session_plan
+from c3_nextgen_operating import normalize_payloads,build
+from c3_balanced_validation import recent_signals,REPO
+from nextgen_resume_source import approved_capture_start
+from ultimate_work_preview import PriceReadView
+from ultimate_first_pullback import scan_research
+from ultimate_daily_work import classify,NO_SEND,duplicate_scope_verified,risk_handoff
+from swing_core_finance import listing_evidence
+from work_krx_chart_only import encode,checked_bytes,photo_parts
+
+import scanner
+import combined_discovery as u
+
+def digest(b):return sha256(b).hexdigest()
+def read(p):return json.loads(p.read_bytes())
+def require(value,why):
+    if not value:raise ValueError(why)
+
+def delivery(result,day,pin,proof):
+    top=[]
+    for r in result['top']:
+        top.append(dict(code=r['code'],name=r['name'],asof_close=r['close'],
+            entry_low=r['band'][0],entry_high=r['band'][1],stop_ref=r['stop'],
+            r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
+            entry_valid_until=r['entry_valid_until'],**{'class':r['bucket'].replace(' ','_')}))
+    return dict(asof=day,source_sha256=pin,decision=result['decision'],top=top,
+        verified_panel=True,regular_session_certified=proof['regular_session_certified'],
+        delivery_authorized=False,**NO_SEND)
+
+def history(day,days,repo):
+    folder=repo/'receipts/c3_top5_daily'
+    ledger=repo/'reports/c3_paper/paper_ledger.json'
+    require(folder.is_dir() and ledger.is_file(),'HISTORY_MISSING')
+    blocked=recent_signals(day,days,folder,ledger)
+    selected={f.name:digest(f.read_bytes()) for f in sorted(folder.glob('*.json')) if read(f).get('asof') in days[-21:-1]}
+    scope=dict(policy='READ_ONLY_EXISTING_RESERVATIONS_AND_LEDGER',asof=day,calendar_sessions=days[-21:-1],
+        blocked_codes=sorted(blocked),receipt_history_sha256=digest(json.dumps(selected,sort_keys=True).encode()),
+        ledger_snapshot_sha256=digest(ledger.read_bytes()))
+    return blocked,scope
+
+def load_panel(day,panel,now):
+    doc=read(panel/'shared_panel.json')
+    src=doc['source']
+    require(doc['schema']=='C3_WORK_SHARED_RAW_PANEL_V1' and doc['asof']==src['asof']==day and
+            doc['trade_approved'] is False and doc['orders_enabled'] is False and src['delivery_authorized'] is False,'PANEL_SCOPE')
+    days=expected_sessions(day)
+    require(len(days)==60 and sorted(set(days))==days and days[-1]==day,'DAYS')
+    earliest=approved_capture_start(day)
+    require(now>=earliest,'EARLY')
+    files=panel/'krx_source'
+    expected={ep+'_'+d+ext for d in days for ep in ENDPOINTS.values() for ext in ('.json','.meta.json')}
+    require({p.name for p in files.iterdir()}==expected and not any(p.is_symlink() for p in files.iterdir()),'PANEL_FILES')
+    data={}; hashes={}; view=PriceReadView()
+    with ZipFile(view,'w',ZIP_DEFLATED) as z:
+        for d in days:
+            for ep in ENDPOINTS.values():
+                n=ep+'_'+d
+                b=(files/(n+'.json')).read_bytes()
+                meta=read(files/(n+'.meta.json'))
+                rows=json.loads(b)['OutBlock_1']
+                stamp=datetime.fromisoformat(meta['observed_at_utc'])
+                require(stamp<=now and (d!=day or stamp>=earliest) and meta['source_url']=='https://data-dbg.krx.co.kr/svc/apis/sto/'+ep+'?basDd='+d and
+                    (meta['asof'],meta['file'],meta['endpoint'],meta['rows'],meta['http_status'],meta['sha256'])==
+                    (d,n+'.json',ep,len(rows),200,digest(b)),'BAD_SLOT')
+                data[d,ep]=rows;hashes[n]=digest(b)
+                z.writestr('krx_source/'+n+'.json',b)
+    require(validate_payloads(data,days)==src['verification'],'COVERAGE_MISMATCH')
+    bundle=scanner.load_archives([(view,digest(view.getvalue()))])
+    require(bundle[1]==days,'SCANNER_DATES')
+    return data,bundle,view,digest(json.dumps(hashes,sort_keys=True).encode()),src
+
+# Same discovery rules as DOTS work_frozen_market_replay.scan with explicit session date.
+def scan(panel,view,analyses,existing,blocked,asof):
+    frame,days,bars,_=panel
+    _,rel=u.benchmark_window(frame,days,asof)
+    stages,_=u.observe_stages(frame,days,asof)
+    att=u.metrics_for_date(frame,days,asof)
+    transitions=u.rank_transitions(frame,days,asof)
+    dispersed=u.displacement(frame,days,asof)
+    hist={d:(att if d==asof else u.metrics_for_date(frame,days,d)) for d in days[-(u.RETENTION_SESSIONS+1):]}
+    recent=frame[frame.day.isin(days[-25:])]
+    turn={(d,m,k):int(v) for d,m,k,v in recent[['day','market','code','turn']].itertuples(index=False,name=None)}
+    totals={m:g.groupby('day').turn.sum().to_dict() for m,g in recent.groupby('market')}
+    paid,paid_coverage=u.observed_averages(view,days,bars,turn)
+    by={r['code']:r for r in analyses};funnel=collections.Counter();extras=[];watch=[]
+    for k,(market,close,a) in att.items():
+        row=by.get(k)
+        if not row or row['market']!=market or row['metrics']['close']!=close:continue
+        s=stages.get(k,(None,None,None))[2];r=rel.get(k);m=transitions.get(k,(None,None,None))[2]
+        gate=u.admission_block(row,k in existing,k in blocked)
+        flags=u.independent_components(a,r,s,m)
+        if flags:funnel['COMPONENT_INTERSECTION']+=1
+        if gate not in (None,'NATIVE_20_SESSION_RELATIVE_STRENGTH'):
+            if flags:funnel[gate]+=1
+            continue
+        values={d:turn.get((d,market,k),0) for d in days[-25:]}
+        if a.get('data')=='OBSERVED' and a.get('flag')!='PRICE_ALREADY_EXPANDED':
+            repair=u.compressed_setup(days,bars,k,values,totals[market],r)
+            if repair:
+                band=u.compressed_band(row,days,bars,repair)
+                funnel['COMPRESSED_REPAIR_SIGNAL']+=1
+                if band:extras.append(dict(code=k,name=row['name'],route=u.REPAIR_ROUTE,geometry=band));continue
+            shelf=u.shelf_observe(days,bars,k,values,totals[market],r,watch_only=True)
+            plan=row.get('representative_plan') or {}
+            if shelf and shelf[0]=='WATCH_SETUP_ONLY' and not plan.get('valid') and not u.INVALID_PLAN.intersection((row.get('reasons') or [])+(plan.get('reasons') or [])):
+                ev=shelf[1]
+                band=u.finish_band(u.audit_band(ev['lo'],ev['hi'],ev['stop']),ev['r1'],close,u.SHELF_ROUTE,ev['support_first_usable_on'],asof)
+                if band and band['entry_state']=='IN_BAND_AT_SNAPSHOT_NOT_FILL':watch.append(dict(code=k,route=u.SHELF_ROUTE,geometry=band))
+        p=u.paid_price_evidence(row,days,bars,paid,values,r,a,gate)
+        pb=u.lead_fixed_band(row,days,bars,close) if p else None
+        route=u.component(a,r,s,m) if gate is None else None
+        retained=disp=None
+        if gate is None and not route:
+            retained=u.retained_observation(days,bars,k,market,hist)
+            if retained:route=u.sequential_route(retained,r,s,m)
+        if gate is None and not route and k in dispersed and dispersed[k][:2]==(market,close):
+            alternate=u.sequential_route(dispersed[k][2],r,s,m)
+            if a.get('data')=='OBSERVED' and a.get('flag')!='PRICE_ALREADY_EXPANDED' and a['prior20_median_daily_turnover_krw']>=2e9 and alternate:
+                route='LIQUID_PEER_SHARE_DISPLACEMENT_AND_PRICE';disp=dispersed[k][2];retained=None
+        band=u.assess_geometry(row,days,bars,close) if route else None
+        if route:funnel['ADDITIONAL_SIGNAL']+=1
+        if band and (route=='EMERGING_RELATIVE_RANK_AFTER_TURNOVER' or retained or disp) and not u.route_recovery(days,bars,k,band,retained,disp):band=None
+        if not band and pb:band=pb;route=u.PAID_PRICE_ROUTE
+        if band:extras.append(dict(code=k,name=row['name'],route=route,geometry=band))
+        elif route:funnel['NO_SAFE_CONFIRMED_BAND']+=1
+    return extras,watch,dict(funnel),paid_coverage,len(att)
+
+def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None):
+    now=datetime.now(timezone.utc)
+    data,bundle,view,pin,src=load_panel(day,panel,now)
+    frame,days,bar_index,_=bundle
+    expiry=session_plan(now,day)['entry_valid_until']
+    blocked,scope=history(day,days,repo)
+    series,_,latest,_=normalize_payloads(data,days)
+    pool,analyses,summary=build(series,pin,expiry)
+    allrows={a['code']:a for a in analyses}
+    native={a['code']:a for a in pool['candidates']}
+    raw={r['ISU_CD']:(m,int(r['TDD_CLSPRC'])) for m,ep in ENDPOINTS.items() for r in data[day,ep]}
+    require(len(raw)==len(latest) and len(allrows)==len(analyses) and all(
+        raw[c]==(a['market'],a['metrics']['close']) and a['asof']==day for c,a in allrows.items()),'PRICE_SCOPE')
+    fin=read(analysis/'issuer.json')
+    require(fin['asof']==day and fin['trade_approved'] is False and fin['status']!='ERROR','ISSUER_SCOPE')
+    obs=fin['researched']+fin['excluded']
+    by={x['ticker']:x for x in obs}
+    require(len(by)==len(obs) and by.keys()<=native.keys() and all(native[c]['name']==v['name'] for c,v in by.items()),'ISSUER_SET')
+    if (analysis/'pool.json').exists():
+        old=read(analysis/'pool.json')
+        require(old['asof']==day and old['entry_valid_until']==expiry and len(old['candidates'])==len(native) and
+            {p['code'] for p in old['candidates']}==native.keys() and all(
+            p.get(k)==native[p['code']].get(k) for p in old['candidates'] for k in
+            ('close','entry_low','entry_high','stop_ref','r1_ref','r2_ref','risk_pct','entry_status')),'NATIVE_MISMATCH')
+    extras,watch,funnel,_,_=scan(bundle,view,analyses,set(native),blocked,day)
+    first=scan_research(frame,days,bar_index,analyses,set(native),blocked)
+    rows={}
+    for c,x in native.items():
+        v=by.get(c,{}).get('financial_verdict')
+        rows[c]=dict(code=c,name=x['name'],origin='NEXTGEN',route='EXISTING_NEXTGEN_STRUCTURE',
+            close=x['close'],band=[x['entry_low'],x['entry_high']],stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],
+            signal_date=day,reasons=['PRIOR_HARD_RISK_RECONCILIATION_REQUIRED'] if v=='REJECTED_FINANCIAL_RISK' else [])
+    def independent(x,p):
+        c=x['code']
+        if c in rows:return
+        rows[c]=dict(code=c,name=allrows[c]['name'],origin='INDEPENDENT',route=x['route'],signal_date=day,
+            close=raw[c][1],band=[p['entry_low'],p['entry_high']] if p else None,stop=p.get('structural_stop'),
+            r1=p.get('resistance_reference'),r2=None,reasons=[] if p else ['NO_INDEPENDENT_MARKET_OR_VOLUME_SUPPORT'])
+    for x in extras:independent(x,x['geometry'])
+    for x in first['candidates']:independent(x,x)
+    for x in watch:independent(x,{})
+    listing=listing_evidence(*listing_input,day) if listing_input else {}
+    risk,attested=risk_handoff(*risk_input,day,pin,now) if risk_input else ({},None)
+    # Original WORK price collection never certifies session isolation or rights on its own.
+    proof=dict(duplicate_scope_verified=attested==scope and duplicate_scope_verified(attested,days,blocked,day),
+        regular_session_certified=src['verification']['regular_session_price_certified'] is True,
+        corporate_actions_certified=src['verification']['corporate_actions_certified'] is True)
+    result=classify(list(rows.values()),allrows,raw,blocked,listing,risk,proof,day,pin,expiry,now.isoformat())
+    contract=delivery(result,day,pin,proof)
+    require(not contract['trade_approved'] and not contract['live_delivery'],'DELIVERY')
+    final={x['code']:x for x in result['candidate_disposition']}
+    require(final.keys()==rows.keys() and len(final)==len(result['candidate_disposition']),'MISSING_CANDIDATE')
+    charts=out/'charts';charts.mkdir(parents=True,exist_ok=False)
+    files=[]
+    for c,x in final.items():
+        status=x['bucket'].replace(' ','_')
+        if status=='EXCLUDED' or not x['band']:continue
+        require(c not in blocked and 0<x['risk_pct']<=5,'UNSAFE_PLAN')
+        p=dict(code=c,name=x['name'],close=x['close'],bars=allrows[c]['bars'],entry_low=x['band'][0],
+            entry_high=x['band'][1],stop_ref=x['stop'],risk_pct=x['risk_pct'],r1_ref=x['r1'],r2_ref=x['r2'],entry_valid_until=expiry)
+        name=c+'_ULTIMATE_'+status+'.png'
+        (charts/name).write_bytes(encode(day,status,p,now))
+        files.append(dict(image=name,code=c,name=x['name'],sha256=digest(checked_bytes(charts,day,status,p,now)),expired=not result['signal_active']))
+    try:photo_parts(charts,analysis,{},contract,{},now,None,{}, {})
+    except ValueError as err:require(str(err)=='NOT_APPROVED','GATE')
+    else:raise ValueError('UNAPPROVED_ACCEPTED')
+    result.update(asof=day,market=len(raw),full_history=len(allrows),source_sha256=pin,proof=proof,archive_expiry=expiry,
+        decided_at=now.isoformat(),charts=files,duplicate_scope=scope,technical=summary['states'],issuer_count=len(obs),
+        finance_verdicts=dict(collections.Counter(r.get('financial_verdict') for r in obs)),
+        first_pullback=first['funnel'],independent_funnel=funnel,reused=src['reused'],requested=src['requested'],**NO_SEND)
+    write(out/'market.json',{c:final[c]['bucket'] if c in final else 'NOT_SHORTLISTED' if c in allrows else 'INCOMPLETE_OR_DISCONTINUOUS' for c in raw})
+    write(out/'daily_decision.json',result)
+    write(out/'ultimate_delivery.json',contract)
+    print('SESSION',day,len(raw),len(allrows),result['disposition_counts'],len(files),contract['decision'])
+    return result
+
+if __name__=='__main__':
+    day=sys.argv[1];panel,analysis,out=map(Path,sys.argv[2:])
+    require(not out.exists(),'REUSED_OUTPUT_DIRECTORY')
+    try:run(day,panel,analysis,out)
+    except Exception as err:
+        write(out/'ultimate_delivery.json',dict(asof=day,decision='HOLD',top=[],verified_panel=False,delivery_authorized=False,error=type(err).__name__,**NO_SEND))
+        raise
