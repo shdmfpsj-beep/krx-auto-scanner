@@ -15,13 +15,13 @@ from PIL import Image
 
 REPO='shdmfpsj-beep/krx-auto-scanner'
 BRANCH='work/telegram-test-20261211'
-MESSAGE='WORK: deliver verified 20261210 research result once'
+MESSAGE='WORK: deliver frozen ULTIMATE 20261210 historical result once'
 ASOF='20261210'
-ART=16520113897
-SOURCE_RUN=48780668868
-SOURCE_SHA='00a2ff9b0ae8696a4915872b53e71a62cff03b26'
-PIN='ba44bcf00e21292762ea7a7e6c1d1c8e3c331e69b0cf835dfb835636327e39bb'
-MARKER='research/premarket/delivery_test_receipts/20261210-final-research-album-v1.json'
+ART=16598050030
+SOURCE_RUN=48929667104
+SOURCE_SHA='1c4193aaf206cbe1208beb4fdaaf788893dd2f36'
+PIN='8593f024a4593b5c4456d62188de20bacaf7cbc84129c2df3cd92a45464f35ff'
+MARKER='research/premarket/delivery_test_receipts/20261210-ultimate-frozen-caf01d3a6496.json'
 OUT=Path('evidence/telegram_final_research')
 LIMIT=25_000_000
 def h(b):return hashlib.sha256(b).hexdigest()
@@ -55,39 +55,30 @@ def archive():
         with urllib.request.urlopen(url,timeout=45) as r:b=r.read(LIMIT+1)
     if len(b)>LIMIT or h(b)!=PIN:raise ValueError('ARCHIVE_HASH_MISMATCH')
     return b
-EXPECTED=[('439260','대한조선','REVIEW'),('005300','롯데칠성','WATCH'),('473980','노머스','WATCH')]
 def extract(blob):
+    if h(blob)!=PIN:raise ValueError('PIN')
     with ZipFile(io.BytesIO(blob)) as z:
-        names=z.namelist()
-        if len(names)!=len(set(names)):raise ValueError('DUPLICATE_ARCHIVE_MEMBER')
-        def member(suffix):
-            found=[n for n in names if n==suffix or n.endswith('/'+suffix)]
-            if len(found)!=1:raise ValueError('ARCHIVE_MEMBER_MISSING_OR_AMBIGUOUS')
-            return found[0]
-        summary=json.loads(z.read(member('replay_summary.json')))
-        a=summary['analysis'];d=a['decision']
-        if (summary['asof']!=ASOF or summary['status']!='OFFLINE_LATEST_FULL_REPLAY_COMPLETE'
-            or summary['trade_approved'] is not False or summary['production_applied'] is not False
-            or summary['telegram_sends']!=0 or summary['raw_slots_reused']!=120
-            or summary['krx_http_requests']!=0 or summary['dart_http_requests']!=0
-            or a['operational_status']!='HOLD_FINANCIAL_UNVERIFIED' or d['final_top5']!=0
-            or a['png_verified']!=19 or a['trade_approved'] is not False):
-            raise ValueError('NOT_CLOSED_RESEARCH_HOLD')
-        mn=member('analysis/mobile_png/manifest.json');m=json.loads(z.read(mn))
-        if m['asof']!=ASOF or m['trade_approved'] is not False or m['telegram_sends']!=0:
-            raise ValueError('MANIFEST_AUTHORIZATION')
-        if [(r['code'],r['name'],r['category']) for r in m['cards']]!=EXPECTED:raise ValueError('COHORT_MISMATCH')
-        cards=[]
+        report=z.read('integration/ultimate_final.json')
+        if h(report)!='caf01d3a6496067c9a7bb857f6fce72ed94abed47c146b0a6269db08caf93438':raise ValueError('REPORT')
+        d=json.loads(report)
+        m=json.loads(z.read('integration/cards/manifest.json'))
+        if (m['asof']!=ASOF or d['asof']!=ASOF or m['decision']!='HOLD' or m['delivery_authorized'] is not False
+            or d['trade_approved'] is not False or d['top_a'] or d['top_b'] or m['selected'] or m['telegram_sends'] or
+            d['classification']!={'WATCH':1,'REVIEW':17,'DUPLICATE_EXCLUDED':2}):raise ValueError('SCOPE')
+        parts=[]
+        for i in range(1,5):
+            b=z.read('integration/mobile/ULTIMATE_최종_모바일_%02d.png'%i)
+            parts.append((dict(image='summary_%02d.png'%i,sha256=h(b)),b))
+        if [r['code'] for r in m['cards']]!=['439260','005300','473980']:raise ValueError('CODES')
         for r in m['cards']:
-            img=r['image']
-            if r['trade_approved'] is not False or img!=r['code']+'_'+r['category']+'.png':raise ValueError('UNSAFE_IMAGE')
-            b=z.read(mn.rsplit('/',1)[0]+'/'+img)
-            if h(b)!=r['sha256']:raise ValueError('IMAGE_HASH_MISMATCH')
+            b=z.read('integration/cards/'+r['image'])
+            if h(b)!=r['sha256'] or r['trade_approved'] is not False or r['category']!='REVIEW':raise ValueError('CARD')
+            parts.append((r,b))
+        for _,b in parts:
             with Image.open(io.BytesIO(b)) as im:
-                if im.format!='PNG' or im.size!=(1080,1580):raise ValueError('BAD_PNG')
+                if im.format!='PNG' or im.width!=1080:raise ValueError('IMAGE')
                 im.verify()
-            cards.append((r,b))
-        return cards
+        return parts
 def guard():
     if (os.environ.get('GITHUB_REPOSITORY')!=REPO or os.environ.get('GITHUB_REF')!='refs/heads/'+BRANCH
         or os.environ.get('GITHUB_EVENT_NAME')!='push' or os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
@@ -102,7 +93,7 @@ def main():
                 state='RESERVED_BEFORE_SEND',trade_approved=False,operating_ledger_changed=False,
                 source_artifact=ART,source_sha256=PIN,images=[r for r,_ in cards],top5=0)
     write('proof.json',marker)
-    status,res=gh('contents/'+MARKER,'PUT',dict(message='Reserve final research album once (not operating ledger)',
+    status,res=gh('contents/'+MARKER,'PUT',dict(message='Reserve historical ULTIMATE report once (not operating ledger)',
         content=base64.b64encode(json.dumps(marker).encode()).decode(),branch=BRANCH))
     if status!=201 or not res.get('content',{}).get('sha'):raise ValueError('DELIVERY_RESERVATION_NOT_CREATED')
     sha=res['content']['sha']
@@ -111,10 +102,9 @@ def main():
         head='--'+boundary+'\r\nContent-Disposition: form-data; name="'+name+'"'
         if filename:head+='; filename="'+filename+'"'
         return (head+'\r\nContent-Type: '+ctype+'\r\n\r\n').encode()+data+b'\r\n'
-    captions=[
-        '강현AI PRO | 12월 10일 과거 검증 결과\n전체시장 2,770종목 · TOP5 0 · 재무 확인 보류(HOLD, 정상 CASH 아님)\n대한조선 REVIEW / 롯데칠성·노머스 WATCH\n계획 만료 · 현재 매매 신호 아님. 실전 매수 금지.',
-        '롯데칠성 WATCH | 12/10 과거 관찰 자료 · 계획 만료 · 현재 매매 신호 아님',
-        '노머스 WATCH | 12/10 과거 관찰 자료 · 계획 만료 · 현재 매매 신호 아님']
+    captions=['강현AI PRO ULTIMATE | 2026.12.10 최종 검증 결과 · 계획 만료 · 현재 매매 신호 아님\\n전체 2,770종목 · TOP A/B 0 · REVIEW 17 · WATCH 1 · 중복 제외 2\\n필수 위험 확인 보류(HOLD) · 요약 4장 및 과거 차트 3장 · 매수 금지'.replace('\\n','\n')]
+    captions+=['12/10 과거 검증 요약 %d/4 · 매매계획 만료'%i for i in range(2,5)]
+    captions+=[r['name']+' REVIEW · 12/10 과거 검증 차트 · 만료 · 매수 금지' for r,_ in cards[4:]]
     media=[dict(type='photo',media='attach://image'+str(i),caption=captions[i]) for i in range(len(cards))]
     body=part('chat_id',chat.encode())+part('media',json.dumps(media,ensure_ascii=False).encode())
     for i,(r,b) in enumerate(cards):body+=part('image'+str(i),b,r['image'],'image/png')
@@ -126,11 +116,11 @@ def main():
         with urllib.request.urlopen(req,timeout=45) as r:
             status=r.status;result=json.load(r)
         infos=result.get('result',[])
-        if status!=200 or result.get('ok') is not True or len(infos)!=3 or any(not x.get('message_id') or not x.get('photo') for x in infos):
+        if status!=200 or result.get('ok') is not True or len(infos)!=len(cards) or any(not x.get('message_id') or not x.get('photo') for x in infos):
             raise ValueError('TELEGRAM_RESULT_NOT_CONFIRMED')
         ids=[x['message_id'] for x in infos]
         groups={x.get('media_group_id') for x in infos}
-        if len(set(ids))!=3 or len(groups)!=1 or None in groups:raise ValueError('ALBUM_NOT_CONFIRMED')
+        if len(set(ids))!=len(cards) or len(groups)!=1 or None in groups:raise ValueError('ALBUM_NOT_CONFIRMED')
     except urllib.error.HTTPError as e:
         marker.update(state='TELEGRAM_REJECTED_NO_RETRY',http_status=e.code);write('proof.json',marker)
         raise ValueError('TELEGRAM_HTTP_'+str(e.code)) from None
@@ -138,10 +128,10 @@ def main():
         marker.update(state='TELEGRAM_UNCERTAIN_NO_RETRY');write('proof.json',marker)
         raise ValueError('TELEGRAM_SEND_OUTCOME_UNCERTAIN_NO_RETRY') from None
     marker.update(state='TELEGRAM_ACCEPTED',http_status=200,telegram_message_ids=ids,
-        telegram_media_group_id=next(iter(groups)),confirmed_photo_count=3)
+        telegram_media_group_id=next(iter(groups)),confirmed_photo_count=len(cards))
     write('proof.json',marker)
     try:
-        gh('contents/'+MARKER,'PUT',dict(message='Confirm final research album (not operating ledger)',
+        gh('contents/'+MARKER,'PUT',dict(message='Confirm historical ULTIMATE report (not operating ledger)',
             content=base64.b64encode(json.dumps(marker).encode()).decode(),branch=BRANCH,sha=sha))
         marker['test_receipt_finalized']=True
     except Exception:marker['test_receipt_finalized']=False

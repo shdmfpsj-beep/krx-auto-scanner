@@ -1,4 +1,4 @@
-name: WORK verified 20261210 result — one-time Telegram album
+name: WORK ULTIMATE historical 20261210 result — one-time Telegram album
 on:
   push:
     branches: ['work/telegram-test-20261211']
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deliver-once:
-    if: "github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/telegram-test-20261211' && github.event_name == 'push' && github.event.head_commit.message == 'WORK: deliver verified 20261210 research result once' && github.run_attempt == '1'"
+    if: "github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/telegram-test-20261211' && github.event_name == 'push' && github.event.head_commit.message == 'WORK: deliver frozen ULTIMATE 20261210 historical result once' && github.run_attempt == '1'"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
