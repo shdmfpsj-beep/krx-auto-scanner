@@ -19,6 +19,7 @@ from retained_turnover import RETENTION_SESSIONS, retained_observation, sequenti
 from scanner import CODE, comparable, digest_check, load_archives, valid_day
 from share_dispersion import displacement
 from staged_attention import observe as observe_stages
+from ultimate_first_pullback import scan_research as first_pullback_scan
 from turnover_price_lead import (ROUTE as PAID_PRICE_ROUTE, observed_averages,
                                  selection_evidence as paid_price_evidence)
 
@@ -506,6 +507,7 @@ def _run_verified_panel(panel,native,native_sha):
     funnel=Counter()
     component_counts=Counter()
     seen={}
+    first_pullback_inputs=[]
     with ZipFile(native) as z, z.open('nextgen_full_market.jsonl') as rows:
         for line in rows:
             if len(line)>2_000_000:
@@ -517,6 +519,10 @@ def _run_verified_panel(panel,native,native_sha):
             if r.get('market') not in ('KOSPI','KOSDAQ'):
                 raise ValueError('UNKNOWN_NATIVE_MARKET')
             seen[code]=r['market']
+            # The new independent route does not alter the legacy shortlist.
+            first_pullback_inputs.append({k:r.get(k) for k in (
+                'code','name','market','metrics','pharmaceutical_biotech_excluded','overheated',
+                'trade_approved','opportunity_scope','representative_plan','reasons')})
             gate=admission_block(r,code in native_codes,code in blocked)
             if gate is None:
                 counts['ADDITIONAL_NATIVE_SCOPE']+=1
@@ -667,6 +673,7 @@ def _run_verified_panel(panel,native,native_sha):
                            'turnover_share_multiple':a['market_share_5d_vs_prior20_multiple']})
     if not native_codes.keys()<=seen.keys() or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
+    first_pullback=first_pullback_scan(frame,days,bars,first_pullback_inputs,native_codes,blocked)
     extras=prioritize(extras)
     shortlist_codes={r['code'] for r in extras}
     watches=sorted((r for r in watch_geometry if r['code'] not in shortlist_codes),
@@ -676,6 +683,7 @@ def _run_verified_panel(panel,native,native_sha):
     return {'schema':SCHEMA,'asof':asof,'native_status':status,'production_top5_unchanged':count,
             'observed_market_rows':len(seen),'diagnostics':dict(counts),
             'paid_price_source_coverage':paid_source,
+            'first_pullback_research_only':first_pullback,
             'raw_native_coverage':raw_native_coverage(attention,seen,direction,staged,transitions),
             'opportunity_gate_audit':{'component_counts':dict(component_counts),
                 'first_blocker_by_component_combination':{
