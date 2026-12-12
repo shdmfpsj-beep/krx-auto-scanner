@@ -44,7 +44,7 @@ def load_pinned(path, expected):
     return b
 
 
-def valid_record(rec, expected, asof, cutoff, observed_by, root, hosts):
+def valid_record(rec, expected, asof, cutoff, observed_by, root, hosts, *, plan_through=None):
     if rec is None: return 'MISSING'
     try:
         require(rec['subject']==expected and rec['asof']==asof,'SUBJECT_OR_DATE_MISMATCH')
@@ -63,14 +63,18 @@ def valid_record(rec, expected, asof, cutoff, observed_by, root, hosts):
             require(regular_blob(root,vintage),'VINTAGE_BYTES_MISMATCH')
         start=date.fromisoformat(rec['effective_from'])
         through=date.fromisoformat(rec['effective_through'])
-        require(start<=date.fromisoformat(asof)<=through,'DATE_OUTSIDE_EFFECTIVE_SCOPE')
+        first=date.fromisoformat(asof)
+        last=plan_through if plan_through is not None and rec['state']=='EVENT_ACTIVE' else first
+        require(start<=through and start<=last and through>=first,'DATE_OUTSIDE_EFFECTIVE_SCOPE')
+        if plan_through is not None and rec['state']!='EVENT_ACTIVE':
+            require(through>=plan_through,'ENTRY_WINDOW_NOT_COVERED')
         h=rec['document_sha256']
         require(bool(HEX.fullmatch(h)) and regular_blob(root,h),'DOCUMENT_BYTES_MISMATCH')
     except (ValueError,TypeError,KeyError,OSError,AttributeError) as e:
         return e.args[0] if isinstance(e,ValueError) and e.args and e.args[0] in {
             'SUBJECT_OR_DATE_MISMATCH','STATE_UNKNOWN','SOURCE_URL','CUTOFF_OR_CAPTURE',
             'VINTAGE_PROOF_MISSING','VINTAGE_BYTES_MISMATCH','DATE_OUTSIDE_EFFECTIVE_SCOPE',
-            'DOCUMENT_BYTES_MISMATCH','TIMEZONE_REQUIRED'} else 'MALFORMED_EVIDENCE'
+            'DOCUMENT_BYTES_MISMATCH','TIMEZONE_REQUIRED','ENTRY_WINDOW_NOT_COVERED'} else 'MALFORMED_EVIDENCE'
     return 'ACTIVE_EVENT_REVIEW' if rec['state']=='EVENT_ACTIVE' else 'PRESENT_REVIEW_REQUIRED'
 
 
@@ -89,6 +93,14 @@ def audit(d, manifest=None, docs=None):
                 and not r['veto_reasons']]
     expected={r['code']:r['geometry_sha256'] for r in candidates}
     require(len(expected)==len(candidates),'DUPLICATE_CANDIDATE')
+    trading_categories={'HALT','MANAGEMENT','DELISTING','RIGHTS'}
+    expiry_by_issuer={}
+    if candidates:
+        archive_expiry=time(d['archive_expiry'])
+        for r in candidates:
+            expiry=time(r['entry_valid_until'])
+            require(cutoff<expiry<=archive_expiry,'ENTRY_WINDOW_SCOPE')
+            expiry_by_issuer[r['code']]=expiry.astimezone(KST).date()
     items={}
     if manifest is not None:
         require(docs is not None and docs.is_dir() and not docs.is_symlink(),'DOCUMENT_DIRECTORY')
@@ -107,14 +119,18 @@ def audit(d, manifest=None, docs=None):
     # A post-close regular-session export or a frozen history report can be
     # generated at intake; only its exact-day scope is evaluated here.
     global_results={k:valid_record(items.get(('MARKET',k)),'MARKET',asof,
-                    by if k in ('KOSPI_REGULAR','KOSDAQ_REGULAR','HISTORY_20D') else cutoff,by,docs,h)
+                    by if k in ('KOSPI_REGULAR','KOSDAQ_REGULAR','HISTORY_20D') else cutoff,by,docs,h,
+                    plan_through=max(expiry_by_issuer.values(),default=None) if k=='RIGHTS_COVERAGE' else None)
                     for k,h in GLOBAL.items()}
     rows={}
     for code in expected:
-        rows[code]={k:valid_record(items.get((code,k)),code,asof,cutoff,by,docs,h) for k,h in ISSUER.items()}
+        rows[code]={k:valid_record(items.get((code,k)),code,asof,cutoff,by,docs,h,
+                    plan_through=expiry_by_issuer[code] if k in trading_categories else None)
+                    for k,h in ISSUER.items()}
     return dict(asof=asof,price_sha256=d['source_sha256'],global_checks=global_results,issuer_checks=rows,
                 global_counts=dict(Counter(global_results.values())),pending_by_issuer={
                     k:sum(v!='PRESENT_REVIEW_REQUIRED' for v in row.values()) for k,row in rows.items()},
+                entry_window_through={code:day.isoformat() for code,day in expiry_by_issuer.items()},
                 manifest_present=manifest is not None, approval_authorized=False,
                 telegram_sends=0, operational_decision_unchanged=d['decision'])
 

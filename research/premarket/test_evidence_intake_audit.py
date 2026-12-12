@@ -17,9 +17,10 @@ class TestEvidenceIntake(unittest.TestCase):
         (self.docs/self.v).write_bytes(b'fixture-original-version-chain')
         self.r=dict(asof='20261211',source_sha256='a'*64,decided_at='2026-12-12T21:49:00+09:00',
                     trade_approved=False,telegram_sends=0,decision='HOLD',
+                    archive_expiry='2026-12-14T15:30:00+09:00',
                     candidate_disposition=[
-                        dict(code='000001',geometry_sha256='b'*64,price_state='ENTRY_READY',veto_reasons=[]),
-                        dict(code='000002',geometry_sha256='c'*64,price_state='NEAR_ENTRY',veto_reasons=[]),
+                        dict(code='000001',geometry_sha256='b'*64,entry_valid_until='2026-12-14T15:30:00+09:00',price_state='ENTRY_READY',veto_reasons=[]),
+                        dict(code='000002',geometry_sha256='c'*64,entry_valid_until='2026-12-14T06:30:00+00:00',price_state='NEAR_ENTRY',veto_reasons=[]),
                         dict(code='000003',geometry_sha256='d'*64,price_state='NEAR_ENTRY',veto_reasons=['DUPLICATE'])])
         self.rec=dict(category='AUDIT',subject='000001',geometry_sha256='b'*64,asof='2026-12-11',
                       state='NO_EVENT_IN_SCOPE',official_url='https://dart.fss.or.kr/report',
@@ -87,6 +88,39 @@ class TestEvidenceIntake(unittest.TestCase):
     def test_duplicate_cannot_overwrite(self):
         self.m['records'].append(deepcopy(self.rec))
         with self.assertRaisesRegex(ValueError,'DUPLICATE_EVIDENCE_RECORD'):
+            self.inspect()
+
+    def test_dated_market_restrictions_require_entry_window(self):
+        for category in ('HALT','MANAGEMENT','DELISTING','RIGHTS'):
+            self.rec.update(category=category,official_url='https://kind.krx.co.kr/notice',
+                            effective_through='2026-12-11')
+            self.assertEqual(self.inspect()['issuer_checks']['000001'][category],'ENTRY_WINDOW_NOT_COVERED')
+            self.rec['effective_through']='2026-12-14'
+            self.assertEqual(self.inspect()['issuer_checks']['000001'][category],'PRESENT_REVIEW_REQUIRED')
+        self.assertFalse(self.inspect()['approval_authorized'])
+
+    def test_common_rights_scope_must_cover_latest_entry(self):
+        self.rec.update(subject='MARKET',category='RIGHTS_COVERAGE',state='SCOPE_DOCUMENTED',
+                        official_url='https://data.krx.co.kr/view',effective_through='2026-12-13')
+        self.assertEqual(self.inspect()['global_checks']['RIGHTS_COVERAGE'],'ENTRY_WINDOW_NOT_COVERED')
+        self.rec['effective_through']='2026-12-14'
+        self.assertEqual(self.inspect()['global_checks']['RIGHTS_COVERAGE'],'PRESENT_REVIEW_REQUIRED')
+        self.assertEqual(self.inspect()['entry_window_through']['000002'],'2026-12-14')
+
+    def test_short_active_event_not_masked_as_missing_window(self):
+        self.rec.update(category='RIGHTS',state='EVENT_ACTIVE',official_url='https://kind.krx.co.kr/notice')
+        self.assertEqual(self.inspect()['issuer_checks']['000001']['RIGHTS'],'ACTIVE_EVENT_REVIEW')
+
+    def test_known_next_session_rights_event_is_visible(self):
+        self.rec.update(category='RIGHTS',state='EVENT_ACTIVE',official_url='https://kind.krx.co.kr/notice',
+                        effective_from='2026-12-14',effective_through='2026-12-14')
+        self.assertEqual(self.inspect()['issuer_checks']['000001']['RIGHTS'],'ACTIVE_EVENT_REVIEW')
+        self.rec.update(effective_from='2026-12-15',effective_through='2026-12-15')
+        self.assertEqual(self.inspect()['issuer_checks']['000001']['RIGHTS'],'DATE_OUTSIDE_EFFECTIVE_SCOPE')
+
+    def test_expiry_beyond_archive_refused(self):
+        self.r['candidate_disposition'][0]['entry_valid_until']='2026-12-15T15:30:00+09:00'
+        with self.assertRaisesRegex(ValueError,'ENTRY_WINDOW_SCOPE'):
             self.inspect()
 
     def test_wrong_raw_set_and_manifest_pin(self):
