@@ -20,6 +20,7 @@ KOR={'DUPLICATE_WITHIN_20_SESSIONS':'20거래일 중복 제외',
      'AMENDMENT_MATERIALITY_UNVERIFIED':'첨부 정정 영향 미확인',
      'BASIC_SECTOR_SOLVENCY_EVIDENCE_MISSING':'업종별 지급여력 근거 미확인',
      'OFFICIAL_FINANCIAL_SOURCE_UNVERIFIED':'공식 재무 출처 검증 미완료'}
+BUCKET={'DUPLICATE_EXCLUDED':'중복 제외'}
 STATE={'NEAR_ENTRY':'범위 근접','ENTRY_READY':'기준일 종가 범위 안','WATCH':'당시 기술 관찰',
        'NO_APPROVABLE_ENTRY':'가격 계획 미승인',
        'IN_BAND_AT_SNAPSHOT_NOT_FILL':'범위 안(체결 아님)',
@@ -28,10 +29,11 @@ def won(value):
     return f'{int(value):,}원' if type(value) in (int,float) and value>0 else '미확인'
 def values(r):
     b=r.get('band')
+    expiry=r.get('expiry') if b and all(b) else None
     return (f'과거 범위 {won(b[0])}~{won(b[1])}' if b and all(b) else '확정 매수범위 없음',
             f"손절 {won(r['stop'])} · 위험 "+(f"{r['risk_pct']:.2f}%" if r['risk_pct'] is not None else '미확인'),
             f"R1 {won(r['r1'])} · R2 {won(r['r2'])}",
-            '유효기간 '+(datetime.fromisoformat(r['expiry']).strftime('%m/%d %H:%M KST 만료') if r['expiry'] else '부여하지 않음'))
+            '유효기간 '+(datetime.fromisoformat(expiry).strftime('%m/%d %H:%M KST 만료') if expiry else '부여하지 않음'))
 def main(path,out):
     x=json.loads(path.read_bytes())
     assert x['schema']=='ULTIMATE_FROZEN_WORK_COMPARISON_V1' and x['asof']=='20261210'
@@ -46,7 +48,7 @@ def main(path,out):
     contents=[]
     for r in rows:
         desc=' · '.join(KOR.get(q,q) for q in r['reasons'])
-        contents.append(f"<section><h2>{escape(r['name'])} {r['code']} · {r['bucket']}</h2><p>{STATE.get(r['technical'],r['technical'])}</p>"
+        contents.append(f"<section><h2>{escape(r['name'])} {r['code']} · {BUCKET.get(r['bucket'],r['bucket'])}</h2><p>{STATE.get(r['technical'],r['technical'])}</p>"
                         +'<p>'+'<br>'.join(escape(q) for q in values(r))+'</p>'
                         +f'<p>사유: {escape(desc)}</p><small>과거 자료 · 체결 미확인 · 매수 미승인</small></section>')
     h='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -66,7 +68,7 @@ def main(path,out):
         for j,r in enumerate(page):
             y=276+j*240
             d.rounded_rectangle((25,y,1055,y+219),radius=17,fill='#1b2c43')
-            t(y+12,f"{r['name']} {r['code']}  |  {r['bucket']} · {STATE.get(r['technical'],r['technical'])}",31,True)
+            t(y+12,f"{r['name']} {r['code']}  |  {BUCKET.get(r['bucket'],r['bucket'])} · {STATE.get(r['technical'],r['technical'])}",31,True)
             v=values(r)
             t(y+61,v[0]+' · '+v[1],27)
             t(y+103,v[2]+' · '+v[3],24)
