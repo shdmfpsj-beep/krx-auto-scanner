@@ -3,16 +3,16 @@ import argparse
 import json
 from pathlib import Path
 from discovery_handoff import run
-from finance_review_prep import prepare
+from finance_review_prep import prepare, review_rows
 from pilot_compare import EXTRA, mobile_summary
 from watch_followup import run as run_followup
 from turnover_price_lead import ROUTE as PAID_PRICE_ROUTE
 
 
-def package(handoff):
+def package(handoff, *, full=False):
     """Never overwrite native selections or treat a research band as approved."""
     summary = mobile_summary(handoff)
-    finance = prepare(handoff)
+    finance = prepare(handoff,full=True) if full else prepare(handoff)
     result = {'version':'ULTIMATE_RESEARCH_TRIAL_0_1', 'comparison':summary,
               'research_entry_plans':[], 'research_watch_only':[], 'review_state':finance['state'],
               'trade_approved':False,'delivery_enabled':False,'live_selection_changed':False}
@@ -28,9 +28,7 @@ def package(handoff):
              'support_reference':b['structural_stop'],'resistance_reference':b['resistance_reference'],
              'trade_approved':False})
     local_ids={request['code']:request['request_id'] for request in finance['requests']}
-    for row in handoff['result']['rows']:
-        if row['source']!=EXTRA:
-            continue
+    for row in review_rows(handoff['result'],full=full):
         plan=row['research_plan']
         result['research_entry_plans'].append({
             'code':row['code'], 'independent_signal':row['route'],
@@ -54,6 +52,10 @@ def package(handoff):
                 'first_session':x['first'],'last_session':x['last'],
                 'paid_price_change_pct':round(x['paid_price_gain_pct'],3),
                 'observed_is_not_investor_net_buying':True}
+    if full:
+        result['local_issuer_evidence_queue']=finance['requests']
+        result['opportunity_gate_audit']=handoff['result'].get('opportunity_gate_audit',{})
+        result['first_pullback_research_only']=handoff['result'].get('first_pullback_research_only',{})
     result['paid_price_lead_summary']={
         'role':'EXPERIMENTAL_RESEARCH_NO_RETURN_OR_FILL_CLAIM',
         'paired_input':handoff['result'].get('paid_price_source_coverage',{}),
@@ -93,10 +95,10 @@ def join_archived_watch_study(view, study):
         'selection_modified':False,'trade_approved':False}}
 
 
-def evaluate(asof, archives, native=None, follow=()):
+def evaluate(asof, archives, native=None, follow=(), *, full=False):
     if follow and native is None:
         raise ValueError('FOLLOWUP_REQUIRES_SAME_DATE_NATIVE_ARCHIVE')
-    view=package(run(archives,asof,native))
+    view=package(run(archives,asof,native),full=full)
     if not follow or view['comparison']['status']!='VERIFIED_ARCHIVED_COMPARISON':
         return view
     return join_archived_watch_study(view,run_followup(native,follow))

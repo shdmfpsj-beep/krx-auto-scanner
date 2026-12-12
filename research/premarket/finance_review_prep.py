@@ -9,7 +9,7 @@ import re
 from discovery_handoff import run
 from pilot_compare import EXTRA, mobile_summary
 from pivot_timing_audit import audit_band, safe_integer
-from scanner import valid_day
+from scanner import CODE, valid_day
 
 POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2'
 RECEIPT=re.compile(r'[a-f0-9]{64}\Z')
@@ -20,7 +20,28 @@ def fingerprint(data):
     return hashlib.sha256(payload).hexdigest()
 
 
-def prepare(handoff):
+def review_rows(result, *, full=False):
+    """Keep the short UI preview separate from the complete local evidence queue."""
+    preview=[r for r in result['rows'] if r['source']==EXTRA]
+    if not full:
+        return preview
+    rows=result.get('research_full_cohort')
+    if not isinstance(rows,list) or len(rows)!=result['research_shortlist_size'] or preview!=rows[:5]:
+        raise ValueError('INCOMPLETE_INDEPENDENT_REVIEW_COHORT')
+    codes=set()
+    for row in rows:
+        code=row.get('code') if isinstance(row,dict) else None
+        if (not isinstance(code,str) or not CODE.fullmatch(code) or code in codes
+                or row.get('source')!=EXTRA or row.get('finance_state')!='NOT_ADJUDICATED_IN_NATIVE_POOL'):
+            raise ValueError('INVALID_INDEPENDENT_REVIEW_COHORT')
+        codes.add(code)
+    native={r['code'] for r in result['rows'] if r['source']!=EXTRA}
+    if native & codes:
+        raise ValueError('INDEPENDENT_REVIEW_OVERLAPS_NATIVE')
+    return rows
+
+
+def prepare(handoff, *, full=False):
     comparison=mobile_summary(handoff)
     day=comparison['asof']
     if not valid_day(day):
@@ -34,9 +55,7 @@ def prepare(handoff):
     if not RECEIPT.fullmatch(source):
         raise ValueError('INVALID_NATIVE_RECEIPT_HASH')
     requests=[]
-    for row in r['rows']:
-        if row['source']!=EXTRA:
-            continue
+    for row in review_rows(r,full=full):
         p=row['research_plan']
         values={k:safe_integer(p[k]) for k in ('entry_low','entry_high','structural_stop','resistance_reference')}
         if (not audit_band(values['entry_low'],values['entry_high'],values['structural_stop'])

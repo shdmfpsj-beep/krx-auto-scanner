@@ -690,6 +690,7 @@ def _run_verified_panel(panel,native,native_sha):
                     ' / '.join(k):v for k,v in sorted(funnel.items())},
                 'role':'RESEARCH_DIAGNOSTIC_NO_NEW_CANDIDATE_ADMISSION'}, 
             'research_shortlist_size':len(extras),'rows':original+extras[:5],
+            'research_full_cohort':extras,
             'research_watch_only_count':len(watches),'research_watch_only':watches[:5],
             'price_sources':provenance,'native_sha256':native_sha,'trade_approved':False,
             'live_selection_changed':False,'delivery_enabled':False}

@@ -328,6 +328,27 @@ def disposition(scan, original, assessed, buckets, blocked, raw, asof):
     return result
 
 
+def eligible_independent_entries(plans, native_codes, blocked, seen, raw, scan, asof):
+    """No technical prefix cap; never promote issuer clearance here."""
+    for r in plans:
+        code=r['code']
+        if code in native_codes or code in blocked or code in seen or code not in raw or code not in scan:
+            continue
+        source=scan[code]
+        if (source['pharmaceutical_biotech_excluded'] is not False or source['overheated'] is not False
+                or excluded_business(code,asof) or r['trade_approved'] is not False):
+            continue
+        close=raw[code][1]
+        lo,hi,stop,r1=(r[k] for k in ('entry_low','entry_high','structural_stop_close_rule','first_resistance'))
+        state=proximity(close,lo,hi,stop,r1,source['metrics'].get('atr14'))
+        if state in READY:
+            seen.add(code)
+            yield {'code':code,'name':source['name'],'route':r['independent_signal'],'price_state':state,
+                'band':[lo,hi],'stop':stop,'r1':r1,'r2':None,'risk_pct':100*(hi-stop)/hi,'close':close,
+                'growth':None,'sector_relationship':'UNVERIFIED','reasons':[],'trade_approved':False,
+                'independent_local_review_id':r['unsent_local_review_id']}
+
+
 def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     proof=verify_native_evidence(p,sha,asof)
     with ZipFile(p) as z:
@@ -350,7 +371,7 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     for row in reviewed['policy_eligible_pool']+reviewed['pending_core_review']:
         row['asof']=asof
         row['sector_relationship']=sector_relationship(sectors.get(row['code']),row['growth'],row['sector_evidence'])
-    independent_trial=broad(asof,[(p,sha)],(p,sha))
+    independent_trial=broad(asof,[(p,sha)],(p,sha),full=True)
     comparison=independent_trial['comparison']
     if comparison['status']!='VERIFIED_ARCHIVED_COMPARISON':
         raise ValueError('MISSING_INDEPENDENT_MARKET_COMPARISON')
@@ -371,23 +392,10 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
     # Existing autonomous pattern routes remain independent of the finance cohort.
     # Their separate support geometry may not override a conflicting archived plan.
     seen={r['code'] for r in extra}
-    for r in independent_trial['research_entry_plans']:
-        code=r['code']
-        if code in n or code in duplicate['blocked_codes'] or code in seen or code not in raw or code not in scan:
-            continue
-        source=scan[code]
-        if (source['pharmaceutical_biotech_excluded'] is not False or source['overheated'] is not False
-                or excluded_business(code,asof) or r['trade_approved'] is not False):
-            continue
-        close=raw[code][1]
-        lo,hi,stop,r1=(r[k] for k in ('entry_low','entry_high','structural_stop_close_rule','first_resistance'))
-        state=proximity(close,lo,hi,stop,r1,source['metrics'].get('atr14'))
-        if state in READY:
-            extra.append({'code':code,'name':source['name'],'route':r['independent_signal'],'price_state':state,
-                'band':[lo,hi],'stop':stop,'r1':r1,'r2':None,'risk_pct':100*(hi-stop)/hi,'close':close,
-                'growth':None,'sector_relationship':'UNVERIFIED','reasons':[],'trade_approved':False})
-            route_counts[r['independent_signal']]+=1
-            seen.add(code)
+    for row in eligible_independent_entries(independent_trial['research_entry_plans'],n,
+            set(duplicate['blocked_codes']),seen,raw,scan,asof):
+        extra.append(row)
+        route_counts[row['route']]+=1
     for r in independent_trial['research_watch_only']:
         code=r['code']
         if code in n or code in seen or code in duplicate['blocked_codes'] or code not in scan:
@@ -420,6 +428,11 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
         'full_market_exclusion_counts':dict(reason),
         'independent_signal_intersections':comparison['new_names_at_signal_intersection'],
         'independent_geometry_failures':comparison['blocked_at_geometry'],
+        'independent_discovery_audit':independent_trial.get('opportunity_gate_audit',{}),
+        'first_pullback_research_only':independent_trial.get('first_pullback_research_only',{}),
+        'independent_issuer_queue':{'searched_count':len(independent_trial['research_entry_plans']),
+            'local_request_count':len(independent_trial.get('local_issuer_evidence_queue',[])),
+            'approval_supported':False,'provider_submission_enabled':False},
         'data_scope':{'price_archive':'EXACT_OFFICIAL_DAILY',
             'regular_session_certified':proof['regular_session_certified'],
             'corporate_actions_certified':proof['corporate_actions_certified'],
