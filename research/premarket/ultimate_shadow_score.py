@@ -121,6 +121,10 @@ def compare(rows, native, scan, sector_links, *, finance_evidence=None):
         new_order=sorted(members,key=lambda x:(-x[2]['observed_points'],x[0]))
         compared=len(members)>1
         prior_order=sorted(members,key=lambda x:(-x[3]['observed_points'],x[0]))
+        no_finance_points={x[0]:round(sum(v for k,v in x[2]['components'].items()
+                                          if k!='growth' and v is not None),3) for x in members}
+        distinct_no_finance=sorted(set(no_finance_points.values()),reverse=True)
+        no_finance_rank={v:1+sum(p>v for p in no_finance_points.values()) for v in distinct_no_finance}
         old_rank={}
         new_rank={}
         prior_rank={}
@@ -138,8 +142,12 @@ def compare(rows, native, scan, sector_links, *, finance_evidence=None):
                            'prior_observed_points':prior['observed_points'],
                            'prior_observed_weight':prior['observed_weight'],
                            'prior_rank_same_group':prior_rank[prior['observed_points']] if compared else None,
+                           'without_finance_points':no_finance_points[code],
+                           'without_finance_rank_same_group':no_finance_rank[no_finance_points[code]] if compared else None,
                            'shadow_rank_same_group':new_rank[sc['observed_points']] if compared else None,**sc
                        } for code,old,sc,prior in new_order]})
-    return {'schema':'ULTIMATE_SCORE_RUBRIC_SHADOW_V3','weights':PROPOSED_WEIGHTS,'prior_weights':WEIGHTS,'groups':output,
-            'rank_is_within_same_evidence_only':True,'used_to_select_candidates':False,
+    return {'schema':'ULTIMATE_SCORE_RUBRIC_SHADOW_V4','weights':PROPOSED_WEIGHTS,'prior_weights':WEIGHTS,'groups':output,
+            'rank_is_within_same_evidence_only':True,
+            'finance_rank_changes':sum(r['shadow_rank_same_group']!=r['without_finance_rank_same_group']
+                for g in output for r in g['rows'] if r['shadow_rank_same_group'] is not None),'used_to_select_candidates':False,
             'trade_approved':False}

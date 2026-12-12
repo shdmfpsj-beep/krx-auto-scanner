@@ -4,6 +4,8 @@ from math import isfinite
 import re
 
 SHA=re.compile(r'[a-f0-9]{64}\Z')
+COMMON_PEER_BASIS='POINT_IN_TIME_SECTOR_TRAILING_4Q_COMMON_V2'
+CODE=re.compile(r'[0-9A-Z]{6}\Z')
 AXES={'growth':3.0,'roe':0.5,'roic':0.5,'per':0.5,'pbr':0.5}
 
 def real(v):
@@ -66,44 +68,56 @@ def finance_points(quarter, quarter_basis, *, asof=None, verified_inputs=None):
                 else:
                     states[label]='RETROSPECTIVE_ONLY'
     v=e.get('valuation') or {}
-    sector=v.get('sector')
-    if (origin(v,asof) and v.get('pit_verified') is True and isinstance(sector,str) and sector and
-            v.get('peer_basis')=='POINT_IN_TIME_SECTOR_TRAILING_4Q'):
+    sector, basis_id, division = (v.get(k) for k in ('sector', 'peer_basis', 'division'))
+    universe_sha=v.get('universe_sha256')
+    benchmarks={}
+    if (origin(v,asof) and v.get('pit_verified') is True and isinstance(sector,str) and sector
+            and basis_id==COMMON_PEER_BASIS and division in ('CFS','OFS')
+            and SHA.fullmatch(str(universe_sha)) is not None):
         code,price,peers=v.get('code'),v.get('price'),v.get('peers')
-        if isinstance(code,str) and real(price) and price>0 and isinstance(peers,list):
+        if isinstance(code,str) and CODE.fullmatch(code) and real(price) and price>0 and isinstance(peers,list):
             for label,den in (('per','positive_ttm_eps'),('pbr','positive_book_per_share')):
-                equity=v.get('equity')
-                denom=v.get(den)
+                equity,denom=v.get('equity'),v.get(den)
                 if (real(denom) and denom<=0) or (real(equity) and equity<=0):
                     states[label]='N/A'
-                if not real(denom) or denom<=0 or not real(equity) or equity<=0:
+                if not all(real(a) and a>0 for a in (denom,equity)):
                     continue
                 eligible={}
                 ambiguous=False
                 for peer in peers:
                     if not isinstance(peer,dict):
                         continue
-                    p,base,eq,key=(peer.get(k) for k in ('price',den,'equity','code'))
-                    if (not origin(peer,asof) or peer.get('pit_verified') is not True or peer.get('sector')!=sector or not isinstance(key,str)
-                            or key==code or not all(real(a) and a>0 for a in (p,base,eq))):
+                    key=peer.get('code')
+                    if (not origin(peer,asof) or peer.get('pit_verified') is not True or peer.get('sector')!=sector
+                        or peer.get('division')!=division or peer.get('universe_sha256')!=universe_sha
+                        or not isinstance(key,str) or not CODE.fullmatch(key)):
                         continue
-                    multiple=p/base
-                    if not real(multiple):
-                        continue
-                    if key in eligible and eligible[key]!=multiple:
+                    p,base,eq=(peer.get(k) for k in ('price',den,'equity'))
+                    values=(p,base,eq,peer['source_sha256'])
+                    if not all(real(a) and a>0 for a in (p,base,eq)) or not real(p/base):
+                        # A conflicting duplicate is ambiguous even if only one row is usable.
+                        values=None
+                    if key in eligible and eligible[key]!=values:
                         ambiguous=True
-                    eligible[key]=multiple
-                if not ambiguous and len(eligible)>=5:
-                    target=price/denom
-                    if not real(target):
-                        continue
-                    values=tuple(eligible.values())
-                    lower=sum(p>target for p in values)
-                    tied=sum(p==target for p in values)
-                    points[label]=AXES[label]*(lower+0.5*tied)/len(values)
-                    group=sha256(repr(sorted((key,float(value).hex()) for key,value in eligible.items())).encode()).hexdigest()
-                    basis.append((label,sector,v['peer_basis'],group))
+                    eligible[key]=values
+                valid={k:t for k,t in eligible.items() if t is not None}
+                if ambiguous or len(valid)<6 or valid.get(code)!=(price,denom,equity,v['source_sha256']):
+                    continue
+                target=price/denom
+                others=[p/base for k,(p,base,_,__) in valid.items() if k!=code]
+                wins=sum(p>target for p in others)
+                ties=sum(p==target for p in others)
+                points[label]=AXES[label]*(wins+0.5*ties)/len(others)
+                # Keep the subject in the fingerprint: all candidates with identical
+                # observations share one benchmark, regardless of which is scored.
+                group=sha256(repr(sorted((k,float(p).hex(),float(base).hex(),
+                                         float(eq).hex(),sha)
+                                        for k,(p,base,eq,sha) in valid.items())).encode()).hexdigest()
+                basis.append((label,sector,basis_id,division,asof,universe_sha,group))
+                benchmarks[label]={'sector':sector,'asof':asof,'division':division,
+                                   'common_constituents':len(valid),'other_peers':len(others),
+                                   'fingerprint':group}
     states.update((k,'OBSERVED') for k in points)
     return {'points':round(sum(points.values()),3),'weight':sum(AXES[k] for k in points),
             'components':{k:round(points[k],3) if k in points else None for k in AXES},
-            'evidence':tuple(basis),'states':states,'capital_values_pct':capital_values,'used_as_filter':False,'trade_approved':False}
+            'evidence':tuple(basis),'states':states,'capital_values_pct':capital_values,'benchmarks':benchmarks,'used_as_filter':False,'trade_approved':False}
