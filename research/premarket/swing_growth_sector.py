@@ -204,7 +204,53 @@ def rank_bonus(q, leader):
     return bonus + (3 if leader else 0)
 
 
-def market_bundle(z, path, sha, asof, cutoff):
+def sector_peer_diagnostics(dates, raw, roster, pulse, codes):
+    """Extra evidence labels only; same trusted daily roster, never extra score.
+
+    Average daily percentage-point difference vs the median of other
+    same-industry names, not a compounded-return difference or net flows.
+    Leave unverified if the sector changes or fewer than eight peers trade.
+    """
+    requested=set(codes)
+    active={code:roster[dates[-1]].get(code) for code in requested}
+    wanted={v for v in active.values() if v is not None}
+    peers={}
+    for d in dates:
+        by=defaultdict(list)
+        for code,(turn,change) in raw[d].items():
+            group=roster[d][code]
+            if group in wanted and turn>0 and type(change) in (int,float):
+                by[group].append((code,change))
+        peers[d]=by
+    result={}
+    for code,sector in sorted(active.items()):
+        values={}
+        for horizon in (5,10,20):
+            if len(dates)<2*horizon or not sector or sector not in pulse:
+                continue
+            now,prior=dates[-horizon:],dates[-2*horizon:-horizon]
+            baseline=pulse[sector]['windows'].get(str(horizon))
+            if not baseline or any(roster[d].get(code)!=sector for d in now+prior):
+                continue
+            offsets=[]
+            for d in now:
+                others=[chg for k,chg in peers[d][sector] if k!=code]
+                turn,chg=raw[d][code]
+                if len(others)<8 or not turn or chg is None:
+                    break
+                offsets.append(chg-median(others))
+            old=sum(raw[d][code][0] for d in prior)
+            turnover=100*(sum(raw[d][code][0] for d in now)/old-1) if old>0 else None
+            values[str(horizon)]={'sector_vs_market_mean_daily_pp':baseline['rs_median_daily_pp'],
+                'sector_turnover_share_change_pp':baseline['share_change_pp'],
+                'issuer_vs_same_industry_mean_daily_pp':sum(offsets)/horizon if len(offsets)==horizon else None,
+                'issuer_avg_turnover_change_pct':turnover}
+        result[code]={'industry':sector,'coverage':'VERIFIED_DATED_ROSTER' if values else 'UNVERIFIED_OR_INSUFFICIENT',
+                      'windows':values,'turnover_is_net_flow':False,'extra_score':0}
+    return result
+
+
+def market_bundle(z, path, sha, asof, cutoff, *, peer_context=None, peer_codes=()):
     """Consume independently authenticated normalized evidence, never current sector labels."""
     from math import isfinite
     digest_check(path, sha)
@@ -243,7 +289,10 @@ def market_bundle(z, path, sha, asof, cutoff):
         for market, codes in codes_by_market.items():
             require_classification({c: raw[d][c] for c in codes},
                                    {c: roster[d][c] for c in codes}, f'{d}/{market}')
-    return sector_pulse(watched, raw, roster), indexed(body.get('segments', []), 'code')
+    pulse = sector_pulse(watched, raw, roster)
+    if peer_context is not None:
+        peer_context.update(sector_peer_diagnostics(watched, raw, roster, pulse, peer_codes))
+    return pulse, indexed(body.get('segments', []), 'code')
 
 
 def run(path, sha, asof, completed_at, sector=None):

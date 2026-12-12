@@ -14,6 +14,7 @@ from practical_top5 import proximity
 from swing_core_finance import day, indexed, listing_evidence
 from ultimate_reality import KST, excluded_business, mobile, run as discover
 from ultimate_finance_aux import finance_points
+from ultimate_weekly_context import entry_quality, weekly_from_native
 from ultimate_shadow_score import growth_basis, score, with_finance
 
 CODE = re.compile(r'[0-9A-Z]{6}\Z')
@@ -268,6 +269,15 @@ def execute(a):
             duplicate_scope,context['days'],context['blocked'],a.asof)}
     res=classify(rows,context['scan'],context['raw'],context['blocked'],listing,
                  issuer,sec,a.asof,pin,context['expiry'],a.decision_at,evidence_cutoff=cutoff)
+    # Add evidence after the existing ranking: weekly trend and resistance
+    # never double-count structure/relative strength or rewrite a plan.
+    weekly=weekly_from_native(path,context['days'],[r['code'] for r in rows],a.asof)
+    confirmed={r['code']:r for r in prior.get('first_pullback_research_only',{}).get('candidates',[])}
+    for r in res['candidate_disposition']:
+        r['weekly_context']=weekly[r['code']]
+        r['entry_quality']=entry_quality(r,r['weekly_context'],trend_confirmation=confirmed.get(r['code']))
+    res['weekly_context_policy']={'mandatory_filter':False,'points_added':0,
+        'long_history_unknown_if_insufficient':True,'asof_only':True}
     revised={r['code']:r for r in res['candidate_disposition']}
     market=[]
     for row in prior['candidate_disposition']:

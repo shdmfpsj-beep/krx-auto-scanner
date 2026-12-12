@@ -421,6 +421,15 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None,*,daily_contex
         if row.get('price_state') in READY:
             row.setdefault('entry_valid_until',policy['entry_valid_until'])
     if daily_context is not None:
+        peer_context={}
+        if sector:
+            codes={r['code'] for r in reviewed['rows']+extra}
+            with ZipFile(p) as z:
+                market_bundle(z,*sector,asof,datetime.fromisoformat(completed),
+                              peer_context=peer_context,peer_codes=codes)
+        for row in reviewed['rows']+extra:
+            row['sector_peer_quality']=peer_context.get(row['code'],{'coverage':'UNVERIFIED_OR_INSUFFICIENT',
+                             'windows':{},'turnover_is_net_flow':False,'extra_score':0})
         daily_context.update(raw=raw,scan=scan,native_rows=reviewed['rows'],independent_rows=extra,
                             blocked=set(duplicate['blocked_codes']),expiry=policy['entry_valid_until'],
                             proof=proof,days=days)
@@ -562,6 +571,37 @@ def mobile(r):
                              " · 검증되지 않은 항목은 제외")
                 score=''
 
+            weekly_note=''
+            diagnostics=x.get('weekly_context')
+            quality=x.get('entry_quality')
+            if diagnostics and quality:
+                trend={'FALLING':'하락','RISING':'상승','MIXED':'혼재','UNKNOWN':'미확인'}
+                mode={'A_WEEKLY_TREND_ALIGNED':'상승 추세 지속형 · 주봉 방향 일치',
+                      'B_WEEKLY_REPAIR_CANDIDATE_PENDING_DATED_CONFIRMATION':'추세 전환 관찰 · 저점 상승',
+                      'B_WEEKLY_REPAIR_VERIFIED':'추세 전환형 · 거래대금과 지지 확인',
+                      'WEEKLY_TREND_UNCONFIRMED':'추세 확인 대기',
+                      'WEEKLY_TREND_NOT_ALIGNED':'현재 주봉 추세와 불일치'}
+                notes=[mode.get(quality.get('trend_type'),'추세 확인 대기'),
+                       f"완결 주봉 {diagnostics.get('usable_contiguous_weeks',0)}개 · 단기 {trend.get(diagnostics.get('short_weekly_trend'),'미확인')} · 장기 {trend.get(diagnostics.get('long_weekly_trend'),'미확인')}"]
+                for j in (1,2):
+                    rr=quality.get(f'r{j}_reward_risk')
+                    upside=quality.get(f'r{j}_upside_pct')
+                    if rr is not None:
+                        notes.append(f"R{j} 손익비 {rr:.2f}배"+(f" · 상단 대비 여력 {upside:.2f}%" if upside is not None else ''))
+                weekly_r=quality.get('nearer_weekly_resistance')
+                if type(weekly_r) is int:
+                    notes.append(f"확인된 주봉 상단 저항 {weekly_r:,}원")
+                peers=(x.get('sector_peer_quality',{}).get('windows') or {}).get('5',{})
+                def unit(key,suffix):
+                    v=peers.get(key)
+                    return f"{v:+.2f}{suffix}" if type(v) in (int,float) else '미확인'
+                if peers:
+                    notes.append("5일 업종 RS "+unit('sector_vs_market_mean_daily_pp','%p')
+                                 +" · 종목의 업종 대비 RS "+unit('issuer_vs_same_industry_mean_daily_pp','%p')
+                                 +" · 업종 거래대금 비중 변화 "+unit('sector_turnover_share_change_pp','%p')
+                                 +" · 종목 평균 거래대금 변화 "+unit('issuer_avg_turnover_change_pct','%'))
+                weekly_note='<br>'+'<br>'.join(esc(k) for k in notes)
+
             product=r.get('issuer_product_sales_context',{}).get(x['code'])
             product_note=(
                 f"<br>실제 사업·매출: {esc(product['product'])} {product['reported_product_sales_share_pct']:.1f}%"
@@ -572,7 +612,7 @@ def mobile(r):
             out+=(f"<article><b>{esc(x['name'])} {esc(x['code'])}</b><p>{esc(tag)} · "
                   f"{esc(ROUTE_KO.get(x.get('route'),x.get('route') or '기존 구조'))} · 매수 미승인<br>"
                   f"{esc(mobile_state(x,bucket))}<br>{esc(price)}<br>"
-                  f"{esc(growth+score)}{rubric_note}{product_note}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
+                  f"{esc(growth+score)}{rubric_note}{product_note}{weekly_note}<br>주도 섹터: {sector}</p><small>{esc(reasons)}</small></article>")
         return out or '<p>해당 종목 없음</p>'
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
             'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
