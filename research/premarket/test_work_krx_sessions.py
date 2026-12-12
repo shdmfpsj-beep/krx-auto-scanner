@@ -31,3 +31,11 @@ class Sessions(TestCase):
             self.assertEqual(transport(dict(attempts=[dict(http_status=code)])),status)
         self.assertEqual(transport(dict(attempts=[dict(exception_type='ConnectionError')])),'NETWORK_ERROR')
         self.assertEqual(transport(dict(attempts=[dict(exception_type='TypeError')])),'UNRESOLVED_VALIDATION_OR_INTERNAL')
+
+
+    def test_friday_capture_separate_from_next_trading_day(self):
+        from work_krx_sessions import approved_capture_start
+        self.assertEqual(approved_capture_start('20261211'),
+                         datetime.fromisoformat('2026-12-12T08:00:00+09:00'))
+        with self.assertRaises(ValueError):
+            approved_capture_start('20261212')

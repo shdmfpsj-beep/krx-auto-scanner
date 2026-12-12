@@ -1,6 +1,7 @@
 """Research integration boundary for the unchanged NEXTGEN calculations."""
 from datetime import date, datetime, time, timedelta
 from hashlib import sha256
+from work_krx_capture_clock import approved_capture_start
 import json
 from pathlib import Path
 import re
@@ -15,18 +16,6 @@ PREFIX = {'complete': 'krx_source/', 'partial': 'krx_live_attempt/',
           'work_complete': 'krx_live_attempt/', 'work_partial': 'krx_live_attempt/'}
 UTC = ZoneInfo('UTC')
 KST = ZoneInfo('Asia/Seoul')
-
-
-def approved_capture_start(asof):
-    import exchange_calendars as xc
-    if not isinstance(asof, str) or not re.fullmatch(r'\d{8}', asof):
-        raise ValueError('INVALID_CAPTURE_DATE')
-    day = date.fromisoformat(asof)
-    krx = xc.get_calendar('XKRX', start=str(day-timedelta(days=10)), end=str(day+timedelta(days=14)))
-    if not krx.is_session(day.isoformat()):
-        raise ValueError('CAPTURE_TARGET_NOT_TRADING_SESSION')
-    # Capture policy is next calendar day, not next entry/trading session.
-    return datetime.combine(day + timedelta(days=1), time(8), KST)
 
 
 def collect_resumed(asof, root, archives, now, live=None):

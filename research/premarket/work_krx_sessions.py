@@ -9,7 +9,7 @@ from c3_source_archive import ENDPOINTS,expected_sessions,validate_payloads,writ
 from c3_top5_session_policy import session_plan
 from c3_nextgen_operating import normalize_payloads,build
 from c3_balanced_validation import recent_signals,REPO
-from nextgen_resume_source import approved_capture_start
+from work_krx_capture_clock import approved_capture_start
 from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from ultimate_daily_work import classify,NO_SEND,duplicate_scope_verified,risk_handoff

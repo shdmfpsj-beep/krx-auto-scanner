@@ -124,7 +124,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
+        if: "(github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
         with:
           ref: 0b855f6a2be37afc592ad6e98bf314843e150fbe
           path: dots-pinned
@@ -280,7 +280,7 @@ jobs:
           retention-days: 14
 
       - uses: actions/checkout@v4
-        if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
+        if: "(github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
         with:
           ref: main
           path: operating-snapshot
@@ -291,6 +291,28 @@ jobs:
             /.github/workflows/c3_operating_recovery.yml
             /receipts/c3_top5_daily/*.json
             /reports/c3_paper/paper_ledger.json
+      - name: Resume saved December 11 source and issuer observations without provider calls
+        if: "(github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send')"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16614986547/zip > "$RUNNER_TEMP/panel.zip"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16614474159/zip > "$RUNNER_TEMP/analysis.zip"
+          cd "$RUNNER_TEMP"
+          echo '4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  panel.zip' | sha256sum -c -
+          echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  analysis.zip' | sha256sum -c -
+          unzip -q panel.zip -d restored
+          mv restored/krx_live_attempt restored/krx_source
+          unzip -q analysis.zip 'analysis/*' -d restored
+      - name: Verify Friday capture clock and finish ULTIMATE without delivery
+        if: "(github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send')"
+        run: |
+          set -eu
+          export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+          python -m unittest -v test_work_krx_sessions test_work_krx_session_audit test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_preview_gate test_work_krx_chart_only
+          python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot 20261211 "$RUNNER_TEMP/restored" "$RUNNER_TEMP/restored/analysis" evidence/sessions/20261211
       - name: Evaluate the verified session with DOTS and block delivery
         if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
         run: |
