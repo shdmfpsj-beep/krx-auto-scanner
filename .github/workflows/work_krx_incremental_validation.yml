@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Replay the entire latest analysis with pinned raw and issuer evidence
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send')"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send')"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,8 +93,16 @@ jobs:
         run: |
           python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk
           python research/premarket/work_krx_minrisk.py --root evidence/replay --archive research/premarket/work_krx_core_handoff_20261210.json.gz --fetch
+      - name: Reuse prior official checks and retrieve only missing original evidence
+        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send'"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: |
+          python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk test_work_krx_minrisk_documents
+          python research/premarket/work_krx_minrisk_documents.py --root evidence/replay
       - name: Publish newly rendered offline replay proof
-        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send')"
+        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send')"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-closed-replay-${{ github.run_attempt }}
