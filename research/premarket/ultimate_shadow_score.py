@@ -3,6 +3,8 @@ from collections import defaultdict
 from math import isfinite
 import re
 
+from ultimate_finance_aux import finance_points
+
 WEIGHTS={'structure':35,'growth':25,'sector':20,'turnover':15,'relative_strength':5}
 PROPOSED_WEIGHTS={'structure':35,'turnover':25,'relative_strength':20,'sector':15,'growth':5}
 
@@ -76,19 +78,43 @@ def reweight(prior):
             'full_score':points if denominator==100 else None}
 
 
-def compare(rows, native, scan, sector_links):
+def with_finance(prior, auxiliary):
+    """Keep technical scales; add only the actually observed finance subweights."""
+    current=reweight(prior)
+    c=current['components']|{'growth':auxiliary['points'] if auxiliary['weight'] else None}
+    axes=tuple(k for k,v in c.items() if v is not None)
+    denominator=sum(PROPOSED_WEIGHTS[k] for k in axes if k!='growth')+auxiliary['weight']
+    points=round(sum(c[k] for k in axes),3)
+    confirmed_growth=next((x[1:] for x in auxiliary['evidence'] if x[0]=='growth'),None)
+    return current|{'components':c,'evidence':axes,'growth_basis':confirmed_growth,'observed_weight':denominator,
+        'observed_points':points,'full_score':points if denominator==100 else None,'finance':auxiliary}
+
+
+def compare(rows, native, scan, sector_links, *, finance_evidence=None):
     grouped=defaultdict(list)
     for row in rows:
         code=row['code']
         prior=score(row,scan[code].get('metrics') or {},sector_links.get(code))
-        current=reweight(prior)
+        q=row.get('growth') or {}
+        supplied=(finance_evidence or {}).get(code,{})
+        # Compare the valuation numerator to the existing exact archival close.
+        val=supplied.get('valuation') or {}
+        if val and (val.get('code')!=code or val.get('price')!=row.get('close')):
+            supplied=supplied|{'valuation':None}
+        scan_date=scan[code].get('asof')
+        row_date=row.get('asof')
+        asof=row_date or scan_date
+        if row_date and scan_date and row_date!=scan_date:
+            supplied={}
+        aux=finance_points(q,growth_basis(q),asof=asof,verified_inputs=supplied)
+        current=with_finance(prior,aux)
         old=native[code].get('score')
         if not finite(old):
             old=native[code].get('opportunity_score')
         if finite(old):
-            grouped[(current['evidence'],current['growth_basis'])].append((code,old,current,prior))
+            grouped[(current['evidence'],current['finance']['evidence'],prior['evidence'])].append((code,old,current,prior))
     output=[]
-    for (evidence,basis), members in sorted(grouped.items()):
+    for (evidence,finance_basis,prior_evidence), members in sorted(grouped.items()):
         if not evidence:
             continue
         old_order=sorted(members,key=lambda x:(-x[1],x[0]))
@@ -104,8 +130,9 @@ def compare(rows, native, scan, sector_links):
             new_rank.setdefault(sc['observed_points'],i)
         for i,(_,_,_,prior) in enumerate(prior_order,1):
             prior_rank.setdefault(prior['observed_points'],i)
-        output.append({'evidence':list(evidence),'growth_basis':basis,'denominator':sum(PROPOSED_WEIGHTS[k] for k in evidence),
-                       'prior_denominator':sum(WEIGHTS[k] for k in evidence),
+        output.append({'evidence':list(evidence),'growth_basis':members[0][2]['growth_basis'],'finance_basis':finance_basis,
+                       'denominator':members[0][2]['observed_weight'],
+                       'prior_denominator':members[0][3]['observed_weight'],
                        'members':len(members),'rows':[{
                            'code':code,'old_score':old,'old_rank_same_group':old_rank[old] if compared else None,
                            'prior_observed_points':prior['observed_points'],
@@ -113,6 +140,6 @@ def compare(rows, native, scan, sector_links):
                            'prior_rank_same_group':prior_rank[prior['observed_points']] if compared else None,
                            'shadow_rank_same_group':new_rank[sc['observed_points']] if compared else None,**sc
                        } for code,old,sc,prior in new_order]})
-    return {'schema':'ULTIMATE_SCORE_RUBRIC_SHADOW_V2','weights':PROPOSED_WEIGHTS,'prior_weights':WEIGHTS,'groups':output,
+    return {'schema':'ULTIMATE_SCORE_RUBRIC_SHADOW_V3','weights':PROPOSED_WEIGHTS,'prior_weights':WEIGHTS,'groups':output,
             'rank_is_within_same_evidence_only':True,'used_to_select_candidates':False,
             'trade_approved':False}
