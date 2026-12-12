@@ -84,8 +84,11 @@ def audit(folder, *, expected_day=None):
                 and f['expired'] is (not d['signal_active']), 'CHART_HASH_OR_EXPIRY')
         with Image.open(path) as im:
             require(im.format == 'PNG', 'PNG')
+            require(json.loads(im.info['chart']) == [day, f['code'],
+                    by[f['code']]['bucket'].replace(' ', '_'), d['archive_expiry']], 'CHART_ID')
             im.verify()
     return dict(asof=day, source_sha256=pin, market=len(market), charts=len(expected),
+                review_prices=dict(Counter(x['price_state'] for x in d['review'])),
                 counts=d['disposition_counts'], decision=d['decision'],
                 unverified=[k for k,v in d['proof'].items() if v is not True],
                 core_pending=dict(Counter(r for x in rows for r in x['core_risk_reasons'])),

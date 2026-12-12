@@ -19,7 +19,7 @@ def render(asof,status,p,now):
         dr.rounded_rectangle((x,y,x+w,y+h),radius=16,fill=fill,outline=outline,width=2)
     def line(x1,y1,x2,y2,color,width=2):dr.line((x1,y1,x2,y2),fill=color,width=width)
     validate_bars(p['bars'],asof)
-    if p['bars'][-1]['close']!=p['close'] or not re.fullmatch('[0-9]{6}',p['code']):raise ValueError("IDENTITY")
+    if p['bars'][-1]['close']!=p['close'] or not re.fullmatch('[0-9A-Z]{6}',p['code']):raise ValueError("IDENTITY")
     if status not in ('TOP_A','TOP_B','REVIEW','WATCH'):raise ValueError('STATUS')
     expiry=datetime.fromisoformat(p['entry_valid_until']).astimezone(ZoneInfo("Asia/Seoul"))
     label=status.replace('_',' ')+'   ·   '+expiry.strftime('%m.%d %H:%M')+(' 만료' if expired else '까지')
@@ -105,7 +105,7 @@ def encode(day,status,p,clock):
 def checked_bytes(folder,day,status,p,clock):
     # Compare against independently re-rendered bytes, never trust a supplied manifest hash alone.
     name=p['code']+'_ULTIMATE_'+status+'.png'
-    if not re.fullmatch(r'[0-9]{6}_ULTIMATE_(TOP_A|TOP_B|WATCH|REVIEW)\.png',name):raise ValueError('PATH')
+    if not re.fullmatch(r'[0-9A-Z]{6}_ULTIMATE_(TOP_A|TOP_B|WATCH|REVIEW)\.png',name):raise ValueError('PATH')
     path=Path(folder)/name
     if path.is_symlink() or not path.is_file():raise ValueError('PATH')
     blob=path.read_bytes()

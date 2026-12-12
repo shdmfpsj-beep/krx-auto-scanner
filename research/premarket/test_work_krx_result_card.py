@@ -70,3 +70,14 @@ class ResultCard(unittest.TestCase):
     def test_sent_rejected(self):
         self.proof['telegram_sends']=1
         with self.assertRaisesRegex(ValueError,'NOT_NO_SEND'):self.write()
+
+
+class KRXIdentity(unittest.TestCase):
+    def test_alphanumeric_identity(self):
+        from work_krx_result_card import indexed
+        self.assertEqual(list(indexed([{'code':'0126Z0'}])), ['0126Z0'])
+        for code in ['0126z0','012/Z0','0126Z','0126Z00','０126Z0']:
+            with self.assertRaises(ValueError):
+                indexed([{'code':code}])
+        with self.assertRaises(ValueError):
+            indexed([{'code':'0126Z0'}]*2)

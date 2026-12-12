@@ -26,7 +26,7 @@ def indexed(rows):
     result = {}
     for r in rows:
         code = r['code']
-        if not re.fullmatch(r'[0-9]{6}',code) or code in result:
+        if not re.fullmatch(r'[0-9A-Z]{6}',code) or code in result:
             raise ValueError('INVALID_CANDIDATE_IDENTITY')
         result[code] = r
     return result
