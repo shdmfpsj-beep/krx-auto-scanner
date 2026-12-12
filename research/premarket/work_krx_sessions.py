@@ -227,6 +227,8 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     write(out/'market.json',{c:final[c]['bucket'] if c in final else 'NOT_SHORTLISTED' if c in allrows else 'INCOMPLETE_OR_DISCONTINUOUS' for c in raw})
     write(out/'daily_decision.json',result)
     write(out/'ultimate_delivery.json',contract)
+    from work_krx_session_audit import audit
+    write(out/'session_integrity.json',audit(out, expected_day=day))
     print('SESSION',day,len(raw),len(allrows),result['disposition_counts'],len(files),contract['decision'])
     return result
 
