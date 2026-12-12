@@ -118,14 +118,14 @@ jobs:
           python -m unittest -v test_work_krx_residual
           python research/premarket/work_krx_residual.py evidence/replay
       - name: Restore digest-pinned historical risk proofs
-        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: release review 20261210 no-send'"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
         env:
           GH_TOKEN: ${{ github.token }}
         run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
         if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
         with:
-          ref: c86479f3b926aa67872688236dc9337167fb2775
+          ref: 0b855f6a2be37afc592ad6e98bf314843e150fbe
           path: dots-pinned
           persist-credentials: false
           sparse-checkout: research/premarket
@@ -284,7 +284,7 @@ jobs:
           set -eu
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           sudo apt-get install -y fonts-noto-cjk >/dev/null
-          python -m unittest -v test_ultimate_daily_work test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
+          python -m unittest -v test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
           if [ "${{ steps.mode.outputs.live }}" = true ]; then
             python -P research/premarket/work_krx_sessions.py "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
           else

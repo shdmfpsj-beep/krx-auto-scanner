@@ -16,6 +16,8 @@ from ultimate_daily_work import classify,NO_SEND,duplicate_scope_verified,risk_h
 from swing_core_finance import listing_evidence
 from work_krx_chart_only import encode,checked_bytes,photo_parts
 
+from ultimate_weekly_context import weekly_from_native,entry_quality
+from swing_growth_sector import market_bundle
 import scanner
 import combined_discovery as u
 
@@ -30,7 +32,7 @@ def delivery(result,day,pin,proof):
         top.append(dict(code=r['code'],name=r['name'],asof_close=r['close'],
             entry_low=r['band'][0],entry_high=r['band'][1],stop_ref=r['stop'],
             r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
-            entry_valid_until=r['entry_valid_until'],**{'class':r['bucket'].replace(' ','_')}))
+            entry_valid_until=r['entry_valid_until'],weekly_context=r['weekly_context'],research_score=r['research_score'],entry_quality=r['entry_quality'],**{'class':r['bucket'].replace(' ','_')}))
     return dict(asof=day,source_sha256=pin,decision=result['decision'],top=top,
         verified_panel=True,regular_session_certified=proof['regular_session_certified'],
         delivery_authorized=False,**NO_SEND)
@@ -72,6 +74,7 @@ def load_panel(day,panel,now):
                     (d,n+'.json',ep,len(rows),200,digest(b)),'BAD_SLOT')
                 data[d,ep]=rows;hashes[n]=digest(b)
                 z.writestr('krx_source/'+n+'.json',b)
+        z.writestr('krx_source_manifest.json',json.dumps(dict(session_dates=days)))
     require(validate_payloads(data,days)==src['verification'],'COVERAGE_MISMATCH')
     bundle=scanner.load_archives([(view,digest(view.getvalue()))])
     require(bundle[1]==days,'SCANNER_DATES')
@@ -133,7 +136,7 @@ def scan(panel,view,analyses,existing,blocked,asof):
         elif route:funnel['NO_SAFE_CONFIRMED_BAND']+=1
     return extras,watch,dict(funnel),paid_coverage,len(att)
 
-def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None):
+def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None):
     now=datetime.now(timezone.utc)
     data,bundle,view,pin,src=load_panel(day,panel,now)
     frame,days,bar_index,_=bundle
@@ -175,12 +178,29 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None):
     for x in first['candidates']:independent(x,x)
     for x in watch:independent(x,{})
     listing=listing_evidence(*listing_input,day) if listing_input else {}
-    risk,attested=risk_handoff(*risk_input,day,pin,now) if risk_input else ({},None)
+    risk,attested=risk_handoff(*risk_input,day,pin,min(now,datetime.fromisoformat(expiry))) if risk_input else ({},None)
     # Original WORK price collection never certifies session isolation or rights on its own.
     proof=dict(duplicate_scope_verified=attested==scope and duplicate_scope_verified(attested,days,blocked,day),
         regular_session_certified=src['verification']['regular_session_price_certified'] is True,
         corporate_actions_certified=src['verification']['corporate_actions_certified'] is True)
     result=classify(list(rows.values()),allrows,raw,blocked,listing,risk,proof,day,pin,expiry,now.isoformat())
+    weekly=weekly_from_native(view,days,rows,day)
+    confirmed={v['code']:v for v in first['candidates']}
+    peers={}
+    if sector_input:
+        with ZipFile(view) as z:
+            market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),peer_context=peers,peer_codes=set(rows))
+    for x in result['candidate_disposition']:
+        c=x['code']
+        x['weekly_context']=weekly[c]
+        x['entry_quality']=entry_quality(x,weekly[c],trend_confirmation=confirmed.get(c))
+        x['sector_peer_quality']=peers.get(c,{'coverage':'UNVERIFIED_OR_INSUFFICIENT'})
+        if archive and c in archive:
+            x['archived_observations_only']=archive[c]
+        require(x['no_pursuit'] and not x['allow_split_entry'] and x['outside_band']=='PASS','ENTRY_POLICY')
+    for bucket in ['review','watch','top']:
+        for item in result[bucket]:
+            require(item.get('entry_quality') is not None,'MISSING_CONTEXT')
     contract=delivery(result,day,pin,proof)
     require(not contract['trade_approved'] and not contract['live_delivery'],'DELIVERY')
     final={x['code']:x for x in result['candidate_disposition']}
@@ -189,10 +209,11 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None):
     files=[]
     for c,x in final.items():
         status=x['bucket'].replace(' ','_')
-        if status=='EXCLUDED' or not x['band']:continue
-        require(c not in blocked and 0<x['risk_pct']<=5,'UNSAFE_PLAN')
-        p=dict(code=c,name=x['name'],close=x['close'],bars=allrows[c]['bars'],entry_low=x['band'][0],
-            entry_high=x['band'][1],stop_ref=x['stop'],risk_pct=x['risk_pct'],r1_ref=x['r1'],r2_ref=x['r2'],entry_valid_until=expiry)
+        if status=='EXCLUDED':continue
+        lo,hi=x['band'] or (None,None)
+        require(c not in blocked and (not x['band'] or 0<x['risk_pct']<=5),'UNSAFE_PLAN')
+        p=dict(code=c,name=x['name'],close=x['close'],bars=allrows[c]['bars'],entry_low=lo,
+            entry_high=hi,weekly_context=x['weekly_context'],research_score=x['research_score'],stop_ref=x['stop'],risk_pct=x['risk_pct'],r1_ref=x['r1'],r2_ref=x['r2'],entry_valid_until=expiry)
         name=c+'_ULTIMATE_'+status+'.png'
         (charts/name).write_bytes(encode(day,status,p,now))
         files.append(dict(image=name,code=c,name=x['name'],sha256=digest(checked_bytes(charts,day,status,p,now)),expired=not result['signal_active']))
@@ -210,9 +231,16 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None):
     return result
 
 if __name__=='__main__':
-    day=sys.argv[1];panel,analysis,out=map(Path,sys.argv[2:])
+    import argparse
+    cli=argparse.ArgumentParser()
+    cli.add_argument('day')
+    for key in ('panel','analysis','out'):cli.add_argument(key,type=Path)
+    for key in ('listing','risk','sector'):cli.add_argument('--'+key,nargs=2)
+    args=cli.parse_args()
+    day,panel,analysis,out=args.day,args.panel,args.analysis,args.out
+    options={k+'_input':(Path(v[0]),v[1]) for k in ('listing','risk','sector') if (v:=getattr(args,k))}
     require(not out.exists(),'REUSED_OUTPUT_DIRECTORY')
-    try:run(day,panel,analysis,out)
+    try:run(day,panel,analysis,out,**options)
     except Exception as err:
         write(out/'ultimate_delivery.json',dict(asof=day,decision='HOLD',top=[],verified_panel=False,delivery_authorized=False,error=type(err).__name__,**NO_SEND))
         raise

@@ -228,7 +228,7 @@
              save_delivery(telegram_photos_sent=len(delivery['photos']))
 --- /dev/null
 +++ b/scripts/work_krx_chart_only.py
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,134 @@
 +'''Chart-only transport candidate. No external calls, reservations or sends.'''
 +import io,json,re,math
 +from hashlib import sha256
@@ -238,7 +238,7 @@
 +from PIL import Image,ImageDraw,PngImagePlugin
 +from work_krx_mobile_png import font,validate_bars,kr,number,INK,BG,MUTED,BUY,STOP,R1,R2,UP,DOWN
 +from work_krx_preview_gate import preview
-+W,H=1080,1370
++W,H=1080,1450
 +
 +def render(asof,status,p,now):
 +    if now.tzinfo is None:raise ValueError('TIMEZONE_REQUIRED')
@@ -276,7 +276,8 @@
 +    def y(v):return y1-(v-lo)/(hi-lo)*(y1-y0)
 +    for j in range(5):
 +        v=lo+(hi-lo)*j/4;yy=y(v);line(x0,yy,x1,yy,'#E0E6EC');t(1020,yy,f'{v:,.0f}',24,MUTED,anchor='rm')
-+    dr.rectangle((x0,y(p['entry_high']),x1,y(p['entry_low'])),fill='#DDF2E9')
++    planned=number(p.get('entry_high')) and number(p.get('entry_low'))
++    if planned:dr.rectangle((x0,y(p['entry_high']),x1,y(p['entry_low'])),fill='#DDF2E9')
 +    for k,c in [('stop_ref',STOP),('r1_ref',R1),('r2_ref',R2)]:
 +        if number(p.get(k)):line(x0,y(p[k]),x1,y(p[k]),c,2)
 +    for i,b in enumerate(bars):
@@ -293,18 +294,36 @@
 +        hh=97*b['volume']/mv;xx=x(i);c=UP if b['close']>=b['open'] else DOWN;dr.rectangle((xx-4,952-hh,xx+4,952),fill=c)
 +    for i in (0,15,30,45,59):
 +        dt=bars[i]['date'];t(x(i),971,dt[4:6]+'/'+dt[6:],23,MUTED,anchor='mt')
-+    dist=(p['close']/p['entry_high']-1)*100
-+    for i,(label,val,col) in enumerate([
-+        ('매수구간',f"{p['entry_low']:,} ~ {p['entry_high']:,}원",BUY),
-+        ('구조손절 · 상단 기준 위험',kr(p['stop_ref'])+f"   /   {p['risk_pct']:.2f}%",STOP),
-+        ('1차 저항  R1',kr(p['r1_ref']),R1),
-+        ('2차 저항  R2',kr(p['r2_ref']) if p.get('r2_ref') else '—',R2)]):
++    w=p.get('weekly_context',{})
++    q=p.get('research_score',{})
++    trend={'FALLING':'하락','RISING':'상승','MIXED':'혼조'}.get(w.get('short_weekly_trend'),'자료 부족')
++    score='종합점수 미확정'
++    if q.get('full_score') is not None:score=f"종합 {q['full_score']:.2f} / 100점"
++    elif q.get('observed_weight'):score=f"확인 항목 {q['observed_points']:.2f} / {q['observed_weight']}점"
++    def rr(ref):
++        if not planned or not number(ref) or not number(p.get('stop_ref')):return ''
++        hi=p['entry_high'];risk=hi-p['stop_ref']
++        return f"   ·   손익비 {(ref-hi)/risk:.2f}배" if risk>0 and ref>hi else ''
++    if planned:
++        dist=(p['close']/p['entry_high']-1)*100
++        details=[('매수구간',f"{p['entry_low']:,} ~ {p['entry_high']:,}원",BUY),
++                 ('구조손절 · 상단 기준 위험',kr(p['stop_ref'])+f"   /   {p['risk_pct']:.2f}%",STOP),
++                 ('1차 저항  R1'+rr(p['r1_ref']),kr(p['r1_ref']),R1),
++                 ('2차 저항  R2'+rr(p.get('r2_ref')),kr(p.get('r2_ref')) if p.get('r2_ref') else '—',R2)]
++        note=f"구간 상단 대비 {dist:+.2f}%"
++    else:
++        if status.startswith('TOP'):raise ValueError('NO_PLAN')
++        details=[('매수구간','미확정',MUTED),('구조손절 · 계획 위험','—',MUTED),
++                 ('1차 저항  R1','—',MUTED),('2차 저항  R2','—',MUTED)]
++        note='매수 구조 확인 대기'
++    for i,(label,val,col) in enumerate(details):
 +        x0=25+(i%2)*524;y0=1047+(i//2)*121
 +        box(x0,y0,506,106)
 +        t(x0+22,y0+9,label,25,MUTED)
 +        t(x0+22,y0+42,val,36,col,True)
-+    reason={'REVIEW':'거래 제한 여부 미확인','TOP_A':'매수구간 내','TOP_B':'구간 도달 시 검토','WATCH':'타점 관찰'}[status]
-+    t(45,1301,f"구간 상단 대비 {dist:+.2f}%    ·    {reason}",28,INK,True)
++    reason={'REVIEW':'핵심 위험 확인 대기','TOP_A':'매수구간 내','TOP_B':'구간 도달 시 검토','WATCH':'지지 구간 관찰'}[status]
++    t(45,1300,'주봉 '+trend+'    ·    '+score,30,INK,True)
++    t(45,1365,note+'    ·    '+reason,28,MUTED,True)
 +    return im
 +
 +def encode(day,status,p,clock):
