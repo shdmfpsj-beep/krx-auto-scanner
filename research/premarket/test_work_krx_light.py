@@ -44,3 +44,16 @@ class Light(unittest.TestCase):
     def test_amendment(self):
         r=assess('000001',{'disclosure_version':{'attachment_review_required':True}},None,'20261211',None)
         self.assertIn('ATTACHMENT_AMENDMENT_CONTENT_REVIEW',r['local_flags'])
+
+    def test_report_time_and_correction(self):
+        from work_krx_standard import report
+        from unittest.mock import Mock
+        client=Mock()
+        rows=[dict(stock_code='123456',corp_code='12345678',rcept_no=n+'000001',
+              rcept_dt=n,report_nm=name) for n,name in [('20260310','사업보고서 (2025.12)'),
+              ('20261110','분기보고서 (2026.09)')]]
+        client.get.return_value=dict(total_page=1,list=rows)
+        self.assertEqual(report(client,'123456','20261211','12345678')[1],'11014')
+        with self.assertRaises(ValueError):report(client,'123456','20261109','12345678')
+        rows[-1]['report_nm']='[첨부정정]분기보고서 (2026.09)'
+        with self.assertRaises(ValueError):report(client,'123456','20261211','12345678')

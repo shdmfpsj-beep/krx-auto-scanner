@@ -80,6 +80,10 @@ c3_source_archive.collect_source=restored
         '--out',str(out/'technical_preview'/'all_candidate_report')],env=env,check=True,timeout=180)
     preview_root=out/'technical_preview'
     verify_images(preview_root,read(preview_root/'all_candidate_report'/'manifest.json'))
+    if os.environ.get('WORK_TECHNICAL_ONLY')=='1':
+        # Selection stays with ULTIMATE. Keep the historical NEXTGEN path available for comparisons.
+        write(out/'issuer.json',dict(preview,status='TECHNICAL_ONLY'))
+        return
     # Only the unchanged pinned DART bridge gets the DART key. No Telegram/GH/KRX secrets.
     fenv={**env,'DART_API_KEY':os.environ.get('DART_API_KEY','')}
     fin=collect(read(out/'financial_input.json'),out/'finance_work',checkpoint.resolve(),fenv,

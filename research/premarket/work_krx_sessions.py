@@ -188,6 +188,10 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         corporate_actions_certified=src['verification']['corporate_actions_certified'] is True)
     finance=cohort(analysis,by,rows,day,now)
     write(out/'finance_checkpoint.json',dict(asof=day,source_sha256=pin,finance=finance))
+    if os.environ.get('WORK_STANDARD_DART_KEY'):
+        from work_krx_standard import supplement
+        supplement(out/'supplement',rows,by,finance,day,blocked,now)
+        now=datetime.now(timezone.utc)
     peers={}; pulse={}; segments={}
     if sector_input:
         with ZipFile(view) as z:
@@ -268,9 +272,17 @@ if __name__=='__main__':
     cli.add_argument('--history-root',type=Path,default=REPO)
     for key in ('panel','analysis','out'):cli.add_argument(key,type=Path)
     for key in ('listing','risk','sector'):cli.add_argument('--'+key,nargs=2)
+    cli.add_argument('--market-pins',nargs=2)
     args=cli.parse_args()
     day,panel,analysis,out=args.day,args.panel,args.analysis,args.out
     options={k+'_input':(Path(v[0]),v[1]) for k in ('listing','risk','sector') if (v:=getattr(args,k))}
+    if args.market_pins:
+        from ultimate_daily_work import checked_json
+        manifest=checked_json(Path(args.market_pins[0]),args.market_pins[1])
+        require(manifest['asof']==day and manifest['trade_approved'] is False,'MARKET_PIN_SCOPE')
+        pins={(day,x['code'],x['field']):x['sha256'] for x in manifest['rows']}
+        require(len(pins)==len(manifest['rows']),'DUPLICATE_PIN')
+        options['market_pins']=pins
     require(not out.exists(),'REUSED_OUTPUT_DIRECTORY')
     try:run(day,panel,analysis,out,repo=args.history_root,**options)
     except Exception as err:

@@ -235,10 +235,10 @@ jobs:
           path: evidence/issuer_checkpoints
           key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-
-      - name: Full unchanged NEXTGEN classification and chart verification, no Telegram
+      - name: NEXTGEN technical comparison only, no legacy finance requests
         if: steps.source.outcome == 'success'
         env:
-          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+          WORK_TECHNICAL_ONLY: '1'
         run: |
           python research/premarket/work_krx_no_send_analysis.py --asof "$TARGET_DATE" --panel evidence/checkpoint --out evidence/analysis --checkpoint evidence/issuer_checkpoints
       - name: Save public completed issuer observations even on partial failure
@@ -307,23 +307,27 @@ jobs:
           unzip -q analysis.zip 'analysis/*' -d restored
       - name: Verify Friday capture clock and light finance, then finish ULTIMATE without delivery
         if: "(github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send')"
+        env:
+          WORK_STANDARD_DART_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: |
           set -eu
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           sudo apt-get install -y fonts-noto-cjk >/dev/null
-          python -m unittest -v test_work_krx_light test_work_krx_sessions test_work_krx_session_audit test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_preview_gate test_work_krx_chart_only
+          env -u WORK_STANDARD_DART_KEY python -m unittest -v test_work_krx_light test_work_krx_sessions test_work_krx_session_audit test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_preview_gate test_work_krx_chart_only
           python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot 20261211 "$RUNNER_TEMP/restored" "$RUNNER_TEMP/restored/analysis" evidence/sessions/20261211
       - name: Evaluate the verified session with DOTS and block delivery
         if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
+        env:
+          WORK_STANDARD_DART_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: |
           set -eu
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           sudo apt-get install -y fonts-noto-cjk >/dev/null
-          python -m unittest -v test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
+          env -u WORK_STANDARD_DART_KEY python -m unittest -v test_work_krx_light test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
           if [ "${{ steps.mode.outputs.live }}" = true ]; then
             python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
           else
-            python -P research/premarket/work_krx_session_replay.py
+            env -u WORK_STANDARD_DART_KEY python -P research/premarket/work_krx_session_replay.py
           fi
       - name: Restore earlier market and issuer artifacts read only
         if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send'"
