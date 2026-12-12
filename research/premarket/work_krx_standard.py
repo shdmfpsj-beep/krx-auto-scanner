@@ -1,4 +1,5 @@
 """Optional missing-only DART supplement. No note extraction or approval."""
+from pathlib import Path
 import io, json, os, re, urllib.request, urllib.parse, zipfile
 from datetime import datetime, timedelta, timezone
 from time import monotonic
@@ -75,7 +76,9 @@ def collect_one(client,c,day,r):
 
 def supplement(folder,rows,by,finance,day,blocked,now):
     key=os.environ.get('WORK_STANDARD_DART_KEY')
-    if not key:return
+    # Reuse a verified archive for offline replays as well as live missing-only runs.
+    cached=os.environ.get('WORK_DART_RESTORE')
+    if not key and not cached:return
     client=Source(key)
     for c,f in finance.items():
         r=by.get(c,{})
@@ -83,19 +86,32 @@ def supplement(folder,rows,by,finance,day,blocked,now):
                 or r.get('decision_basis',{}).get('interim_sha256')):continue
         try:
             checkpoint=folder/(c+'.json')
-            if checkpoint.exists():
-                packet=json.loads(checkpoint.read_bytes())
+            source=Path(cached)/day/(c+'.json') if cached else checkpoint
+            if source.exists():
+                packet=json.loads(source.read_bytes())
+            elif not key:
+                f['supplement']='NO_SAVED_SUPPLEMENT'
+                continue
             else:
                 packet=collect_one(client,c,day,r)
             if packet['row']['ticker']!=c:raise ValueError('CODE')
             doc=verified(packet['raw'],packet['row'],'interim',day,datetime.now(timezone.utc))
             if not doc:raise ValueError('INVALID_STATEMENT')
             if not checkpoint.exists():atomic(checkpoint,packet)
+            if cached and not source.exists():atomic(source,packet)
+            from work_krx_light import value
+            equity=value(doc['rows'],'ifrs-full_Equity','thstrm_amount')
+            capital=doc.get('issued_capital_krw')
+            f.update(capital_krw=capital,equity_krw=equity)
+            if capital and equity is not None and equity>=capital and 'CAPITAL_REVIEW' in f['local_flags']:
+                f['local_flags'].remove('CAPITAL_REVIEW')
             f['finance']=points(doc,financial=str(r.get('industry_code',''))[:2] in ('64','65','66'))
             f['statement']={k:doc[k] for k in ('receipt','source_sha256','fiscal_year','closing_month',
                                               'statement_division','corp_code','report_code')}
             f['supplement']='VERIFIED_INTERIM_ONLY'
         except Exception as exc:
             # Never log URLs, response bodies or exception text containing credentials.
-            f['supplement']='UNAVAILABLE_'+type(exc).__name__
+            reason=str(exc) if str(exc) in ('CORP','RECEIPT_CHANGED','AMENDMENT','DART_RESPONSE',
+                'FISCAL_PERIOD','FILING_CUTOFF','NO_ROWS','INVALID_STATEMENT','PAGE_SCOPE','CODE') else type(exc).__name__
+            f['supplement']='UNAVAILABLE_'+reason
     print('LIGHT_DART_CALLS',client.calls)

@@ -68,7 +68,7 @@ def render(asof,status,p,now):
     trend={'FALLING':'하락','RISING':'상승','MIXED':'혼조'}.get(w.get('short_weekly_trend'),'자료 부족')
     score='종합점수 미확정'
     if q.get('full_score') is not None:score=f"종합 {q['full_score']:.2f} / 100점"
-    elif q.get('observed_weight'):score=f"확인 항목 {q['observed_points']:.2f} / {q['observed_weight']}점"
+    elif q.get('observed_weight'):score=f"참고 점수 {q['observed_points']:.2f} / {q['observed_weight']}점"
     def rr(ref):
         if not planned or not number(ref) or not number(p.get('stop_ref')):return ''
         hi=p['entry_high'];risk=hi-p['stop_ref']

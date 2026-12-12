@@ -188,7 +188,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         corporate_actions_certified=src['verification']['corporate_actions_certified'] is True)
     finance=cohort(analysis,by,rows,day,now)
     write(out/'finance_checkpoint.json',dict(asof=day,source_sha256=pin,finance=finance))
-    if os.environ.get('WORK_STANDARD_DART_KEY'):
+    if os.environ.get('WORK_STANDARD_DART_KEY') or os.environ.get('WORK_DART_RESTORE'):
         from work_krx_standard import supplement
         supplement(out/'supplement',rows,by,finance,day,blocked,now)
         now=datetime.now(timezone.utc)

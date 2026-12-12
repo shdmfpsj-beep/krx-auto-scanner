@@ -1,7 +1,7 @@
 """WORK scoring fork of DOTS 0b855f6 classify. No legacy financial approval or reranking."""
 from collections import Counter, defaultdict
 from math import isfinite
-from ultimate_daily_work import (timestamp, valid_prices, excluded_business, geometry_key,
+from ultimate_daily_work import (timestamp, KST, evidence_valid, OFFICIAL_DART, valid_prices, excluded_business, geometry_key,
                                  CORE, READY, NO_SEND)
 from ultimate_shadow_score import score, with_finance
 
@@ -115,6 +115,21 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         priority=score(r,metrics,r.get('sector_evidence'))
         aux=r['work_finance']['finance']
         r['research_score']=with_finance(priority,aux)
+        # DOTS 06775a2: post-date archives cannot reorder historical candidates.
+        filing=r['work_finance']['statement']
+        receipt=((packet.get('finance_aux') or {}).get('receipt') if bound else None)
+        pit=False
+        if filing and receipt and filing['report_code'] in ('11011','11012','11013','11014'):
+            try:
+                pit=bool(evidence_valid(receipt,code,asof,evidence_cutoff,OFFICIAL_DART)
+                    and receipt['document_id']==filing['receipt']
+                    and receipt['source_sha256']==filing['source_sha256']
+                    and timestamp(receipt['observed_at']).astimezone(KST).strftime('%Y%m%d')<=asof)
+            except (ValueError,TypeError,KeyError):
+                pit=False
+        r['work_finance']['point_in_time_snapshot_verified']=pit
+        r['ranking_score']=r['research_score'] if pit else with_finance(priority,dict(
+            points=None,weight=0,evidence=()))
         result.append(r|NO_SEND)
     # No bonus per route. Incomparable coverage is never ranked by partial total.
     top=[r for r in result if r['bucket'].startswith('TOP ')]
@@ -125,12 +140,12 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
     top.sort(key=base)
     groups=defaultdict(list)
     for i,r in enumerate(top):
-        e=r['research_score']
+        e=r['ranking_score']
         # Comparable scores may reorder the same evidence slots only; lacking
         # an optional metric does not itself block or demote an issuer.
         groups[(r['bucket'],e['evidence'],e['finance']['evidence'])].append(i)
     for positions in groups.values():
-        xs=sorted((top[i] for i in positions),key=lambda r:(-r['research_score']['observed_points'],base(r)))
+        xs=sorted((top[i] for i in positions),key=lambda r:(-r['ranking_score']['observed_points'],base(r)))
         for i,r in zip(positions,xs):
             top[i]=r
     for r in top[5:]:

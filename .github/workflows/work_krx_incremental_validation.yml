@@ -232,21 +232,15 @@ jobs:
         if: steps.source.outcome == 'success'
         uses: actions/cache/restore@v4
         with:
-          path: evidence/issuer_checkpoints
-          key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-
+          path: evidence/standard_cache
+          key: work-standard-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: work-standard-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-
       - name: NEXTGEN technical comparison only, no legacy finance requests
         if: steps.source.outcome == 'success'
         env:
           WORK_TECHNICAL_ONLY: '1'
         run: |
           python research/premarket/work_krx_no_send_analysis.py --asof "$TARGET_DATE" --panel evidence/checkpoint --out evidence/analysis --checkpoint evidence/issuer_checkpoints
-      - name: Save public completed issuer observations even on partial failure
-        if: always() && steps.finance_epoch.outcome == 'success' && hashFiles('evidence/issuer_checkpoints/**/*.json') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: evidence/issuer_checkpoints
-          key: work-dart-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Publish diagnostics and PNG; do not export financial cache or credentials
         if: always() && steps.mode.outputs.live == 'true'
         uses: actions/upload-artifact@v4
@@ -302,19 +296,21 @@ jobs:
           cd "$RUNNER_TEMP"
           echo '4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  panel.zip' | sha256sum -c -
           echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  analysis.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16617776393/zip > saved.zip
+          echo '1a20b6ffb0e2da3003effe8865813834e9beeac9581bcb9a69ef9973f14eb4e8  saved.zip' | sha256sum -c -
+          mkdir -p saved/20261211
+          unzip -jq saved.zip '20261211/supplement/*.json' -d saved/20261211
           unzip -q panel.zip -d restored
           mv restored/krx_live_attempt restored/krx_source
           unzip -q analysis.zip 'analysis/*' -d restored
       - name: Verify Friday capture clock and light finance, then finish ULTIMATE without delivery
         if: "(github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send')"
-        env:
-          WORK_STANDARD_DART_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: |
           set -eu
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           env -u WORK_STANDARD_DART_KEY python -m unittest -v test_work_krx_light test_work_krx_sessions test_work_krx_session_audit test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_preview_gate test_work_krx_chart_only
-          python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot 20261211 "$RUNNER_TEMP/restored" "$RUNNER_TEMP/restored/analysis" evidence/sessions/20261211
+          WORK_DART_RESTORE="$RUNNER_TEMP/saved" python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot 20261211 "$RUNNER_TEMP/restored" "$RUNNER_TEMP/restored/analysis" evidence/sessions/20261211
       - name: Evaluate the verified session with DOTS and block delivery
         if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
         env:
@@ -325,10 +321,16 @@ jobs:
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           env -u WORK_STANDARD_DART_KEY python -m unittest -v test_work_krx_light test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
           if [ "${{ steps.mode.outputs.live }}" = true ]; then
-            python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
+            WORK_DART_RESTORE=evidence/standard_cache python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
           else
             env -u WORK_STANDARD_DART_KEY python -P research/premarket/work_krx_session_replay.py
           fi
+      - name: Save public completed issuer observations even on partial failure
+        if: always() && steps.finance_epoch.outcome == 'success' && hashFiles('evidence/standard_cache/**/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: evidence/standard_cache
+          key: work-standard-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore earlier market and issuer artifacts read only
         if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send'"
         env:

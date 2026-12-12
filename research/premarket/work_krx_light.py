@@ -29,7 +29,8 @@ def amounts(doc, account, previous=None):
     y=[get(doc,k) for k in keys]
     s=[None,None] if q==4 else [get(doc,k) for k in ('thstrm_amount','frmtrm_q_amount')]
     if q==1:
-        y=[a if a is not None else b for a,b in zip(y,s)]
+        y=[None if a is not None and b is not None and a!=b else
+           a if a is not None else b for a,b in zip(y,s)]
         s=y.copy()
     if q>1 and previous and QUARTER[previous['report_code']]==q-1 and all(
         doc.get(k) and doc[k]==previous.get(k) for k in ('fiscal_year','corp_code','statement_division','closing_month')):
@@ -74,6 +75,11 @@ def verified(raw,row,part,day,now):
     if not m or m[1]!=year or body['stock_code']!=row['ticker'] or body['corp_code']!=row['corp_code'] or (
             body['rcept_no']!=row['annual_receipt_no'] or int(p['bsns_year'])!=int(year)+(part=='interim')):
         return None
+    # Accept the IFRS operating-profit tag used by brokerages. Conflicting tags stay unknown.
+    for item in rec['payload']['list']:
+        if (item.get('account_id')=='ifrs-full_ProfitLossFromOperatingActivities'
+                and item.get('sj_div') in ('IS','CIS') and item.get('currency')=='KRW'):
+            doc['rows'].append(dict(item,account_id='dart_OperatingIncomeLoss'))
     return dict(doc,fiscal_year=p['bsns_year'],closing_month=m[2])
 
 def assess(code,row,raw,day,now):
@@ -103,8 +109,14 @@ def assess(code,row,raw,day,now):
     if not capital or equity is None or equity<capital:flags.add('CAPITAL_REVIEW')
     # Capital comparison is a screen; consolidated total equity cannot clear impairment.
     if not row:flags.add('NO_ISSUER_RECORD')
-    aux=points(recent,financial=str(r.get('industry_code',''))[:2] in ('64','65','66'))
-    return dict(code=code,old=r.get('financial_verdict','NOT_REVIEWED'),old_missing=sorted(missing),
+    previous=None
+    if raw and raw.get('preceding'):
+        # A derived quarter requires its own receipt and the same issuer, fiscal year and basis.
+        prior=raw['preceding']
+        if prior.get('row',{}).get('ticker')==code and not prior['row'].get('disclosure_version',{}).get('attachment_review_required'):
+            previous=verified(prior['raw'],prior['row'],'interim',day,now)
+    aux=points(recent,previous,financial=str(r.get('industry_code',''))[:2] in ('64','65','66'))
+    return dict(code=code,point_in_time_snapshot_verified=False,old=r.get('financial_verdict','NOT_REVIEWED'),old_missing=sorted(missing),
         retired=sorted(missing&RETIRED),debt_only=bool(missing and missing<=DEBT and not warnings),
         warnings=sorted(warnings),local_flags=sorted(flags),audit_original=audit_ok,audit_structured=structured,
         capital_krw=capital,equity_krw=equity,finance=aux,
