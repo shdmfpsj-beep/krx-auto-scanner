@@ -14,7 +14,11 @@ class Handoff(unittest.TestCase):
         self.assertIsNone(normalize(ISSUER,'annual',dict(status='000',list=[row(),row(amount='200')])))
         self.assertIsNone(normalize(ISSUER,'annual',dict(status='000',list=[row(rcept_no='20261211000001')])))
     def test_reject_nonpublic_and_wrong_currency(self):
-        self.assertIsNone(normalize(ISSUER,'annual',dict(status='000',list=[row(secret='x'),row(currency='USD')])))
+        self.assertIsNone(normalize(ISSUER,'annual',dict(status='000',list=[row(currency='USD'),row(corp_code='99999999')])))
+        r=normalize(ISSUER,'annual',dict(status='000',list=[row(secret='x',corp_code=ISSUER['corp_code'])]))
+        self.assertEqual(r['values_krw'],{'issued_capital':100})
+        self.assertNotIn('secret',r['official_rows'][0])
+        self.assertNotIn('corp_code',r['official_rows'][0])
     def test_ytd_not_quarter(self):
         r=row(name='매출액',sj_div='IS',rcept_no='20261116000490',bsns_year='2026',reprt_code='11014',
               thstrm_amount='25',thstrm_add_amount='98')

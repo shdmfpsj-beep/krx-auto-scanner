@@ -5,6 +5,7 @@ enabled. Missing responses remain unknown. Archived observations are not raw
 statements or an independent as-of certificate.
 """
 import argparse
+from collections import Counter
 import hashlib
 import json
 import os
@@ -72,17 +73,27 @@ def archived(row,part):
             'values_krw':out,'source_payload_sha256':sig,'source_url':'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+receipt,
             'evidence_state':'ARCHIVED_RECEIPT_BOUND_OBSERVATION_NOT_INDEPENDENT_PIT'}
 
-def normalize(row,part,payload):
+def normalize(row,part,payload,diagnostics=None):
     ident=identity(row,part)
     if not ident or payload.get('status')!='000' or not isinstance(payload.get('list'),list):
         return None
     code,receipt,division,year,report=ident
     matching=[]
+    stats=diagnostics if diagnostics is not None else Counter()
     for a in payload['list']:
         if not isinstance(a,dict): continue
-        if (a.get('stock_code'),a.get('rcept_no'),a.get('fs_div'),a.get('bsns_year'),a.get('reprt_code'))!=ident or a.get('currency')!='KRW':continue
-        if not set(a)<=PUBLIC or not all(isinstance(v,str) for v in a.values()):continue
-        matching.append(a)
+        if a.get('stock_code')!=code:continue
+        stats['stock_rows']+=1
+        if a.get('rcept_no')!=receipt:stats['receipt_mismatch']+=1;continue
+        if a.get('fs_div')!=division:stats['division_mismatch']+=1;continue
+        if str(a.get('bsns_year'))!=year or str(a.get('reprt_code'))!=report:stats['period_mismatch']+=1;continue
+        if a.get('currency')!='KRW':stats['currency_unverified']+=1;continue
+        if a.get('corp_code') not in (None,'',row.get('corp_code')):stats['corp_mismatch']+=1;continue
+        # Keep only documented public scalar fields; ignore other transport keys
+        # instead of discarding the entire valid row. Never copy an unknown key.
+        clean={k:str(v) for k,v in a.items() if k in PUBLIC and type(v) in (str,int)}
+        stats['matched_rows']+=1
+        matching.append(clean)
     vals={}
     for key,(sj,names) in FIELDS.items():
         field='thstrm_amount' if part=='annual' or sj=='BS' else 'thstrm_add_amount'
@@ -122,7 +133,8 @@ def handoff(issuer,manual,payloads,transport):
     rows=[]
     for row in items:
         code=row['ticker']; archive={p:archived(row,p) for p in ('annual','interim')}
-        fresh={p:normalize(row,p,payloads.get(p,{})) for p in ('annual','interim')}
+        diags={p:Counter() for p in ('annual','interim')}
+        fresh={p:normalize(row,p,payloads.get(p,{}),diags[p]) for p in ('annual','interim')}
         manual_row=manual if code==manual.get('code') else None
         if manual_row:
             assert manual['asof']==ASOF and manual['trade_approved'] is False and all(identity(row,p)[1]==manual[p]['receipt'] for p in ('annual','interim'))
@@ -134,7 +146,7 @@ def handoff(issuer,manual,payloads,transport):
                 if old is not None:assert old==manual['interim'][label+'_ytd']
             assert abs(archive['interim']['values_krw']['equity']-manual['interim']['equity']*1_000_000)<1_000_000
         rows.append(dict(code=code,name=row['name'],archive=archive,fresh_major_accounts=fresh,
-            direct_public_document_observation=manual_row,core_risk_evidence=dict(
+            direct_public_document_observation=manual_row,fresh_match_diagnostics={p:dict(d) for p,d in diags.items()},core_risk_evidence=dict(
                dated_krx_restriction=None,insolvency_event=None,
                status='REVIEW_REQUIRED',
                note='Do not infer clearance from absence or a positive balance sheet.'),
@@ -143,7 +155,9 @@ def handoff(issuer,manual,payloads,transport):
         archive_period_count=sum(bool(r['archive'][p] and len(r['archive'][p]['values_krw'])==4) for r in rows for p in ('annual','interim')),
         fresh_period_count=sum(bool(r['fresh_major_accounts'][p]) for r in rows for p in ('annual','interim')),
         direct_public_documents=2 if any(r['direct_public_document_observation'] for r in rows) else 0,
-        dated_listing_evidence_count=0,transport=transport,krx_requests=0,
+        dated_listing_evidence_count=0,transport=transport,
+        fresh_response_rows={p:len(payloads.get(p,{}).get('list',[])) if isinstance(payloads.get(p,{}).get('list'),list) else 0 for p in ('annual','interim')},
+        krx_requests=0,
         dart_requests=sum(x['attempts'] for x in transport.values()),
         telegram_sends=0,trade_approved=False,production_applied=False)
 
