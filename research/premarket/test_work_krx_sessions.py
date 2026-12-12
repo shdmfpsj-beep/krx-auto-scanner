@@ -24,3 +24,10 @@ class Sessions(TestCase):
     def test_no_live_conversion(self):
         r=delivery(dict(top=[],decision='RESEARCH_TOP'),'20261209','a'*64,dict(regular_session_certified=True))
         self.assertFalse(r['trade_approved'] or r['delivery_authorized'] or r['live_delivery'])
+    def test_provider_errors(self):
+        from work_krx_diagnostics import transport
+        for code,status in [(401,'AUTH_OR_ACCESS_DENIED'),(403,'AUTH_OR_ACCESS_DENIED'),
+                            (429,'RATE_LIMITED'),(504,'TIMEOUT'),(502,'BAD_RESPONSE')]:
+            self.assertEqual(transport(dict(attempts=[dict(http_status=code)])),status)
+        self.assertEqual(transport(dict(attempts=[dict(exception_type='ConnectionError')])),'NETWORK_ERROR')
+        self.assertEqual(transport(dict(attempts=[dict(exception_type='TypeError')])),'UNRESOLVED_VALIDATION_OR_INTERNAL')

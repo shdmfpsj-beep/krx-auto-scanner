@@ -234,13 +234,14 @@ if __name__=='__main__':
     import argparse
     cli=argparse.ArgumentParser()
     cli.add_argument('day')
+    cli.add_argument('--history-root',type=Path,default=REPO)
     for key in ('panel','analysis','out'):cli.add_argument(key,type=Path)
     for key in ('listing','risk','sector'):cli.add_argument('--'+key,nargs=2)
     args=cli.parse_args()
     day,panel,analysis,out=args.day,args.panel,args.analysis,args.out
     options={k+'_input':(Path(v[0]),v[1]) for k in ('listing','risk','sector') if (v:=getattr(args,k))}
     require(not out.exists(),'REUSED_OUTPUT_DIRECTORY')
-    try:run(day,panel,analysis,out,**options)
+    try:run(day,panel,analysis,out,repo=args.history_root,**options)
     except Exception as err:
         write(out/'ultimate_delivery.json',dict(asof=day,decision='HOLD',top=[],verified_panel=False,delivery_authorized=False,error=type(err).__name__,**NO_SEND))
         raise

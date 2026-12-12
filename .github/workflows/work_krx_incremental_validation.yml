@@ -32,6 +32,7 @@ jobs:
             /research/premarket/*.py
             /research/premarket/work_krx_events_20261210.json
             /research/premarket/WORK_manual_only.patch
+            /research/premarket/WORK_ultimate_manual_candidate.patch
             /research/premarket/work_krx_policy_20261210.json
             /research/premarket/work_krx_core_observation_20261210.json
             /research/premarket/work_krx_core_handoff_20261210.json.gz
@@ -278,6 +279,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - uses: actions/checkout@v4
+        if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
+        with:
+          ref: main
+          path: operating-snapshot
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/c3_top5_daily_telegram.yml
+            /.github/workflows/c3_operating_recovery.yml
+            /receipts/c3_top5_daily/*.json
+            /reports/c3_paper/paper_ledger.json
       - name: Evaluate the verified session with DOTS and block delivery
         if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
         run: |
@@ -286,7 +299,7 @@ jobs:
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           python -m unittest -v test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
           if [ "${{ steps.mode.outputs.live }}" = true ]; then
-            python -P research/premarket/work_krx_sessions.py "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
+            python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
           else
             python -P research/premarket/work_krx_session_replay.py
           fi
@@ -300,6 +313,19 @@ jobs:
         run: |
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           python -P research/premarket/work_krx_sessions.py 20261209 "$RUNNER_TEMP/older" "$RUNNER_TEMP/older" evidence/sessions/20261209
+      - name: Check manual patch against read-only main snapshot
+        if: "always() && hashFiles('operating-snapshot/.github/workflows/c3_top5_daily_telegram.yml') != ''"
+        run: |
+          set -eu
+          git -C operating-snapshot rev-parse HEAD
+          git -C operating-snapshot apply --check "$GITHUB_WORKSPACE/research/premarket/WORK_ultimate_manual_candidate.patch"
+          mkdir "$RUNNER_TEMP/patch-review"
+          cp -r operating-snapshot/.github "$RUNNER_TEMP/patch-review/"
+          cd "$RUNNER_TEMP/patch-review"
+          git apply "$GITHUB_WORKSPACE/research/premarket/WORK_ultimate_manual_candidate.patch"
+          ! grep -E '^  schedule:|^    - cron:' .github/workflows/c3_*.yml || exit 1
+          grep -A4 '^      live_delivery:' .github/workflows/c3_top5_daily_telegram.yml | grep 'default: false'
+          python -m compileall -q scripts
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('evidence/sessions/**') != ''
         with:
