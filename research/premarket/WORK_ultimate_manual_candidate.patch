@@ -1,0 +1,432 @@
+--- a/.github/workflows/c3_operating_recovery.yml
++++ b/.github/workflows/c3_operating_recovery.yml
+@@ -1,9 +1,5 @@
+-name: C3 operating incident verification and approved manual dispatch
++name: C3 operating incident verification (read-only)
+ on:
+-  schedule:
+-    # Check only for a missing 08:00 KST event; never retry a failed send.
+-    - cron: '27 23 * * 0-4'
+-    - cron: '57 23 * * 0-4'
+   pull_request:
+     paths:
+       - 'scripts/c3_delivery_authorization.py'
+@@ -40,38 +36,6 @@
+   group: c3-operating-incident-20261125
+   cancel-in-progress: false
+ jobs:
+-  missing_event:
+-    if: github.event_name == 'schedule'
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 5
+-    permissions:
+-      contents: write
+-      actions: write
+-    steps:
+-      - uses: actions/checkout@v4
+-        with:
+-          sparse-checkout: |
+-            /scripts/c3_schedule_guard.py
+-            /scripts/c3_operating_recovery.py
+-            /scripts/c3_delivery_authorization.py
+-            /scripts/c3_top5_session_policy.py
+-          sparse-checkout-cone-mode: false
+-          persist-credentials: false
+-      - uses: actions/setup-python@v5
+-        with:
+-          python-version: '3.12'
+-      - name: Install the existing reference calendar
+-        run: python -m pip install pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+-      - name: Admit one missing daily event without retrying any prior failure
+-        env:
+-          GH_TOKEN: ${{ github.token }}
+-        run: PYTHONPATH=scripts python scripts/c3_schedule_guard.py --recover
+-      - uses: actions/upload-artifact@v4
+-        if: always()
+-        with:
+-          name: c3-missing-event-admission
+-          path: output/c3_schedule_guard/
+-          retention-days: 30
+   verify:
+     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+     runs-on: ubuntu-latest
+@@ -157,35 +121,3 @@
+           name: c3-operating-recovery-verification
+           path: output/c3_operating_recovery/
+           retention-days: 30
+-  dispatch:
+-    needs: verify
+-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'C3 approved operational recovery 20261125') || startsWith(github.event.head_commit.message, 'C3 approved independent financial release 20261125') || startsWith(github.event.head_commit.message, 'C3 approved morning recovery 20261126'))
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 5
+-    permissions:
+-      contents: read
+-      actions: write
+-    steps:
+-      - uses: actions/checkout@v4
+-        with:
+-          sparse-checkout: |
+-            /scripts/c3_operating_recovery.py
+-            /scripts/c3_delivery_authorization.py
+-            /scripts/c3_top5_session_policy.py
+-          sparse-checkout-cone-mode: false
+-          persist-credentials: false
+-      - uses: actions/setup-python@v5
+-        with:
+-          python-version: '3.12'
+-      - name: Install existing reference calendar for the current-session gate
+-        run: python -m pip install pandas==2.2.3 exchange-calendars==4.13.2 --disable-pip-version-check
+-      - name: Enable only if disabled and dispatch the approved real main workflow once
+-        env:
+-          GH_TOKEN: ${{ github.token }}
+-        run: PYTHONPATH=scripts python scripts/c3_operating_recovery.py --dispatch --out output/c3_operating_dispatch
+-      - uses: actions/upload-artifact@v4
+-        if: always()
+-        with:
+-          name: c3-operating-manual-dispatch
+-          path: output/c3_operating_dispatch/
+-          retention-days: 30
+--- a/.github/workflows/c3_top5_daily_telegram.yml
++++ b/.github/workflows/c3_top5_daily_telegram.yml
+@@ -1,12 +1,6 @@
+ name: C3 TOP5 classic per-stock Telegram (user trades)
+ run-name: C3 TOP5 + WATCH5 ${{ inputs.asof || 'latest' }} · ${{ inputs.operation_request_id || github.event_name }}
+ on:
+-  schedule:
+-    # 08:00 KST Monday-Friday. GitHub may delay a scheduled event.
+-    - cron: '0 23 * * 0-4'
+-  push:
+-    branches: [main]
+-    paths: ['scripts/c3_top5_session_policy.py']
+   workflow_dispatch:
+     inputs:
+       asof:
+@@ -14,9 +8,9 @@
+         required: false
+         type: string
+       live_delivery:
+-        description: 'Owner current-session live delivery; uncheck for preview'
++        description: 'Preview by default. Explicit owner approval for current session only'
+         required: false
+-        default: true
++        default: false
+         type: boolean
+       operation_request_id:
+         description: 'Leave blank for normal owner run; legacy recovery ID only'
+@@ -41,7 +35,7 @@
+   cancel-in-progress: false
+ jobs:
+   admit:
+-    # Existing session-policy deployment trigger is a strictly NO SEND preview.
++    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.test_send_telegram && (!inputs.live_delivery || (inputs.asof == '' && inputs.operation_request_id == '' && inputs.financial_model == 'balanced'))
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     outputs:
+@@ -634,6 +628,10 @@
+             scripts/c3_nextgen_adapter.py
+             scripts/c3_nextgen_shadow.py
+             scripts/c3_top5_dart_bridge.py
++            scripts/work_krx_chart_only.py
++            scripts/work_krx_preview_gate.py
++            scripts/work_krx_mobile_png.py
++            scripts/c3_verified_market_pins.json
+             scripts/c3_all_candidate_report.py
+             scripts/c3_watch5_delivery.py
+             scripts/c3_review_delivery.py
+@@ -909,7 +907,7 @@
+           print('C3_FINANCE_FIRST_DELIVERY',json.dumps({'status':result['status'],
+             'selected_count':len(result['selected']),'telegram_photos_sent':0},ensure_ascii=False))
+           PY
+-      - name: Validate delivery on every run; send only on scheduled main
++      - name: Validate delivery on every run; manual owner approval only
+         if: ${{ steps.finance.outputs.ready == 'true' && hashFiles('output/c3_top5/finance_first_delivery_manifest.json') != '' }}
+         env:
+           GH_TOKEN: ${{ github.token }}
+@@ -952,7 +950,7 @@
+           manual_live=approved_manual_delivery(os.environ,report.get('asof'),receipt.get('entry_valid_until'))
+           delivery.update(execution_event=os.environ.get('GITHUB_EVENT_NAME'),
+             operation_request_id=os.environ.get('C3_OPERATION_REQUEST_ID',''),
+-            delivery_mode='MANUAL_USER_APPROVED' if manual_live else 'SCHEDULED_PRODUCTION' if os.environ.get('GITHUB_EVENT_NAME')=='schedule' else 'PREVIEW')
++            delivery_mode='MANUAL_USER_APPROVED' if manual_live else 'PREVIEW')
+           if report.get('asof')!=receipt.get('asof'):
+             raise ValueError('ALL_CANDIDATE_DATE_MISMATCH')
+           if source.get('session_count',0)<60 or source.get('last_session')!=report.get('asof'):
+@@ -1029,10 +1027,10 @@
+           event=os.environ.get('GITHUB_EVENT_NAME')
+           on_main=os.environ.get('GITHUB_REF_NAME')=='main'
+           test_requested=os.environ.get('C3_TEST_SEND_TELEGRAM','').lower()=='true'
+-          is_test=(event=='workflow_dispatch' and test_requested and
++          is_test=(False and test_requested and
+             os.environ.get('GITHUB_REF_NAME')=='fix/c3-top5-confirmed-chart-20261120' and
+             os.environ.get('C3_MANUAL_ASOF','').strip()=='20261119' and report['asof']=='20261119')
+-          is_production=(event=='schedule' and on_main) or manual_live
++          is_production=event=='workflow_dispatch' and on_main and manual_live and not test_requested
+           if test_requested and not is_test:
+             raise ValueError('TEST_SEND_REQUIRES_CORRECTED_CHART_BRANCH_ASOF_20261119')
+           if not (is_test or is_production):
+@@ -1047,6 +1045,29 @@
+           chat=os.environ.get('TELEGRAM_CHAT_ID','')
+           if not token or not chat:
+             raise ValueError('TELEGRAM_CREDENTIALS_MISSING')
++          # Never fall back to native photos when the ULTIMATE producer is absent.
++          from work_krx_chart_only import photo_parts,encode
++          result=json.loads((root/'ultimate_delivery.json').read_bytes())
++          pool=json.loads((root/'qualified_chart_pool.json').read_bytes())
++          if pool['asof']!=report['asof']:raise ValueError('POOL_DAY')
++          frames={x['code']:[dict(b,code=x['code'],name=x['name']) for b in x['bars']] for x in pool['candidates']}
++          if len(frames)!=len(pool['candidates']):raise ValueError('POOL_DUPLICATE')
++          receipts=Path('receipts/c3_top5_daily')
++          if not receipts.is_dir():raise ValueError('HISTORY_MISSING')
++          history={p.stem for p in receipts.glob('*.json')}
++          pins={tuple(k.split('/')):v for k,v in json.loads(Path('scripts/c3_verified_market_pins.json').read_bytes()).items()}
++          charts=root/'ultimate_photos'
++          charts.mkdir(exist_ok=False)
++          now=datetime.now(timezone.utc)
++          if [x['code'] for x in result['top']]!=approved_codes:raise ValueError('CODES')
++          for u in result['top']:
++            code=u['code']
++            if not (len(code)==6 and code.isascii() and code.isdigit() and u['class'] in ('TOP_A','TOP_B')):raise ValueError('CODE_CLASS')
++            plan=dict(u,close=u['asof_close'],bars=frames[code])
++            (charts/(code+'_ULTIMATE_'+u['class']+'.png')).write_bytes(encode(report['asof'],u['class'],plan,now))
++          def photos():
++            return photo_parts(charts,root/'all_candidate_report',report,result,os.environ,datetime.now(timezone.utc),history,pins,frames)
++          prepared=photos()
+           # Create-only daily reservation BEFORE any external send. No automatic retry.
+           delivery['stage']='SEND_RESERVATION'
+           date=report['asof']
+@@ -1055,7 +1076,7 @@
+                   'mode':'EXPLICIT_CLASSIC_FINAL_TEST_V2' if is_test else delivery['delivery_mode'],
+                   'run_id':os.environ['GITHUB_RUN_ID'],'status':'RESERVED_BEFORE_SEND',
+                   'selected_codes':[x['code'] for x in selected],
+-                  'image_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in validated},
++                  'image_sha256':{name:hashlib.sha256(blob).hexdigest() for _,name,blob,_ in prepared},
+                   'disclaimer':'CONDITIONAL_SIGNAL_NO_INDEPENDENT_CERTIFICATION_USER_TRADES'}
+           if any(str(row.get('algorithm_version','')).startswith('C3_NEXTGEN_') for row in manifest.get('selected',[])):
+             from c3_nextgen_operating import initial_plan_payload
+@@ -1081,7 +1102,10 @@
+               head+='\r\nContent-Type: '+ctype+'\r\n\r\n'
+               return head.encode()+value+b'\r\n'
+             # Image-only Telegram delivery: omit the caption multipart field entirely.
+-            body=part('chat_id',chat.encode())+part('photo',p.read_bytes(),p.name,'image/png')+('--'+boundary+'--\r\n').encode()
++            current=photos()
++            if current!=prepared:raise ValueError('CHART_CHANGED')
++            field,filename,blob,mime=current[i-1]
++            body=part('chat_id',chat.encode())+part(field,blob,filename,mime)+('--'+boundary+'--\r\n').encode()
+             request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendPhoto',
+               data=body,method='POST',headers={'Content-Type':'multipart/form-data; boundary='+boundary})
+             with urllib.request.urlopen(request,timeout=30) as response:
+@@ -1092,8 +1116,8 @@
+             if not isinstance(message_id,int) or isinstance(message_id,bool) or message_id<=0:
+               raise ValueError('TELEGRAM_MESSAGE_ID_MISSING_'+str(i))
+             destination_matches=str(answer.get('result',{}).get('chat',{}).get('id'))==chat
+-            delivery['photos'].append({'code':item['code'],'image':p.name,
+-              'image_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
++            delivery['photos'].append({'code':item['code'],'image':filename,
++              'image_sha256':hashlib.sha256(blob).hexdigest(),
+               'telegram_message_id':message_id,'destination_matches':destination_matches,
+               'sent_at':datetime.now(timezone.utc).isoformat()})
+             save_delivery(telegram_photos_sent=len(delivery['photos']))
+--- /dev/null
++++ b/scripts/work_krx_chart_only.py
+@@ -0,0 +1,115 @@
++'''Chart-only transport candidate. No external calls, reservations or sends.'''
++import io,json,re,math
++from hashlib import sha256
++from datetime import datetime
++from zoneinfo import ZoneInfo
++from pathlib import Path
++from PIL import Image,ImageDraw,PngImagePlugin
++from work_krx_mobile_png import font,validate_bars,kr,number,INK,BG,MUTED,BUY,STOP,R1,R2,UP,DOWN
++from work_krx_preview_gate import preview
++W,H=1080,1370
++
++def render(asof,status,p,now):
++    if now.tzinfo is None:raise ValueError('TIMEZONE_REQUIRED')
++    expired=now>=datetime.fromisoformat(p['entry_valid_until'])
++    im=Image.new('RGB',(W,H),BG);dr=ImageDraw.Draw(im)
++    def t(x,y,s,size=30,color=INK,bold=False,anchor=None):
++        dr.text((x,y),str(s),font=font(size,bold),fill=color,anchor=anchor)
++    def box(x,y,w,h,fill='#FFFFFF',outline=None):
++        dr.rounded_rectangle((x,y,x+w,y+h),radius=16,fill=fill,outline=outline,width=2)
++    def line(x1,y1,x2,y2,color,width=2):dr.line((x1,y1,x2,y2),fill=color,width=width)
++    validate_bars(p['bars'],asof)
++    if p['bars'][-1]['close']!=p['close'] or not re.fullmatch('[0-9]{6}',p['code']):raise ValueError("IDENTITY")
++    if status not in ('TOP_A','TOP_B','REVIEW','WATCH'):raise ValueError('STATUS')
++    expiry=datetime.fromisoformat(p['entry_valid_until']).astimezone(ZoneInfo("Asia/Seoul"))
++    label=status.replace('_',' ')+'   ·   '+expiry.strftime('%m.%d %H:%M')+(' 만료' if expired else '까지')
++    day=datetime.strptime(asof,'%Y%m%d').strftime('%Y.%m.%d')
++    dr.rectangle((0,0,W,173),fill='#16344B')
++    size=49
++    while size>22 and dr.textlength(p['name'],font=font(size,True))>640:size-=1
++    if dr.textlength(p['name'],font=font(size,True))>640:raise ValueError('NAME')
++    t(42,20,p['name'],size,'white',True)
++    t(42,101,p['code']+'   /   '+day+' 종가',28,'#D3E4F3')
++    t(1035,24,kr(p['close']),44,'white',True,'ra')
++    t(1035,100,label,27,'#FFD599',True,'ra')
++    box(25,196,1030,833)
++    t(61,216,'일봉 60일',29,INK,True)
++    for i,(n,col) in enumerate([(5,'#345C95'),(20,'#BD8C27'),(60,'#7752A0')]):
++        t(274+i*249,217,f"MA{n}  {sum(b['close'] for b in p['bars'][-n:])/n:,.0f}",26,col,True)
++    # Price panel: original 60 bars; no interpolated MA60 history.
++    bars=p['bars']; closes=[b['close'] for b in bars]; values=[b[k] for b in bars for k in ('high','low')]
++    values += [p[k] for k in ('entry_low','entry_high','stop_ref','r1_ref','r2_ref') if number(p.get(k))]
++    lo,hi=min(values),max(values);pad=max((hi-lo)*.065,1);lo-=pad;hi+=pad
++    x0,x1,y0,y1=65,874,294,794
++    def x(i):return x0+8+i*(x1-x0-16)/59
++    def y(v):return y1-(v-lo)/(hi-lo)*(y1-y0)
++    for j in range(5):
++        v=lo+(hi-lo)*j/4;yy=y(v);line(x0,yy,x1,yy,'#E0E6EC');t(1020,yy,f'{v:,.0f}',24,MUTED,anchor='rm')
++    dr.rectangle((x0,y(p['entry_high']),x1,y(p['entry_low'])),fill='#DDF2E9')
++    for k,c in [('stop_ref',STOP),('r1_ref',R1),('r2_ref',R2)]:
++        if number(p.get(k)):line(x0,y(p[k]),x1,y(p[k]),c,2)
++    for i,b in enumerate(bars):
++        c=UP if b['close']>=b['open'] else DOWN;xx=x(i)
++        line(xx,y(b['high']),xx,y(b['low']),c,2)
++        a,bottom=sorted([y(b['close']),y(b['open'])]);dr.rectangle((xx-4,a,xx+4,max(a+2,bottom)),fill=c)
++    for n,c in [(5,'#345C95'),(20,'#BD8C27')]:
++        pts=[(x(i),y(sum(closes[i-n+1:i+1])/n)) for i in range(n-1,60)]
++        if len(pts)>1:dr.line(pts,fill=c,width=3)
++    ma60=sum(closes)/60;xx=x(59);yy=y(ma60);dr.ellipse((xx-5,yy-5,xx+5,yy+5),fill='#7752A0')
++    t(62,813,'거래량  '+format(bars[-1]['volume'],',')+'주',23,MUTED)
++    mv=max(b['volume'] for b in bars) or 1
++    for i,b in enumerate(bars):
++        hh=97*b['volume']/mv;xx=x(i);c=UP if b['close']>=b['open'] else DOWN;dr.rectangle((xx-4,952-hh,xx+4,952),fill=c)
++    for i in (0,15,30,45,59):
++        dt=bars[i]['date'];t(x(i),971,dt[4:6]+'/'+dt[6:],23,MUTED,anchor='mt')
++    dist=(p['close']/p['entry_high']-1)*100
++    for i,(label,val,col) in enumerate([
++        ('매수구간',f"{p['entry_low']:,} ~ {p['entry_high']:,}원",BUY),
++        ('구조손절 · 상단 기준 위험',kr(p['stop_ref'])+f"   /   {p['risk_pct']:.2f}%",STOP),
++        ('1차 저항  R1',kr(p['r1_ref']),R1),
++        ('2차 저항  R2',kr(p['r2_ref']) if p.get('r2_ref') else '—',R2)]):
++        x0=25+(i%2)*524;y0=1047+(i//2)*121
++        box(x0,y0,506,106)
++        t(x0+22,y0+9,label,25,MUTED)
++        t(x0+22,y0+42,val,36,col,True)
++    reason={'REVIEW':'거래 제한 여부 미확인','TOP_A':'매수구간 내','TOP_B':'구간 도달 시 검토','WATCH':'타점 관찰'}[status]
++    t(45,1301,f"구간 상단 대비 {dist:+.2f}%    ·    {reason}",28,INK,True)
++    return im
++
++def encode(day,status,p,clock):
++    stream=io.BytesIO()
++    info=PngImagePlugin.PngInfo()
++    info.add_text('chart',json.dumps([day,p['code'],status,p['entry_valid_until']]))
++    render(day,status,p,clock).save(stream,format='PNG',pnginfo=info)
++    return stream.getvalue()
++
++def checked_bytes(folder,day,status,p,clock):
++    # Compare against independently re-rendered bytes, never trust a supplied manifest hash alone.
++    name=p['code']+'_ULTIMATE_'+status+'.png'
++    if not re.fullmatch(r'[0-9]{6}_ULTIMATE_(TOP_A|TOP_B|WATCH|REVIEW)\.png',name):raise ValueError('PATH')
++    path=Path(folder)/name
++    if path.is_symlink() or not path.is_file():raise ValueError('PATH')
++    blob=path.read_bytes()
++    if sha256(blob).digest()!=sha256(encode(day,status,p,clock)).digest():raise ValueError('CHART_HASH')
++    return blob
++
++def photo_parts(folder,native_folder,report,ultimate,env,clock,ledger,pins,verified_bars):
++    # Return immutable sendPhoto parts only. The caller owns the existing reservation lock.
++    if ultimate.get('decision')!='TOP' or ultimate.get('trade_approved') is not True:
++        raise ValueError('NOT_APPROVED')
++    native=preview(native_folder,report,ultimate,env,clock,ledger,pins)['preflight']
++    day=report['asof']
++    names={u['code']+'_ULTIMATE_'+u['class']+'.png' for u in ultimate['top']}
++    if {p.name for p in Path(folder).iterdir()}!=names:raise ValueError('MIXED_FOLDER')
++    parts=[]
++    for n,u in zip(native,ultimate['top'],strict=True):
++        code=n['code']
++        bars=verified_bars[code]
++        if any(b.get('code')!=code or b.get('name')!=u['name'] for b in bars):raise ValueError('BAR_IDENTITY')
++        plan=dict(u,close=u['asof_close'],bars=bars)
++        hi,stop=plan['entry_high'],plan['stop_ref']
++        if (hi-stop)*100>5*hi or not math.isclose(plan['risk_pct'],100*(hi-stop)/hi,abs_tol=.005):
++            raise ValueError('RISK_LIMIT')
++        blob=checked_bytes(folder,day,u['class'],plan,clock)
++        parts.append(('photo',code+'_ULTIMATE_'+u['class']+'.png',blob,'image/png'))
++    return tuple(parts)
+--- /dev/null
++++ b/scripts/work_krx_preview_gate.py
+@@ -0,0 +1,50 @@
++"""Read-only intersection with native approval. Cannot reserve, send or write receipts."""
++from datetime import datetime,timezone
++from hashlib import sha256
++from pathlib import Path
++import json,re
++from PIL import Image
++from c3_all_candidate_report import image_identity
++from c3_top5_financial_selection import valid_entry
++from c3_delivery_authorization import approved_manual_delivery
++
++FIELDS=('halt','management','delisting','rights')
++def market_state(code,day,evidence,pins):
++    # Only independently reviewed, pinned official evidence can resolve a field.
++    pending=[]
++    for key in FIELDS:
++        item=evidence.get(key) or {}
++        pin=pins.get((day,code,key))
++        if not pin or not re.fullmatch('[0-9a-f]{64}',pin) or sha256(json.dumps(item,sort_keys=True,ensure_ascii=False).encode()).hexdigest()!=pin or (
++            item.get('asof'),item.get('code'),item.get('field'))!=(day,code,key) or not re.fullmatch(
++            r'https://(?:kind|data)\.krx\.co\.kr/[^\s]+',str(item.get('url',''))) or not re.fullmatch(
++            '[0-9a-f]{64}',str(item.get('document_sha256',''))) or item.get('state')!='CLEAR':
++            pending.append(key)
++    return pending
++
++def verify_png(folder,item,day):
++    name=item['image']
++    if not re.fullmatch(r'[0-9]+_'+item['code']+r'_all_candidate\.png',name):raise ValueError('PATH')
++    p=Path(folder)/name
++    if p.is_symlink() or p.stat().st_size<10000 or sha256(p.read_bytes()).hexdigest()!=item['image_sha256']:raise ValueError('HASH')
++    with Image.open(p) as im:
++        if im.format!='PNG' or im.size!=(1400,1710) or json.loads(im.info['c3_candidate'])!=image_identity(item,day):raise ValueError('IDENTITY')
++        im.verify()
++    return p
++
++def preview(folder,report,ultimate,env,now,ledger,pins):
++    day=report['asof']
++    if ledger is None or day in ledger or ultimate['asof']!=day or not ultimate.get('verified_panel') is True:raise ValueError('DUPLICATE_OR_BAD_DATA')
++    if not ultimate.get('regular_session_certified') is True:raise ValueError('SESSION')
++    if any(env.get(k) for k in ('C3_MANUAL_ASOF','C3_OPERATION_REQUEST_ID')) or env.get('C3_TEST_SEND_TELEGRAM','false')!='false':raise ValueError('OVERRIDE')
++    if not approved_manual_delivery(env,day,report['entry_valid_until'],now):raise ValueError('UNAPPROVED')
++    selected=[x for x in report['candidates'] if x['top5']]
++    codes=[x['code'] for x in selected]
++    if not 1<=len(codes)<=5 or len(set(codes))!=len(codes) or codes!=report['selected_codes'] or codes!=[x['code'] for x in ultimate['top']]:raise ValueError('NATIVE_SELECTION')
++    parts=[]
++    for rank,(r,u) in enumerate(zip(selected,ultimate['top']),1):
++        if not re.fullmatch('[0-9]{6}',r['code']) or r['rank']!=rank or r['entry_valid_until']!=report['entry_valid_until'] or r['financial_eligibility']!='PASS' or r.get('composite_score') is None or u.get('core_pass') is not True or u.get('duplicate_clear_20d') is not True or market_state(r['code'],day,u.get('evidence',{}),pins):raise ValueError('RISK')
++        if u['class'] not in ('TOP_A','TOP_B') or {'TOP_A':'ENTRY_READY','TOP_B':'NEAR_ENTRY'}[u['class']]!=r['status'] or not valid_entry(dict(r,close=r['asof_close'])) or any(r[k]!=u[k] for k in ('name','entry_low','entry_high','stop_ref','risk_pct','r1_ref','r2_ref','entry_valid_until','asof_close')):raise ValueError('GEOMETRY')
++        p=verify_png(folder,r,day)
++        parts.append(dict(code=r['code'],field='photo',filename=p.name,mime='image/png',sha256=r['image_sha256']))
++    return dict(preflight=parts,delivery_authorized=False,telegram_sends=0)
+--- /dev/null
++++ b/scripts/work_krx_mobile_png.py
+@@ -0,0 +1,26 @@
++"""Mobile chart preview: verified research only. No selection changes or delivery."""
++from datetime import datetime, timezone
++from hashlib import sha256
++from pathlib import Path
++import json, re
++from PIL import Image, ImageDraw, ImageFont
++import math
++def number(v):return type(v) in (int,float) and math.isfinite(v)
++
++W,H=1080,1580
++BG='#F1F5F9'; INK='#142D43'; MUTED='#53677A'; BUY='#087F69'; STOP='#B33047'; R1='#A36E19'; R2='#7752A0'
++UP='#D64A50'; DOWN='#2868A7'
++def font(size,bold=False):
++    candidates=[('/usr/share/fonts/opentype/noto/NotoSansCJK-'+('Bold' if bold else 'Regular')+'.ttc',1),
++                ('/usr/share/fonts/truetype/nanum/NanumGothic'+('Bold' if bold else '')+'.ttf',0)]
++    for path,i in candidates:
++        if Path(path).exists():return ImageFont.truetype(path,size,index=i)
++    raise ValueError('KOREAN_FONT_REQUIRED')
++
++def kr(v):return f'{v:,.0f}원' if number(v) else '미확정'
++def validate_bars(bars,asof):
++    if len(bars)!=60 or bars[-1]['date']!=asof or [b['date'] for b in bars]!=sorted({b['date'] for b in bars}):
++        raise ValueError('INVALID_BAR_WINDOW')
++    for b in bars:
++        o,h,l,c,v=(b[k] for k in ('open','high','low','close','volume'))
++        if not all(number(x) for x in (o,h,l,c,v)) or not 0<l<=min(o,c)<=max(o,c)<=h or v<0:raise ValueError('INVALID_BAR_VALUE')
+--- /dev/null
++++ b/scripts/c3_verified_market_pins.json
+@@ -0,0 +1 @@
++{}
