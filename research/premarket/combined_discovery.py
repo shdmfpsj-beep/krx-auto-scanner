@@ -19,6 +19,7 @@ from retained_turnover import RETENTION_SESSIONS, retained_observation, sequenti
 from scanner import CODE, comparable, digest_check, load_archives, valid_day
 from share_dispersion import displacement
 from staged_attention import observe as observe_stages
+from ultimate_frozen_cohort import attach as merge_frozen_cohort
 from ultimate_first_pullback import scan_research as first_pullback_scan
 from turnover_price_lead import (ROUTE as PAID_PRICE_ROUTE, observed_averages,
                                  selection_evidence as paid_price_evidence)
@@ -674,7 +675,7 @@ def _run_verified_panel(panel,native,native_sha):
     if not native_codes.keys()<=seen.keys() or not seen:
         raise ValueError('INCOMPLETE_NATIVE_MARKET_ARCHIVE')
     first_pullback=first_pullback_scan(frame,days,bars,first_pullback_inputs,native_codes,blocked)
-    extras=prioritize(extras)
+    extras=prioritize(merge_frozen_cohort(extras,first_pullback['candidates'],direction,attention,asof))
     shortlist_codes={r['code'] for r in extras}
     watches=sorted((r for r in watch_geometry if r['code'] not in shortlist_codes),
                    key=lambda r:(-r['price_structure_reference']['headroom_to_resistance_pct_from_upper'],

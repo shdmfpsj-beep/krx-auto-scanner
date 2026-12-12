@@ -23,7 +23,8 @@ PATTERNS = {'P1':'FIRST_PULLBACK','P2':'BREAKOUT_SUPPORT','P3':'SUPPORT_RECLAIM'
 READY = {'ENTRY_READY','NEAR_ENTRY'}
 ROUTE_KO = {'FIRST_PULLBACK':'상승 첫 눌림','BREAKOUT_SUPPORT':'돌파 후 지지',
             'SUPPORT_RECLAIM':'지지 회복','COMPRESSION_RELEASE':'압축 후 반전',
-            'TREND_TRANSITION':'상승 구조 전환'}
+            'TREND_TRANSITION':'상승 구조 전환',
+            'DATED_TURNOVER_LEAD_FIRST_BREAKOUT_RETEST':'선행 거래대금 · 돌파 후 첫 눌림'}
 PHARMA_EXTRA={
     '004720':('20260515','https://kind.krx.co.kr/external/2026/05/15/001575/20260515003459/11013.htm'),
 }
@@ -407,6 +408,9 @@ def run(p,sha,asof,completed,listing=None,sector=None,follow=None):
                 'growth':None,'sector_relationship':'UNVERIFIED','reasons':['NO_VALID_ENTRY_BAND'],
                 'trade_approved':False})
             seen.add(code)
+    for row in extra:
+        if row.get('price_state') in READY:
+            row.setdefault('entry_valid_until',policy['entry_valid_until'])
     verified=proof['corporate_actions_certified'] and proof['regular_session_certified']
     top,watch,review=build_buckets(reviewed,extra,verified)
     watch.sort(key=lambda r:(r['price_state'] not in READY,-(r.get('avg_turnover_krw') or 0),r['code']))
@@ -500,8 +504,9 @@ def mobile(r):
         out=''
         for x in xs:
             band=x.get('band') or []
-            price=(f"{band[0]:,}~{band[1]:,}원 · 구조손절 {x['stop']:,}원 · R1 {x['r1']:,}원"
-                   if len(band)==2 and all(band) else '확정 매수범위 없음')
+            money=lambda value: f"{value:,}원" if type(value) is int and value>0 else '미확인'
+            price=(f"{band[0]:,}~{band[1]:,}원 · 구조손절 {money(x.get('stop'))} · R1 {money(x.get('r1'))}"
+                   if len(band)==2 and all(type(v) is int and v>0 for v in band) else '확정 매수범위 없음')
             if x.get('r2'):
                 price+=f" · R2 {x['r2']:,}원"
             else:
@@ -588,7 +593,7 @@ def mobile(r):
     rubric_footer=("<p>시험 배점은 확인된 항목만의 점수이며 서로 같은 근거가 있는 종목끼리만 비교했습니다. "
                    "기존 TOP 선정·검토에는 적용하지 않았습니다.</p>" if rubric else '')
     return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ULTIMATE 현실화 연구판</title><style>body{font:16px system-ui;background:#f1f5f9;color:#14253a;margin:0}main{max-width:650px;margin:auto;padding:16px}h1{font-size:24px}h2{font-size:19px}section,article{background:#fff;border-radius:12px;padding:12px;margin:8px 0}article{border:1px solid #e2e8f0}p{line-height:1.5;margin:6px 0}small{color:#853211}</style><main>'''
-            f"<h1>강현AI PRO · ULTIMATE 현실화 연구판</h1><p>{day(r['asof']).isoformat()} 종가 · {status}</p>"
+            f"<h1>강현AI PRO · ULTIMATE 최종 연구판</h1><p>{day(r['asof']).isoformat()} 종가 · {status}</p>"
             f"<section><p>양 시장 원본 {r['market_raw_rows']:,}행 · 전시장 판정 {r['market_scanned']:,}종목.</p>"
             f"<p>기존 TOP5 {r['native_top5']} · 연구 TOP {len(r['top'])} · REVIEW {len(r['review'])} · WATCH {len(r['watch'])}.</p>"
             "<p>추격·분할매수·물타기 금지. 원래 범위 미도달 PASS. 거래대금은 실제 순매수가 아닙니다.</p>"
