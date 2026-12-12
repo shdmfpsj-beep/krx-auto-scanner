@@ -31,6 +31,7 @@ jobs:
           sparse-checkout: |
             /research/premarket/*.py
             /research/premarket/work_krx_core_observation_20261210.json
+            /research/premarket/work_krx_core_handoff_20261210.json.gz
       - uses: actions/checkout@v4
         with:
           ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
@@ -73,10 +74,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Replay the entire latest analysis with pinned raw and issuer evidence
-        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send')"
+        if: "github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send')"
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python research/premarket/work_krx_closed_replay.py --out evidence/replay
+        run: |
+          python research/premarket/work_krx_closed_replay.py --out evidence/replay --market-risk
       - name: Bounded receipt-bound public major-account handoff (no send)
         if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send'"
         env:
@@ -84,14 +86,23 @@ jobs:
         run: |
           python -m unittest -v test_work_krx_core_handoff
           python research/premarket/work_krx_core_handoff.py --issuer evidence/replay/analysis/issuer.json --manual research/premarket/work_krx_core_observation_20261210.json --out evidence/replay/core_public_handoff.json --fetch
+      - name: Minimum-risk official observations and archived handoff (no send)
+        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: minimum risk 20261210 no-send'"
+        env:
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: |
+          python -m unittest -v test_work_krx_core_handoff test_work_krx_minrisk
+          python research/premarket/work_krx_minrisk.py --root evidence/replay --archive research/premarket/work_krx_core_handoff_20261210.json.gz --fetch
       - name: Publish newly rendered offline replay proof
-        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send')"
+        if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send')"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-closed-replay-${{ github.run_attempt }}
           path: |
             evidence/replay/replay_summary.json
             evidence/replay/core_public_handoff.json
+            evidence/replay/market_observation.json
+            evidence/replay/minimum_risk_evidence.json
             evidence/replay/analysis/proof.json
             evidence/replay/analysis/result_card.html
             evidence/replay/analysis/mobile_png/

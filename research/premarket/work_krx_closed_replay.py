@@ -21,7 +21,7 @@ import work_krx_no_send_analysis as analysis
 
 ASOF='20261210'
 
-def replay(raw, proof, out):
+def replay(raw, proof, out, market_risk=False):
     original=audit(proof)
     out=Path(out).resolve()
     out.mkdir(parents=True,exist_ok=False)
@@ -47,6 +47,10 @@ def replay(raw, proof, out):
             fin=json.loads(p.read('analysis/issuer.json'))
             previous=json.loads(p.read('analysis/selection.json'))
             old_pool=json.loads(p.read('analysis/pool.json'))
+        if market_risk:
+            from work_krx_minrisk import market_observations
+            codes=[r['ticker'] for r in fin['researched']+fin['excluded']]
+            write(out/'market_observation.json',market_observations(raw,codes,ASOF))
         calls=[]
         def recorded(inp,root,checkpoint,env,bridge):
             if inp!=old_input or env.get('DART_API_KEY'):
@@ -81,7 +85,7 @@ def replay(raw, proof, out):
         print(json.dumps(result,ensure_ascii=False))
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True)
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--market-risk',action='store_true')
     a=p.parse_args()
     client=GitHub(os.environ['GH_TOKEN']);now=datetime.now(timezone.utc)
     run=client.call(f'actions/runs/{ANCHOR_RUN}')
@@ -92,6 +96,6 @@ def main():
         if item.get('digest')!='sha256:'+pin or w.get('id')!=runid or w.get('head_sha')!=run['head_sha'] or w.get('head_branch')!=BRANCH:
             raise ValueError('ARTIFACT_IDENTITY_MISMATCH')
         return verified_zip(client,item)
-    replay(get(ANCHOR_ARTIFACT,ANCHOR_DIGEST[7:],ANCHOR_RUN),get(PROOF_ID,PIN,RUN_ID),a.out)
+    replay(get(ANCHOR_ARTIFACT,ANCHOR_DIGEST[7:],ANCHOR_RUN),get(PROOF_ID,PIN,RUN_ID),a.out,a.market_risk)
 
 if __name__=='__main__':main()
