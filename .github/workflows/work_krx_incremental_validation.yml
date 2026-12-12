@@ -32,6 +32,7 @@ jobs:
             /research/premarket/*.py
             /research/premarket/work_krx_events_20261210.json
             /research/premarket/WORK_manual_only.patch
+            /research/premarket/work_krx_policy_20261210.json
             /research/premarket/work_krx_core_observation_20261210.json
             /research/premarket/work_krx_core_handoff_20261210.json.gz
             /research/premarket/work_krx_minrisk_20261210.json.gz
@@ -116,10 +117,15 @@ jobs:
         run: |
           python -m unittest -v test_work_krx_residual
           python research/premarket/work_krx_residual.py evidence/replay
+      - name: Restore digest-pinned historical risk proofs
+        if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: release review 20261210 no-send'"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
         if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: release review 20261210 no-send'"
         with:
-          ref: c6bbc85d8e62b0a8e92a309fda88844a6b6c3f85
+          ref: 8c5aba607c2ae1af08ac70613c595f8a7581778a
           path: dots-pinned
           persist-credentials: false
           sparse-checkout: research/premarket
@@ -130,9 +136,11 @@ jobs:
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           dest=evidence/replay/integration
           mkdir -p "$dest"
-          python -m unittest -v test_full_independent_handoff test_ultimate_first_pullback test_work_krx_preview_gate test_work_krx_residual
-          python research/premarket/work_krx_ultimate_link.py "$RUNNER_TEMP/work-original.zip" "$RUNNER_TEMP/work-prior.zip" "$dest/discovery.json"
-          python research/premarket/work_krx_release_check.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$dest/discovery.json" "$dest"
+          python -m unittest -v test_ultimate_frozen_cohort test_full_independent_handoff test_ultimate_first_pullback test_work_krx_preview_gate test_work_krx_residual
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+          python dots-pinned/research/premarket/ultimate_final_work_replay.py --raw "$RUNNER_TEMP/work-original.zip" --prior "$RUNNER_TEMP/work-prior.zip" --accounts "$RUNNER_TEMP/accounts.zip" --risk "$RUNNER_TEMP/risk.zip" --residual "$RUNNER_TEMP/residual.zip" --policy research/premarket/work_krx_policy_20261210.json --out "$dest"
+          python dots-pinned/research/premarket/render_ultimate_frozen_mobile.py "$dest/ultimate_final.json" "$dest/mobile"
+          python research/premarket/work_krx_release_check.py evidence/replay "$RUNNER_TEMP/work-original.zip" "$dest/ultimate_final.json" "$dest/cards"
           cp research/premarket/WORK_manual_only.patch "$dest/"
       - name: Publish newly rendered offline replay proof
         if: "always() && github.event_name == 'push' && (github.event.head_commit.message == 'Work: replay pinned 20261210 no-send' || github.event.head_commit.message == 'Work: confirm 20261210 core evidence no-send' || github.event.head_commit.message == 'Work: minimum risk 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk originals 20261210 no-send' || (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: minimum risk final offline 20261210 no-send' || github.event.head_commit.message == 'Work: residual checks 20261210 no-send'))"

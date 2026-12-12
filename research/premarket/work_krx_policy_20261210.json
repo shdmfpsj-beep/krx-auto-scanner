@@ -1,0 +1,778 @@
+{
+  "asof": "20261210",
+  "raw_sha256": "af487699da521d40f6aa5ff6e7cc94bacdafe4aa7ef5a1451cd5321462888f50",
+  "proof_sha256": "26ad93271b8ebd961a27f29b979ee31b86eee079ff46e178aa186ec21ee8b90d",
+  "market_symbols": 2770,
+  "full_history": 2521,
+  "raw_slots": 120,
+  "technical_count": 19,
+  "dropped_duplicates": [
+    "002790",
+    "090430"
+  ],
+  "technical_route_funnel": {
+    "COMPONENT_INTERSECTION": 924,
+    "NATIVE_LIQUIDITY_OR_UNKNOWN": 323,
+    "NATIVE_HEAT_OR_UNKNOWN": 446,
+    "BIO_EXCLUDED_OR_UNKNOWN": 49,
+    "ALREADY_IN_NATIVE_PIPELINE": 5,
+    "ADDITIONAL_SIGNAL": 1,
+    "NO_SAFE_CONFIRMED_BAND": 1
+  },
+  "native_finance_counts": {
+    "REVIEW_REQUIRED": 16,
+    "REJECTED_FINANCIAL_RISK": 1
+  },
+  "revised_counts": {
+    "REVIEW_REQUIRED": 17
+  },
+  "top_a": 0,
+  "top_b": 0,
+  "financial_results": [
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "NEAR_ENTRY",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 38700.0,
+      "entry": [
+        37300,
+        38100
+      ],
+      "stop": 36200,
+      "risk_pct": 4.986876640419948,
+      "r1": 40650,
+      "r2": 41850,
+      "old_decision_reasons": [
+        "interest_bearing_debt_excluding_leases"
+      ]
+    },
+    {
+      "code": "005300",
+      "name": "롯데칠성",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 106500.0,
+      "entry": [
+        102300,
+        103700
+      ],
+      "stop": 100600,
+      "risk_pct": 2.9893924783027965,
+      "r1": 112800,
+      "r2": null,
+      "old_decision_reasons": [
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense",
+        "OUTSIDE_EXISTING_2PCT_NEAR_ENTRY_GATE"
+      ]
+    },
+    {
+      "code": "473980",
+      "name": "노머스",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 12230.0,
+      "entry": [
+        11520,
+        11720
+      ],
+      "stop": 11140,
+      "risk_pct": 4.948805460750854,
+      "r1": 13020,
+      "r2": null,
+      "old_decision_reasons": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense",
+        "OUTSIDE_EXISTING_2PCT_NEAR_ENTRY_GATE"
+      ]
+    },
+    {
+      "code": "122870",
+      "name": "와이지엔터테인먼트",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 47500.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "TOO_FAR_ABOVE",
+        "interest_bearing_debt_excluding_leases"
+      ]
+    },
+    {
+      "code": "097950",
+      "name": "CJ제일제당",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 190900.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "NO_CONFIRMED_R1",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 221000.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "NO_CONFIRMED_R1",
+        "interest_bearing_debt_excluding_leases"
+      ]
+    },
+    {
+      "code": "000080",
+      "name": "하이트진로",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 16890.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "NO_CONFIRMED_R1",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "interest_bearing_debt_excluding_leases"
+      ]
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 30650.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "RESISTANCE_AT_OR_BELOW_ENTRY",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "030530",
+      "name": "원익홀딩스",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 31800.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "EMPTY_EXECUTABLE_INTERSECTION",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "011210",
+      "name": "현대위아",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 51900.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "RESISTANCE_AT_OR_BELOW_ENTRY",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "039130",
+      "name": "하나투어",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 31650.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "TOO_FAR_ABOVE",
+        "interest_bearing_debt_excluding_leases"
+      ]
+    },
+    {
+      "code": "138040",
+      "name": "메리츠금융지주",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [],
+      "remaining_core": [
+        "AMENDMENT_MATERIALITY_UNVERIFIED",
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED",
+        "BASIC_SECTOR_SOLVENCY_EVIDENCE_MISSING",
+        "INSURANCE_SPECIAL_MODEL_REQUIRED",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "OFFICIAL_FINANCIAL_SOURCE_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "SECTOR_MODEL_REQUIRED"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "AMENDMENT_MATERIALITY_UNVERIFIED",
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED",
+        "BASIC_SECTOR_SOLVENCY_EVIDENCE_MISSING",
+        "INSURANCE_SPECIAL_MODEL_REQUIRED",
+        "OFFICIAL_FINANCIAL_SOURCE_UNVERIFIED",
+        "SECTOR_MODEL_REQUIRED"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 126600.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING",
+        "SECTOR_MODEL_REQUIRED",
+        "INSURANCE_SPECIAL_MODEL_REQUIRED",
+        "FINANCIAL_SECTOR_MODEL_REQUIRED"
+      ]
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 5940.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 2495.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "012750",
+      "name": "에스원",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING"
+      ],
+      "hard_core": [],
+      "additional_core": [],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 106500.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING",
+        "interest_bearing_debt_excluding_leases"
+      ]
+    },
+    {
+      "code": "079160",
+      "name": "CJ CGV",
+      "old_finance": "REJECTED_FINANCIAL_RISK",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ],
+      "remaining_core": [
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED",
+        "AUDIT_OPINION_AND_GOING_CONCERN_REVIEW",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "AUDIT_AND_GOING_CONCERN_UNVERIFIED",
+        "AUDIT_OPINION_AND_GOING_CONCERN_REVIEW",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 5400.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING",
+        "EXISTING_LEVERAGE_CEILING_300PCT",
+        "RECENT_EXISTING_LEVERAGE_CEILING_300PCT",
+        "AUDIT_OPINION_AND_GOING_CONCERN_REVIEW",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "interest_bearing_debt_excluding_leases",
+        "interest_expense"
+      ]
+    },
+    {
+      "code": "215200",
+      "name": "메가스터디교육",
+      "old_finance": "REVIEW_REQUIRED",
+      "new_finance": "REVIEW_REQUIRED",
+      "retired_optional_flags": [],
+      "remaining_core": [
+        "AMENDMENT_MATERIALITY_UNVERIFIED",
+        "ANNUAL_CAPITAL_EVIDENCE_MISSING",
+        "ATTACHMENT_AMENDMENT_CONTENT_REVIEW",
+        "KRX_RESTRICTION_STATUS_UNVERIFIED",
+        "RECENT_CAPITAL_EVIDENCE_MISSING",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "hard_core": [],
+      "additional_core": [
+        "AMENDMENT_MATERIALITY_UNVERIFIED",
+        "ATTACHMENT_AMENDMENT_CONTENT_REVIEW",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW",
+        "RECENT_LIQUIDITY_RISK_REVIEW"
+      ],
+      "price_state": "WATCH",
+      "new_final": "REVIEW_REQUIRED",
+      "close": 41950.0,
+      "entry": [
+        null,
+        null
+      ],
+      "stop": null,
+      "risk_pct": null,
+      "r1": null,
+      "r2": null,
+      "old_decision_reasons": [
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING",
+        "ATTACHMENT_AMENDMENT_CONTENT_REVIEW",
+        "RECENT_LIQUIDITY_MITIGANTS_REVIEW"
+      ]
+    }
+  ],
+  "headline": "기존 보류 16 → 보류 16 | 리스 차입금 14 · 이자비용 8건 삭제",
+  "rows": [
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 삭제"
+    },
+    {
+      "code": "005300",
+      "name": "롯데칠성",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 유동성",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "473980",
+      "name": "노머스",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "122870",
+      "name": "와이지엔터테인먼트",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 삭제"
+    },
+    {
+      "code": "097950",
+      "name": "CJ제일제당",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 유동성",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 삭제"
+    },
+    {
+      "code": "000080",
+      "name": "하이트진로",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 유동성",
+      "removed": "리스 제외 차입금 삭제"
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "030530",
+      "name": "원익홀딩스",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 유동성",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "011210",
+      "name": "현대위아",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "039130",
+      "name": "하나투어",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 감사",
+      "removed": "리스 제외 차입금 삭제"
+    },
+    {
+      "code": "138040",
+      "name": "메리츠금융지주",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 지급여력 · 감사 · 정정공시",
+      "removed": "삭제 대상 항목 없음"
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 유동성",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 감사",
+      "removed": "리스 제외 차입금 · 세부 이자비용 삭제"
+    },
+    {
+      "code": "012750",
+      "name": "에스원",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인",
+      "removed": "리스 제외 차입금 삭제"
+    },
+    {
+      "code": "215200",
+      "name": "메가스터디교육",
+      "transition": "보류 → 보류",
+      "remaining": "자본금 · 거래 제한 공식 자료 미확인 · 유동성 · 정정공시",
+      "removed": "삭제 대상 항목 없음"
+    }
+  ],
+  "telegram_sends": 0,
+  "new_krx_requests": 0,
+  "new_dart_requests": 0,
+  "trade_approved": false,
+  "production_applied": false,
+  "status": "REVIEW_REQUIRED_NOT_CASH",
+  "price_scope": "historical not current; no fill represented"
+}

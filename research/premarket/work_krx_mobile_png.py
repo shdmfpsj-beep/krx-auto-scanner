@@ -134,7 +134,7 @@ def render(asof,status,p,d,now,*,ultimate=False):
     t(64,1104,'선정·보류 이유',28,INK,True)
     dist=(p['close']/p['entry_high']-1)*100
     t(64,1146,f"{PATTERNS.get(p.get('hypothesis'),'기술 구조 관찰')}  |  상단 대비 {dist:+.2f}%",25,INK)
-    t(64,1184,'독립 관찰 후보 · 핵심 위험 및 중복 확인 전 · 점수 미확정' if ultimate else f"기술점수 {p['score']:.2f}  ·  기회점수 {p['opportunity_score']:.2f}  ·  최종 승인 아님",24,MUTED)
+    t(64,1184,'핵심 위험 확인 전 · 심사 보류 · 점수 미확정' if ultimate else f"기술점수 {p['score']:.2f}  ·  기회점수 {p['opportunity_score']:.2f}  ·  최종 승인 아님",24,MUTED)
     g=d.get('annual_growth')
     t(64,1220, f'연간 매출 {g[0]:+.2f}%  ·  영업익 {g[1]:+.2f}%  ·  이익률 {g[2]:.2f}%' if g else '연간 성장 지표: 검증 근거 부족',24,MUTED)
     reasons=d.get('reasons',[]); reason='기준일 거래 제한 및 권리변동 확인 필요' if ultimate else ' / '.join(REASONS.get(r,'추가 근거 확인 필요') for r in reasons[:4]) or '별도 승인 필요'
