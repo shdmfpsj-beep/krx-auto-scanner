@@ -96,7 +96,14 @@ def timing(folder,code,f,day,now):
     except (KeyError,OSError,TypeError,ValueError,AttributeError) as err:
         return dict(eligible=False,reason=type(err).__name__+':'+str(err)[:55])
 
-def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None):
+def original(folder,digest):
+    if not re.fullmatch('[0-9a-f]{64}',str(digest)):return False
+    try:
+        data=(folder/digest).read_bytes()
+        return bool(data and sha256(data).hexdigest()==digest)
+    except OSError:return False
+
+def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=None):
     """Read independent, hash-pinned normalized KRX source exports. No fallback to WORK's own OHLC."""
     result={'session':False,'rights':False,'unresolved':[],'sources':{}}
     for category in ('session','rights'):
@@ -130,7 +137,16 @@ def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None):
             else:
                 check(doc['basis']=='KRX_EFFECTIVE_CORPORATE_ACTIONS' and all(
                     isinstance(r,dict) and r.get('market')==raw[c][0] for c,r in doc['rows'].items()),'RIGHTS_SCOPE')
-                result['unresolved']=[c for c,r in doc['rows'].items() if r.get('status')!='NO_EVENT']
+                # Coverage means known at observation, effective through entry expiry.
+                observed=datetime.fromisoformat(item['observed_at'])
+                check(dates and dates[-1]==day and expiry and
+                    datetime.fromisoformat(doc['effective_from'])<=datetime.strptime(dates[0],'%Y%m%d').replace(tzinfo=KST)
+                    and datetime.fromisoformat(doc['effective_through'])>=datetime.fromisoformat(expiry)
+                    and datetime.strptime(day,'%Y%m%d').replace(tzinfo=KST)<=datetime.fromisoformat(doc['known_at'])<=observed
+                    and original(folder,doc['original_sha256'])
+                    and original(folder,doc['revision_index_sha256']),'RIGHTS_EFFECTIVE_SCOPE')
+                result['unresolved']=[c for c,r in doc['rows'].items()
+                    if r.get('status')!='NO_EVENT' or r.get('revision_chain_complete') is not True]
             result[category]=True
             result['sources'][category]=item['sha256']
         except (KeyError,ValueError,OSError,TypeError,AttributeError) as err:
@@ -171,7 +187,12 @@ def sector_excluding_self(folder,dates,view,codes,cutoff):
         result[c]=dict(industry=industry,peer_only=group,relative=relative)
     return result
 
-def business_match(c,ref,sector,day):
+def business_match(c,ref,sector,day,folder,cutoff):
+    try:
+        if not ref or not (datetime.fromisoformat(ref["effective_at"]).utcoffset() is not None and datetime.fromisoformat(ref["published_at"])<=datetime.fromisoformat(ref["observed_at"])<=cutoff and
+                datetime.fromisoformat(ref["effective_at"]).astimezone(KST).strftime("%Y%m%d")<=day and
+                original(folder,ref["document_sha256"])):return False
+    except (KeyError,TypeError,ValueError,AttributeError):return False
     return bool(ref and ref.get('code')==c and ref.get('industry')==sector and ref.get('major_products')
         and ref.get('source')=='KIND_OFFICIAL_PRIMARY_BUSINESS' and ref.get('asof')==day
         and re.fullmatch(r'https://kind\.krx\.co\.kr/[^\s]+',str(ref.get('url','')))

@@ -51,6 +51,13 @@ class Tests(TestCase):
             info=dict(asof=day,price_set='a'*64)
             for k,basis in [('session','KRX_REGULAR_OHLC'),('rights','KRX_EFFECTIVE_CORPORATE_ACTIONS')]:
                 doc=dict(asof=day,basis=basis,kind=k,rows={c:dict(market=m,open=v,high=v,low=v,close=v,status='EVENT' if v==10 else 'NO_EVENT') for c,(m,v) in raw.items()})
+                if k=='rights':
+                    for row in doc['rows'].values():row['revision_chain_complete']=True
+                    for field in ('original_sha256','revision_index_sha256'):
+                        doc[field]=sha256(field.encode()).hexdigest()
+                        (p/doc[field]).write_bytes(field.encode())
+                    doc.update(effective_from='2026-12-10T00:00:00+09:00',known_at='2026-12-12T08:59:00+09:00',
+                               effective_through='2026-12-14T15:30:00+09:00')
                 buf=json.dumps(doc).encode()
                 (p/(k+'.json')).write_bytes(buf)
                 info[k]=dict(asof=day,market_scope=['KOSPI','KOSDAQ'],complete=True,url='https://data.krx.co.kr/fixture',
@@ -58,7 +65,14 @@ class Tests(TestCase):
             (p/'manifest.json').write_text(json.dumps(info))
             from work_krx_provenance import FIELDS
             ohlc={c:dict.fromkeys(FIELDS,v) for c,(m,v) in raw.items()}
-            a=market_documents(p,day,'a'*64,raw,datetime.now(timezone.utc),ohlc=ohlc)
+            def verify(expiry='2026-12-14T15:30:00+09:00'):
+                return market_documents(p,day,'a'*64,raw,datetime.fromisoformat('2026-12-12T10:00:00+09:00'),
+                    ohlc=ohlc,dates=['20261210',day],expiry=expiry)
+            a=verify()
+            self.assertFalse(verify('2026-12-14T15:30:01+09:00')['rights'])
+            (p/doc['revision_index_sha256']).write_bytes(b'changed')
+            self.assertFalse(verify()['rights'])
+            self.assertTrue(verify()['session'])
             self.assertTrue(a['session'] and a['rights'])
             self.assertEqual(a['unresolved'],['000001'])
             ohlc['000001']['TDD_HGPRC']=12
@@ -94,3 +108,22 @@ class Tests(TestCase):
         self.assertFalse(r['clearance'])
         bad=events(p,'011210',dict(corp_code='00106623'),'20261210',datetime.now(timezone.utc))
         self.assertEqual(bad['coverage']['I'],'UNVERIFIED')
+
+class SectorOriginal(TestCase):
+    def test_effective_business(self):
+        from work_krx_evidence import business_match
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            buf=b'test-only'
+            source=sha256(buf).hexdigest()
+            ref=dict(document_sha256=source,asof='20260428',code='000001',industry='A',major_products='x',
+                source='KIND_OFFICIAL_PRIMARY_BUSINESS',url='https://kind.krx.co.kr/fixture',business_match=True,
+                effective_at='2026-05-04T00:00:00+09:00',published_at='2026-04-28T10:00:00+09:00',
+                observed_at='2026-04-28T11:00:00+09:00')
+            def ok():return business_match('000001',ref,'A',ref['asof'],folder,datetime.fromisoformat('2026-05-04T12:00:00+09:00'))
+            (folder/source).write_bytes(buf)
+            self.assertFalse(ok())
+            ref['asof']='20260504'
+            self.assertTrue(ok())
+            (folder/source).unlink()
+            self.assertFalse(ok())

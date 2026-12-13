@@ -188,7 +188,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     risk,attested=risk_handoff(*risk_input,day,pin,min(now,datetime.fromisoformat(expiry))) if risk_input else ({},None)
     scan_result,ohlc=market_scan(data,days)
     independent=market_documents(official,day,pin,raw,min(now,datetime.fromisoformat(expiry)),
-        ohlc=ohlc,dates=days) if official else {}
+        ohlc=ohlc,dates=days,expiry=expiry) if official else {}
     write(out/'continuity_review.json',dict(asof=day,source_sha256=pin,**scan_result))
     proof=dict(duplicate_scope_verified=history_proof['verified'] and
                (attested is None or attested==scope) and duplicate_scope_verified(scope,days,blocked,day),
@@ -235,7 +235,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         if c in outside:
             group=outside[c]
             peers[c]=group
-            if business_match(c,businesses.get(c),group['industry'],day):
+            if business_match(c,businesses.get(c),group['industry'],day,Path(sector_input[0]).parent,min(now,datetime.fromisoformat(expiry))):
                 row['sector_relationship']='OFFICIAL_BUSINESS_MATCH'
                 row['sector_evidence']=group['peer_only']['leading']
         if meta and op is not None and f.get('version_check',{}).get('eligible') and c in segments and c in outside:
