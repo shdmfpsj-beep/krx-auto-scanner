@@ -1,0 +1,27 @@
+# DOTS 독립 검증: 장전 데이터 공급 후보와 WORK 증빙 범위 (2026-12-13)
+
+## 결론
+2026-12-13 공개 공식 명세 대조. **계좌·키·유료 서비스 없이 현재 GitHub Actions에서 오전 08:00 KST까지 전 거래일 양 시장 정규장 원주가 OHLC를 확보한다고 확인된 대체 경로는 없다.** API 운영 호출, 가입, 키 발급, 계좌 연결, 문의, 주문 없음. 아래 속도는 실제 측정이 아니라 호출 수 하한이다. WORK·main·예약·발송을 변경하지 않았다.
+
+| 경로 | 일시·범위·속도 | 권한·기존 흐름 적합성 |
+| --- | --- | --- |
+| [키움 ka11081](https://openapi.kiwoom.com/m/guide/apiguide/07/ka11081) | 종목별 일봉 정규장, 기본 코드 KRX / `_NX` NXT / `_AL` SOR, 기준일과 원주가·수정주가 옵션. 해당 TR 3/초, 2,770종목 최소 약 15분 24초(종목당 1회, 추가 페이지·재시도 제외). 연속조회 가능하나 60일 최소 행수, 08시 완결 시각과 응답의 `cur_prc`=확정 종가는 실자료 확인 전 미확정. | [계좌·AppKey/Secret·허용 IP](https://openapi.kiwoom.com/intro/serviceInfo) 필요. 별도 국내 시세 요금의 명시적 확인은 못함(거래 수수료와 구분). [기본 GitHub 호스티드 러너](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#ip-addresses)는 고정 송신 IP를 보장하지 않아 그대로 연결 불가. 거래대금 응답 단위가 백만원이라 원 단위 랭킹 동일성 보장 불가. 권리 사유·비율 필드는 일자별 보조 증거일 뿐 정정·효력과 거래제한 공식 승인 아님. |
+| [키움 ka10099](https://github.com/Kiwoom-Securities/Kiwoom-REST-API/blob/main/examples/%EA%B5%AD%EB%82%B4%EC%A3%BC%EC%8B%9D/%EC%A2%85%EB%AA%A9%EC%A0%95%EB%B3%B4/list_domestic_stocks.py) | 양 시장 선택과 페이지 방식으로 종목 목록 및 전일 종가 조회. 조회 기준일 매개변수와 과거 시·고·저 없음. | 현재 종목 목록·전일 종가 보조 대조에만 후보. 업종명·상장일은 과거 기준일 KRX 업종 스냅샷이 아님. |
+| [한국투자 FHKST03010100](https://github.com/koreainvestment/open-trading-api/blob/main/examples_llm/domestic_stock/inquire_daily_itemchartprice/inquire_daily_itemchartprice.py) | 단일 종목 최대 100건, 날짜범위, KRX J / NXT NX / 통합 UN, 원주가 `FID_ORG_ADJ_PRC=1`. 역사 60거래일 취득 후보. 2,770콜 이상; 계정별 허용량을 모르면 계산식은 2,770÷허용 초당 호출수, 예를 들어 10/초 가정 시 4분 37초, 실제 한도나 걸린 시간이 아님. KRX 선택은 정규장만을 의미한다는 별도 근거와 08시 SLA를 확인하지 못함. | [계좌 기반 서비스 신청·AppKey/Secret](https://apiportal.koreainvestment.com/about-howto). 국내 시세 별도 요금과 계정별 신규 제한·클라우드 IP 정책·자동 분석/원본 재배포 허용 범위 미확인. REST 구현 가능성과 현재 무료 러너에서의 적합성은 별개. |
+| [한국투자 30종목 묶음](https://github.com/koreainvestment/open-trading-api/blob/main/examples_llm/domestic_stock/intstock_multprice/chk_intstock_multprice.py) / [종목 마스터](https://apiportal.koreainvestment.com/apiservice) | `FHKST11300006` 30개씩이면 최소 93회이나 **현재 시·고·저와 전일 종가** 필드다. 전일 OHLC를 제공하지 않는다. 종목 마스터 06:00/06:55/07:35/07:55 업데이트도 가격 이력 아님. | 장전 종목 구성 보조 후보만; 기존 일봉 대체 불가. |
+| [LS 공식 카탈로그](https://openapi.ls-sec.co.kr/apiservice?api_id=37d22d4d-83cd-40a4-a375-81b010a4a627) | t8407은 멀티 현재가. t8410·t8451은 기간별 차트. 전 시장 과거 일괄, KRX 정규장·원주가·60일·08시·해당 TR 호출 한도 미확인. | [위탁계좌·키 발급](https://openapi.ls-sec.co.kr/about-openapi) 필요. [세션 제한 공지](https://openapi.ls-sec.co.kr/community/10000000-0000-0011-0000-000000000001/posts/03f7e4d4-cdb3-4276-a7b6-0f27ca5ebfb5)는 AppKey당 동시 세션 3개로, 차트 TR 초당 한도가 아님. 별도 시세요금과 클라우드/보관 권한 미확인. |
+| [공공데이터포털 금융위 15094808](https://www.data.go.kr/data/15094808/openapi.do) | 날짜·시장 단위 페이지 조회, OHLC·거래 활동 자료, 이전 거래일 조회 가능. 현재 보존 패널과 일치하는 페이지 제한·60일 전체 무결성 미실측. **다음 영업일 13시 이후** 공지; 메타데이터의 '실시간' 문구보다 상세 제공 시각 우선. | 무료·증권계좌 불필요·공공 API 키 필요. 공식 REST의 사후 비교 경로, 08시용 아님. KRX 상장 범위와 실제 거래 세션/가격 조정 정의는 분리 확인. 원본 GitHub 업로드·제3자 제공은 사용자 허가만으로 허용되지 않음. |
+| [KRX MDCSTAT015](https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015) / [KRX 데이터 분배](https://openapi.krx.co.kr/contents/OPP/DATA/OPPDATA002.jsp) | 화면의 **과거일** 정규장 OHLC와 거래량·거래대금 범위는 별개. 날짜 있는 공식 화면 다운로드는 하루치 독립 대조 후보. 지원 자동 경로·08시 공개 보장 미확인, 이전 403 재시도 없음. 분배상품은 별도 계약으로 무료 운영안에 부적합. | 실제 동일 날짜 대조가 정확히 맞으면 **그 한 날짜** 근거. UI 다운로드를 API나 60일 전체 인증으로 취급하지 않는다. |
+
+자동 분석·로컬 저장·GitHub 비공개 보관은 제공처 약관과 경로마다 별개다. 현재 가이드는 검증 대상일 뿐 계좌 투자/주문 또는 원본 재배포를 승인하지 않는다. 공급 후보를 고를 때 dated KOSPI/KOSDAQ/종목코드·상장주식수·전일 기준가·장 범위·정정 내역·원 단위 거래대금·결측·권리 효력부터 대조하고, 같은 날짜/유니버스로 연구 후보 수와 TOP A/B, WATCH/REVIEW를 다시 비교한다. 시가·고가·저가·종가가 같아도 대금·세션·결측이 다르면 동일 결과를 주장하지 않는다.
+
+## WORK 독립 점검
+- 실제 관측 헤드 `c096db6`, 검증 구현 `a4a0c43`, [성공한 오프라인 시험](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/49092087720)이지 실데이터 CSV 대조가 아니다. [기존 판정을 고정한 31건 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/blob/c096db6b09b5539263fe348b1bc20d599a882190/research/premarket/WORK_EVIDENCE_20261211.json)은 수정 전후 WATCH 2·REVIEW 26·EXCLUDED 3, TOP A/B 0, HOLD. 27건 중 감사표 관측 16·구조화만 2·가용 미확인 9. 공식 감사표가 공통 세션/권리, 개별 거래제한 및 핵심 위험을 대신하지 않는다.
+- **P1 증빙 범위 구분:** `market_documents`의 CSV 분기는 요청일 파일과 그날 OHLC만 비교하고 `session=True`를 돌려준다. `work_krx_sessions.run`은 이를 기간 없는 `regular_session_certified`로 전달한다. 별도 합성 2날짜 경계 테스트에서 12/11 한 장만 대조했으나 날짜가 없는 플래그는 True, 12/10은 검사 없음. 실제 잘못된 승인이나 시세 혼합은 확인되지 않았다. 만약 플래그가 기준일만 의미하면 필드에 scope/date를 명시해야 하고, 60일 지표 전체 인증에 소비된다면 일자 목록·출처·효력기간을 함께 검사해 별도 보류해야 한다. 날짜가 공장 CSV 헤더에 없으므로 공식 수집 시 생성된 신뢰 가능한 수집 기록이 필요하며 사후 작성한 해시 JSON은 대체 불가. 거래량·거래대금은 세션 가격과 독립 상태를 유지한다.
+- **오래된 감사표:** 합성 2024 감사표를 2026 분기에 재사용하는 별도 경계는 차단됐다. 동일 최신 공식 접수번호, 완전한 정정 이력과 기간·법인·연결 구분을 유지한다. 회계 연도가 맞아도 과거 감사표가 현재 사업·거래 위험 무사고를 인증하지 않는다. 이미 통과한 같은 시장·종목 불일치 시험은 반복하지 않았다.
+- **현실적인 일별 권리변동**: 기존 원본의 주식수·기준가 불연속은 대상 압축용이다. [KIND 시장조치 상세검색](https://kind.krx.co.kr/disclosure/details.do?method=searchDetailsMain)에서 권리락/배당락/변경상장·시장 이동·정정 공시를 효력일 기준으로 완전 조회한 공통 사본 + 해당 대상만 원문 대조. 08시 제공, 전체·정정 범위 확인 전 증빙으로 승인하지 말 것. 키움 수정구분은 나중에 허용된 출처를 확보했을 때 교차 확인할 수 있지만 기업별 미확인을 자동 PASS로 바꾸지 않는다. 이미 검증한 20종목을 다시 분석하지 않았다.
+- **네 후보**: 노머스·대한조선·현대위아·하나투어의 12/14 관측은 12/15 08 KST 이후 동일 WORK 공식 자료 확보 시에만 실행. 시가 초과, 가격 관측/범위 겹침, 종가 손절 조건, R1/R2, 기준일에 확인된 주봉 저항, 체결·순서 불확실성을 분리한다. 신규 종목 선정 개선·진입·손익은 이번 단계 미확인(가상 추정 없음).
+
+## 검증 재현
+`python research/premarket/audit_work_provider_scope.py /path/to/pinned-work/research/premarket`
+WORK `c096db6b09b5539263fe348b1bc20d599a882190` 파일의 함수 본문만 읽는 오프라인 합성 검증. 가격·정정 파일을 만들어 공식 증빙으로 쓰는 코드가 아니며, 기존 운영·분류·인증·발송 경로를 호출하지 않는다.
