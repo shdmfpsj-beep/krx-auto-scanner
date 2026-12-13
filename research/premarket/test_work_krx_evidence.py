@@ -202,21 +202,27 @@ class HistoricalExport(TestCase):
             raw={'000001':('KOSPI',10),'0126Z0':('KOSDAQ',10)}
             native={c:dict(ISU_CD=c,BAS_DD=day,MKT_NM=m,TDD_OPNPRC='9',TDD_HGPRC='11',
                   TDD_LWPRC='8',TDD_CLSPRC='10',ACC_TRDVOL='3',ACC_TRDVAL='30') for c,(m,v) in raw.items()}
-            def run(content=rows,query=day,stamp='2026-12-12T10:00:00+09:00'):
+            member='https://data.krx.co.kr/contents/MDC/MDI/mdiLoader/index.cmd?menuId=MDC0201020101'
+            def run(content=rows,query=day,stamp='2026-12-12T10:00:00+09:00',url=None,screen=None):
                 data=(head+content).encode('cp949')
                 (p/'session.csv').write_bytes(data)
                 ticket=dict(screenId='MDCSTAT015',trdDd=query,mktId='ALL',share='1',money='1',
                             observed_at=stamp,sha256=sha256(data).hexdigest())
+                if screen:ticket.update(url=url,active_screen=screen,title='전종목 시세')
                 t=json.dumps(ticket).encode(); h=sha256(t).hexdigest()
                 (p/h).write_bytes(t)
                 item=dict(format='MDCSTAT015_CSV',asof=day,market_scope=['KOSPI','KOSDAQ'],complete=True,
                      observed_at=stamp,sha256=ticket['sha256'],download_receipt_sha256=h,
-                     url='https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015')
+                     url=url or 'https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015')
                 (p/'manifest.json').write_text(json.dumps(dict(asof=day,price_set=pin,session=item)))
                 return market_documents(p,day,pin,raw,datetime.fromisoformat('2026-12-13T00:00:00+09:00'),ohlc=native,dates=['20261210',day])
             a=run()
             self.assertTrue(a['session'])
             self.assertFalse(a['rights'])
+            self.assertTrue(run(url=member,screen='12001')['session'])
+            self.assertFalse(run(url=member)['session'])
+            self.assertFalse(run(url=member,screen='12025')['session'])
+            self.assertFalse(run(url=member+'0',screen='12001')['session'])
             self.assertEqual(a['price_scope']['verified_dates'],[day])
             self.assertFalse(a['price_scope']['full_lookback_ohlc'])
             self.assertEqual(run(query='20261210')['price_scope']['verified_dates'],[])

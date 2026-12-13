@@ -137,9 +137,15 @@ def historical_prices(folder,item,day,cutoff,ohlc):
     """Read an independently reviewed MDCSTAT015 export, never issue a network request.
     The CSV has no inherent query date. Require its original dated download receipt.
     """
-    check(item['url']=='https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015'
+    public='https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015'
+    member='https://data.krx.co.kr/contents/MDC/MDI/mdiLoader/index.cmd?menuId=MDC0201020101'
+    check(item['url'] in (public,member)
           and original(folder,item['download_receipt_sha256']),'NO_EXPORT_RECEIPT')
     ticket=json.loads((folder/item['download_receipt_sha256']).read_bytes())
+    if item['url']==member:
+        # The MDI shell URL can stay fixed while another tab (such as industry) is selected.
+        check(ticket.get('url')==member and ticket.get('active_screen')=='12001'
+              and ticket.get('title')=='전종목 시세','ACTIVE_SCREEN_MISMATCH')
     observed=datetime.fromisoformat(item['observed_at'])
     check(ticket['screenId']=='MDCSTAT015' and ticket['trdDd']==day and ticket['mktId']=='ALL'
           and ticket['sha256']==item['sha256'] and ticket['observed_at']==item['observed_at']
