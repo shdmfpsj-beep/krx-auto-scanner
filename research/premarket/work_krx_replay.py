@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from datetime import datetime
 from collections import Counter
-from work_krx_dated import HOME,panel_dates,checked,DECISION,REVIEWED,reviewed,apply_peer
+from work_krx_dated import HOME,panel_dates,checked,DECISION,REVIEWED,reviewed,apply_peer,attach_halt
 from work_krx_classify import classify,delivery,geometry_key
 from work_krx_snapshot import load_snapshot,attach
 from work_krx_provenance import audit_details
@@ -15,7 +15,7 @@ def replay(panel,analysis,decision):
     day,pin,expiry=d['asof'],d['source_sha256'],d['archive_expiry']
     days=panel_dates(panel,pin,day)
     t=checked(HOME/f'work_krx_dated_{day}.json',REVIEWED[day])
-    now=datetime.fromisoformat(t['observed_at'])
+    now=datetime.fromisoformat('2026-12-14T03:32:00+09:00')
     saved,peers=reviewed(day,pin,days,now)
     scope=saved['price_scope']
     proof=dict(d['proof'],regular_session_certified=scope['asof_ohlc'])
@@ -48,6 +48,7 @@ def replay(panel,analysis,decision):
                                                    capital=f.get('period_equity',{}))
         x['issuer_findings']['capital_screen']={k:f.get(k) for k in ('capital_krw','equity_krw','local_flags')}
         attach(x,snapshot,day,pin,now)
+        attach_halt(x,day,pin,raw[c][0],now)
         x['sector_peer_quality']=apply_peer(x,raw[c][0],peers)
         rows.append(x)
     result=classify(rows,scan,raw,set(d['duplicate_scope']['blocked_codes']),{},{},proof,day,pin,expiry,now.isoformat())
@@ -76,7 +77,7 @@ def replay(panel,analysis,decision):
             prior_points=before['observed_points'],prior_weight=before['observed_weight'],
             components=components,points=round(sum(a for a in components.values() if a is not None),3),
             weight=before['observed_weight']+(PROPOSED_WEIGHTS['sector'] if pts is not None else 0),
-            ranked=x['ranking_applied'],finance_basis=x['work_finance']['ranking_basis']))
+            sector_rank_input=x['score_input']['sector'],ranked=x['ranking_applied'],finance_basis=x['work_finance']['ranking_basis']))
     return dict(contract=contract,preflight_block=blocked,before=d['disposition_counts'],
                 after=result['disposition_counts'],rows=out)
 

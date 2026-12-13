@@ -40,3 +40,15 @@ class Dated(unittest.TestCase):
                       price_scope=dict(self.price['price_scope'],asof='20261210'))
         with self.assertRaisesRegex(ValueError,'SESSION_SCOPE'):
             preview(None,dict(asof=self.day),contract,{},self.now,(),{})
+
+    def test_halt_scope(self):
+        from work_krx_dated import attach_halt
+        x=dict(code='473980',name='노머스',issuer_findings={})
+        t=self.now+timedelta(hours=1)
+        attach_halt(x,'20261214',self.pin,'KOSDAQ',t)
+        attach_halt(x,self.day,self.pin,'KOSPI',t)
+        attach_halt(x,self.day,self.pin,'KOSDAQ',self.now)
+        self.assertFalse(x['issuer_findings'])
+        attach_halt(x,self.day,self.pin,'KOSDAQ',t)
+        self.assertEqual(x['issuer_findings']['halt_signal_day']['halt'],'N')
+        self.assertNotIn('market_evidence',x)

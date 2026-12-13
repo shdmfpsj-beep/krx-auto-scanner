@@ -34,6 +34,7 @@ jobs:
             /research/premarket/work_annual_tables_20261211.json
             /research/premarket/work_snapshot_*.json
             /research/premarket/work_krx_dated_*.json
+            /research/premarket/work_krx_halts_*.json
             /research/premarket/WORK_KRX_MATCH_*.json
             /research/premarket/WORK_EVIDENCE_20261211.json
             /research/premarket/work_krx_events_20261210.json
@@ -392,7 +393,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          export PYTHONPATH="$GITHUB_WORKSPACE/pinned-nextgen/scripts:$GITHUB_WORKSPACE/research/premarket:$GITHUB_WORKSPACE/dots-pinned/research/premarket"
+          export PYTHONPATH="$GITHUB_WORKSPACE/pinned-nextgen/scripts:$GITHUB_WORKSPACE/dots-pinned/research/premarket:$GITHUB_WORKSPACE/research/premarket"
           python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
           python -m unittest -v test_work_krx_dated test_work_krx_preview_gate
           python -c "import work_krx_sessions"

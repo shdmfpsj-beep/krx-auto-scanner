@@ -13,7 +13,7 @@ from work_krx_capture_clock import approved_capture_start
 from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify,delivery
-from work_krx_dated import reviewed,apply_peer
+from work_krx_dated import reviewed,apply_peer,attach_halt
 from work_krx_snapshot import attach,load_snapshot
 from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
@@ -248,6 +248,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         row['issuer_findings']=findings
         row['geometry_sha256']=geometry_key(row,day,pin,expiry)
         attach(row,supplemental,day,pin,min(now,datetime.fromisoformat(expiry)))
+        attach_halt(row,day,pin,raw[c][0],min(now,datetime.fromisoformat(expiry)))
         if not sector_input and dated:
             peer=apply_peer(row,raw[c][0],dated)
             if peer:peers[c]=peer

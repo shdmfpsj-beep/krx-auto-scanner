@@ -151,7 +151,10 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         r['work_finance']['point_in_time_snapshot_verified']=pit
         r['work_finance']['ranking_basis']='SNAPSHOT' if pit else 'RECONSTRUCTED_FILING' if eligible else 'REFERENCE_ONLY'
         pit=pit or eligible
-        r['ranking_score']=r['research_score'] if pit else with_finance(priority,dict(
+        rank_priority=priority
+        if r.get('sector_reference_only'):
+            rank_priority=dict(priority,components=dict(priority['components'],sector=None))
+        r['ranking_score']=with_finance(rank_priority,aux if pit else dict(
             points=None,weight=0,evidence=()))
         r['ranking_applied']=r['bucket'] in ('TOP A','TOP B')
         r['score_input']={axis:dict(research=points,ranking=r['ranking_score']['components'][axis],

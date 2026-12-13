@@ -147,6 +147,16 @@ def apply_peer(row,market,records):
     reason='KIND_MATCH_PENDING'
     if (kind.get('name_matches') is True and kind.get('industry') in PAIRS.get(g['industry'],())
             and c not in ('002790','0126Z0') and g['peer_only']['coverage']=='COMPLETE_5_10_20'):
-        row.update(sector_relationship='OFFICIAL_BUSINESS_MATCH',sector_evidence=g['peer_only']['leading'])
+        row.update(sector_relationship='OFFICIAL_BUSINESS_MATCH',sector_reference_only=kind['observed_date']>kind['signal_day'],sector_evidence=g['peer_only']['leading'])
         reason='KIND_BUSINESS_REVIEWED'
     return dict(g,business_basis=reason,coverage=g['peer_only']['coverage'])
+
+def attach_halt(row,day,pin,market,cutoff):
+    """An explicit daily N covers only that session, never tomorrow's trading status."""
+    if day!='20261211' or pin!=checked(HOME/'WORK_KRX_MATCH_20261211.json',MATCH)['price_set']:return
+    events=checked(HOME/'work_krx_halts_20261211.json','b3e6268d0aefa5cd0e58e79f1fd3bbbf0acda5993481e609e4d26d4a83a56035')
+    h=events.get(row['code'])
+    if not h or datetime.fromisoformat(h['observed'])>cutoff:return
+    if (h['day'],h['code'],h['name'],h['market'])!=(day,row['code'],row['name'],market):return
+    row['issuer_findings']['halt_signal_day']=h
+    if h['halt']=='Y':row['snapshot_conflict']=True
