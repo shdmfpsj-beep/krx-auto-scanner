@@ -1,8 +1,12 @@
 import unittest
 from ultimate_reality import disposition
 from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from zipfile import ZipFile
 from ultimate_reality import (build_buckets, excluded_business, observe, observation_rows, observed_continuity, mobile_state,
-                              price_read, sector_relationship, choose_archived_route)
+                              price_read, sector_relationship, choose_archived_route, scoped_observation, opening_access, followup)
 
 
 def setup():
@@ -157,20 +161,66 @@ class RealityTests(unittest.TestCase):
         self.assertEqual(observed_continuity(p,(n[0],n[1][:-1]+(None,))),'REFERENCE_PRICE_UNVERIFIED')
 
     def test_ohlc_is_not_execution_and_needs_valid_bar(self):
-        self.assertEqual(observe([105,110,95,100],[96,100],90),'RANGE_OVERLAPS_BAND_NOT_A_FILL')
-        self.assertEqual(observe([105,110,90,100],[96,100],90),
-                         'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL')
-        self.assertEqual(observe([105,110,89,94],[96,100],90),
-                         'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL')
-        self.assertEqual(observe([105,110,89,90],[96,100],90),
-                         'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL')
-        self.assertEqual(observe([89,100,88,89],[96,100],90),
-                         'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL')
-        self.assertEqual(observe([105,110,101,104],[96,100],90),'BAND_NOT_REACHED_PASS')
-        self.assertEqual(observe([105,110,100,107],[96,100],90),'BAND_EDGE_ONLY_NOT_A_FILL')
-        self.assertEqual(observe([94,95,89,90],[96,100],90),'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP')
+        band, stop = (96, 100), 90
+        for bar, state, stop_state in (
+            ((105,110,95,98),'RECORDED_IN_BAND_PRICE_NOT_A_FILL','STOP_LEVEL_NOT_OBSERVED'),
+            ((105,110,90,100),'RECORDED_BAND_EDGE_PRICE_NOT_A_FILL','INTRADAY_STOP_LEVEL_ONLY'),
+            ((105,110,89,94),'RANGE_OVERLAPS_BAND_NOT_A_FILL','INTRADAY_STOP_LEVEL_ONLY'),
+            ((105,110,89,90),'RANGE_OVERLAPS_BAND_NOT_A_FILL','CLOSE_AT_OR_BELOW_STOP'),
+            ((89,100,88,89),'RECORDED_BAND_EDGE_PRICE_NOT_A_FILL','CLOSE_AT_OR_BELOW_STOP'),
+            ((105,110,101,104),'BAND_NOT_REACHED_PASS','STOP_LEVEL_NOT_OBSERVED'),
+            ((94,95,89,90),'BAND_NOT_REACHED_PASS','CLOSE_AT_OR_BELOW_STOP')):
+            r=observe(bar,band,stop)
+            self.assertEqual((r['state'],r['stop_evidence']),(state,stop_state))
+            self.assertIsNone(r['fill'])
+            self.assertIsNone(r['sequence'])
         with self.assertRaises(ValueError):
-            observe([105,100,95,100],[96,100],90)
+            observe([105,100,95,100],band,stop)
+
+    def test_different_tapes_same_ohlc_only_prove_overlap(self):
+        band, stop = (9800,10000),9600
+        tapes=((10100,10300,9500,10100),(10100,10300,9900,9500,10100))
+        self.assertNotEqual(*(any(band[0]<=p<=band[1] for p in tape) for tape in tapes))
+        bars=[(t[0],max(t),min(t),t[-1]) for t in tapes]
+        self.assertEqual(*bars)
+        r=observe(bars[0],band,stop)
+        self.assertEqual(r['state'],'RANGE_OVERLAPS_BAND_NOT_A_FILL')
+        self.assertEqual(r['stop_evidence'],'INTRADAY_STOP_LEVEL_ONLY')
+        self.assertIsNone(r['sequence'])
+
+    def test_uncertified_bar_cannot_be_pass_and_recorded_price_is_not_chase(self):
+        band, stop = (96,100),90
+        self.assertEqual(scoped_observation((105,110,101,104),band,stop,False),
+                         dict(state='DAILY_PRICE_SCOPE_UNVERIFIED',stop_evidence='UNVERIFIED',
+                              fill=None,sequence=None))
+        bar=(105,110,95,98)
+        self.assertEqual(opening_access(bar,band,stop),'OPEN_ABOVE_BAND_NO_CHASE')
+        self.assertIsNone(scoped_observation(bar,band,stop,True)['fill'])
+
+    def test_followup_entrypoint_keeps_stop_fill_and_scope_separate(self):
+        asof,entry,code='20261211','20261214','000001'
+        policy={'entry_session':entry}
+        row={'code':code,'band':[96,100],'stop':90}
+        prior=('stk',(103,110,98,103,500,53000,1000,1))
+        later=('stk',(105,110,89,90,500,50000,1000,-13))
+        cert=dict(regular_session_certified=True,corporate_actions_certified=True)
+        with TemporaryDirectory() as temp:
+            p=Path(temp)/'synthetic.zip'
+            with ZipFile(p,'w'):
+                pass
+            with patch('ultimate_reality.verify_native_evidence',return_value=cert), patch(
+                'ultimate_reality.native_input',return_value=({code:True},[asof,entry],None,None)), patch(
+                'ultimate_reality.quote_snapshot',side_effect=[{code:later},{code:prior}]*2):
+                spec=(p,'synthetic','2026-12-15T08:00:00+09:00')
+                r=followup(spec,asof,policy,[row],{code:prior},cert)['rows'][0]
+                self.assertEqual(r['state'],'RANGE_OVERLAPS_BAND_NOT_A_FILL')
+                self.assertEqual(r['stop_evidence'],'CLOSE_AT_OR_BELOW_STOP')
+                self.assertEqual(r['opening_access'],'OPEN_ABOVE_BAND_NO_CHASE')
+                self.assertIsNone(r['entry_executed'])
+                self.assertIsNone(r['sequence'])
+                r=followup(spec,asof,policy,[row],{code:prior},{})['rows'][0]
+                self.assertEqual(r['state'],'DAILY_PRICE_SCOPE_UNVERIFIED')
+                self.assertIsNone(r['opening_access'])
 
 
 if __name__=='__main__':

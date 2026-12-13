@@ -188,22 +188,30 @@ def build_buckets(reviewed, independent, verified_scope):
 
 
 def observe(ohlc, band, stop):
-    """Price observation only. Never report an order, execution or certainty of sequence."""
+    """Classify what four reported prices prove, never all underlying trades."""
     o,h,l,c=ohlc
     if not (0<l<=min(o,c)<=max(o,c)<=h and 0<stop<band[0]<=band[1]):
         raise ValueError('INVALID_OBSERVATION_RANGE')
     lo,hi=band
-    if h<lo:
-        return 'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP' if c<=stop else 'BAND_NOT_REACHED_PASS'
-    if l>hi:
-        return 'BAND_NOT_REACHED_PASS'
-    if c<=stop:
-        return 'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL'
-    if l<=stop:
-        return 'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL'
-    if l==hi or h==lo:
-        return 'BAND_EDGE_ONLY_NOT_A_FILL'
-    return 'RANGE_OVERLAPS_BAND_NOT_A_FILL'
+    if h<lo or l>hi:
+        band_state='BAND_NOT_REACHED_PASS'
+    elif any(lo<p<hi for p in ohlc):
+        band_state='RECORDED_IN_BAND_PRICE_NOT_A_FILL'
+    elif any(p in (lo,hi) for p in ohlc):
+        band_state='RECORDED_BAND_EDGE_PRICE_NOT_A_FILL'
+    else:
+        band_state='RANGE_OVERLAPS_BAND_NOT_A_FILL'
+    stop_state=('CLOSE_AT_OR_BELOW_STOP' if c<=stop else
+                'INTRADAY_STOP_LEVEL_ONLY' if l<=stop else 'STOP_LEVEL_NOT_OBSERVED')
+    return {'state':band_state,'stop_evidence':stop_state,'fill':None,'sequence':None}
+
+
+def scoped_observation(bar, band, stop, certified):
+    observed=observe(bar,band,stop)
+    if certified is not True:
+        return dict(state='DAILY_PRICE_SCOPE_UNVERIFIED',stop_evidence='UNVERIFIED',
+                    fill=None,sequence=None)
+    return observed
 
 
 def opening_access(ohlc, band, stop):
@@ -267,7 +275,8 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
                         for key in ('regular_session_certified','corporate_actions_certified'))
         for r in rows:
             code=r['code']
-            base={'code':code,'date':next_day,'role':r.get('observation_role','RESEARCH_ONLY'),'fill':None}
+            base={'code':code,'date':next_day,'role':r.get('observation_role','RESEARCH_ONLY'),'fill':None,
+                  'sequence':None,'stop_evidence':'UNVERIFIED'}
             if code not in market or code not in later:
                 out.append(base|{'state':'NO_VERIFIED_ROW'})
                 continue
@@ -283,12 +292,12 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
             try:
                 if not all(type(x) is int and x>0 for x in bar):
                     raise ValueError('INVALID_BAR')
-                result=observe(bar,r['band'],r['stop'])
+                result=scoped_observation(bar,r['band'],r['stop'],certified)
             except (ValueError,TypeError):
                 out.append(base|{'state':'NO_VALID_OHLC'})
                 continue
-            out.append(base|{'ohlc':bar,'state':result,'scope_certified':certified,
-                'opening_access':opening_access(bar,r['band'],r['stop']),
+            out.append(base|result|{'ohlc':bar,'scope_certified':certified,
+                'opening_access':opening_access(bar,r['band'],r['stop']) if certified else None,
                 'prior_bar_matched':True,'analytical_daily_only':not certified,
                 'entry_executed':None})
     return {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':out}
@@ -621,12 +630,15 @@ def mobile(r):
     obs_labels={
         'BAND_NOT_REACHED_PASS':'매수범위 미도달 · PASS',
         'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP':'범위 미도달 · 종가가 손절 기준 이하',
-        'BAND_EDGE_ONLY_NOT_A_FILL':'범위 경계만 접촉 · 체결 미확인',
+        'BAND_EDGE_ONLY_NOT_A_FILL':'기존 기록: 범위 경계 가격 · 체결 미확인',
+        'RECORDED_IN_BAND_PRICE_NOT_A_FILL':'일봉 4개 가격 중 범위 안 가격 있음 · 체결 미확인',
+        'RECORDED_BAND_EDGE_PRICE_NOT_A_FILL':'일봉 4개 가격 중 범위 경계 가격 있음 · 체결 미확인',
+        'DAILY_PRICE_SCOPE_UNVERIFIED':'정규장·권리변동 범위 미인증 · 도달 판정 보류',
         'RANGE_OVERLAPS_BAND_NOT_A_FILL':'일봉과 범위 겹침 · 체결 미확인',
         # Read old receipts without interpreting their ambiguous stop classification.
         'TOUCH_AND_STOP_IN_SAME_BAR_SEQUENCE_UNKNOWN':'범위·손절 기준 가격 동시 포함 · 종가 판정 별도 확인',
-        'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL':'범위 접촉 · 종가가 손절 기준 이하 · 체결 미확인',
-        'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL':'범위 접촉 · 장중 손절가 접촉, 종가 손절 미충족 · 체결 미확인',
+        'BAND_TOUCHED_AND_CLOSE_AT_OR_BELOW_STOP_NOT_A_FILL':'기존 일봉상 범위 겹침 · 종가가 손절 기준 이하 · 체결·순서 미확인',
+        'BAND_TOUCHED_INTRADAY_STOP_LEVEL_ONLY_NOT_A_FILL':'기존 일봉상 범위 겹침 · 장중 최저가가 손절 기준 이하 · 종가 손절 미충족',
         'PRIOR_BAR_OR_MARKET_CONTINUITY_UNVERIFIED':'기준일 가격 원본 또는 시장 일치 미확인',
         'SHARE_BASE_CHANGED_OR_UNKNOWN':'상장주식수 변화 또는 미확인 · 가격 비교 보류',
         'MARKET_CONTINUITY_UNVERIFIED':'시장 연결 미확인 · 가격 비교 보류',
@@ -635,6 +647,11 @@ def mobile(r):
         'NO_VERIFIED_ROW':'정확한 날짜 종목 자료 미확인',
         'NO_VALID_OHLC':'유효한 일봉 확인 불가',
     }
+    stop_labels={
+        'CLOSE_AT_OR_BELOW_STOP':'종가가 구조손절 기준 이하 · 진입·손절 순서 미확인',
+        'INTRADAY_STOP_LEVEL_ONLY':'장중 최저가가 구조손절 기준 이하 · 종가 손절 미충족',
+        'STOP_LEVEL_NOT_OBSERVED':'구조손절 기준 미도달',
+    }
     opening_labels={
         'OPEN_AT_OR_BELOW_STOP_DO_NOT_ENTER':'시가가 구조손절가 이하 · 진입 배제',
         'OPEN_BELOW_BAND_NEEDS_RECONFIRMATION':'시가가 범위 아래 · 구조 재확인 필요',
@@ -642,6 +659,7 @@ def mobile(r):
         'OPEN_WITHIN_BAND_NOT_A_FILL':'시가가 범위 안 · 체결 미확인',
     }
     obs=''.join(f"<p>{esc(x['code'])} · {esc(obs_labels[x['state']])}"
+                + (f" · {esc(stop_labels[x['stop_evidence']])}" if x.get('stop_evidence') in stop_labels else '')
                 + (' · WATCH 관찰만' if x.get('role')=='RESEARCH_WATCH_ONLY' else '')
                 + (f" · {esc(opening_labels[x['opening_access']])}" if x.get('opening_access') in opening_labels else '')
                 + ('' if x.get('scope_certified') else ' · 정규장·권리변동 범위 미인증') + '</p>'
