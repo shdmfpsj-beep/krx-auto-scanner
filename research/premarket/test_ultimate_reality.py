@@ -200,7 +200,7 @@ class RealityTests(unittest.TestCase):
     def test_followup_entrypoint_keeps_stop_fill_and_scope_separate(self):
         asof,entry,code='20261211','20261214','000001'
         policy={'entry_session':entry}
-        row={'code':code,'band':[96,100],'stop':90}
+        row={'code':code,'band':[96,100],'stop':90,'r1':110,'r2':115}
         prior=('stk',(103,110,98,103,500,53000,1000,1))
         later=('stk',(105,110,89,90,500,50000,1000,-13))
         cert=dict(regular_session_certified=True,corporate_actions_certified=True)
@@ -217,10 +217,13 @@ class RealityTests(unittest.TestCase):
                 self.assertEqual(r['stop_evidence'],'CLOSE_AT_OR_BELOW_STOP')
                 self.assertEqual(r['opening_access'],'OPEN_ABOVE_BAND_NO_CHASE')
                 self.assertIsNone(r['entry_executed'])
+                self.assertEqual(r['r1_evidence'],'DAILY_HIGH_AT_OR_ABOVE_TARGET_NOT_A_FILL')
+                self.assertEqual(r['r2_evidence'],'DAILY_HIGH_BELOW_TARGET')
                 self.assertIsNone(r['sequence'])
                 r=followup(spec,asof,policy,[row],{code:prior},{})['rows'][0]
                 self.assertEqual(r['state'],'DAILY_PRICE_SCOPE_UNVERIFIED')
                 self.assertIsNone(r['opening_access'])
+                self.assertEqual(r['r1_evidence'],'TARGET_SESSION_UNVERIFIED')
 
 
 if __name__=='__main__':

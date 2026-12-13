@@ -255,6 +255,17 @@ def observed_continuity(prior, later):
     return 'DAILY_ARITHMETIC_MATCH_ONLY'
 
 
+def observed_resistance(level, band, bar, certified):
+    """Only classify a known, valid historical resistance against a certified day high."""
+    if (type(level) is not int or not isinstance(band, (list, tuple))
+            or len(band) != 2 or type(band[1]) is not int or level <= band[1]):
+        return 'NO_VERIFIED_TARGET'
+    if not certified or bar is None:
+        return 'TARGET_SESSION_UNVERIFIED'
+    return ('DAILY_HIGH_AT_OR_ABOVE_TARGET_NOT_A_FILL' if bar[1]>=level
+            else 'DAILY_HIGH_BELOW_TARGET')
+
+
 def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
     if not spec:
         return {'state':'AWAITING_OFFICIAL_NEXT_SESSION_AFTER_0800','rows':[]}
@@ -276,7 +287,9 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
         for r in rows:
             code=r['code']
             base={'code':code,'date':next_day,'role':r.get('observation_role','RESEARCH_ONLY'),'fill':None,
-                  'sequence':None,'stop_evidence':'UNVERIFIED'}
+                  'sequence':None,'stop_evidence':'UNVERIFIED',
+                  'r1_evidence':observed_resistance(r.get('r1'),r.get('band'),None,False),
+                  'r2_evidence':observed_resistance(r.get('r2'),r.get('band'),None,False)}
             if code not in market or code not in later:
                 out.append(base|{'state':'NO_VERIFIED_ROW'})
                 continue
@@ -299,7 +312,9 @@ def followup(spec, asof, policy, rows, origin_quotes=None, origin_scope=None):
             out.append(base|result|{'ohlc':bar,'scope_certified':certified,
                 'opening_access':opening_access(bar,r['band'],r['stop']) if certified else None,
                 'prior_bar_matched':True,'analytical_daily_only':not certified,
-                'entry_executed':None})
+                'entry_executed':None,
+                'r1_evidence':observed_resistance(r.get('r1'),r['band'],bar,certified),
+                'r2_evidence':observed_resistance(r.get('r2'),r['band'],bar,certified)})
     return {'state':'READ_ONLY_PRICE_OBSERVATIONS_NOT_FILLS','rows':out}
 
 
