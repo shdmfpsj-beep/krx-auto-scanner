@@ -641,7 +641,13 @@ def mobile(r):
     status={'REVIEW_DATA_PENDING':'필수 자료 확인 대기',
             'RESEARCH_TOP':'연구 TOP 확인 · 실제 매수 승인 아님',
             'CASH_NO_ELIGIBLE':'적격 없음 · CASH'}[r['decision']]
-    follow='다음 거래일 오전 공식 자료 대기' if r['followup']['state']=='AWAITING_OFFICIAL_NEXT_SESSION_AFTER_0800' else '후속 일봉 관측 · 체결 미확인'
+    follow_rows=r['followup']['rows']
+    if r['followup']['state']=='AWAITING_OFFICIAL_NEXT_SESSION_AFTER_0800':
+        follow='다음 거래일 오전 공식 자료 대기'
+    elif not any(x.get('scope_certified') is True for x in follow_rows):
+        follow='후속 가격 판정 보류 · 검증된 관측 없음'
+    else:
+        follow='후속 일봉 관측 · 체결 미확인'
     obs_labels={
         'BAND_NOT_REACHED_PASS':'매수범위 미도달 · PASS',
         'BAND_NOT_REACHED_AND_CLOSE_BELOW_STOP':'범위 미도달 · 종가가 손절 기준 이하',
@@ -673,12 +679,27 @@ def mobile(r):
         'OPEN_ABOVE_BAND_NO_CHASE':'시가가 범위 위 · 추격 금지',
         'OPEN_WITHIN_BAND_NOT_A_FILL':'시가가 범위 안 · 체결 미확인',
     }
+    target_labels={
+        'DAILY_HIGH_AT_OR_ABOVE_TARGET_NOT_A_FILL':'고가가 저항가 이상 · 체결·순서 미확인',
+        'DAILY_HIGH_BELOW_TARGET':'고가가 저항가 미만',
+        'NO_VERIFIED_TARGET':'유효한 저항가 미확인',
+        'TARGET_SESSION_UNVERIFIED':'자료 검증 대기',
+    }
+    def target_notes(row):
+        if row.get('scope_certified') is not True:
+            return ''
+        return ''.join(
+            f" · R{j} {esc(target_labels[row[key]])}"
+            for j in (1,2) if (key:=f'r{j}_evidence') in row and row[key] in target_labels
+        )
     obs=''.join(f"<p>{esc(x['code'])} · {esc(obs_labels[x['state']])}"
                 + (f" · {esc(stop_labels[x['stop_evidence']])}" if x.get('stop_evidence') in stop_labels else '')
                 + (' · WATCH 관찰만' if x.get('role')=='RESEARCH_WATCH_ONLY' else '')
                 + (f" · {esc(opening_labels[x['opening_access']])}" if x.get('opening_access') in opening_labels else '')
-                + ('' if x.get('scope_certified') else ' · 정규장·권리변동 범위 미인증') + '</p>'
-                for x in r['followup']['rows'])
+                + target_notes(x)
+                + ('' if x.get('scope_certified') is True or x['state']=='DAILY_PRICE_SCOPE_UNVERIFIED'
+                   else ' · 정규장·권리변동 범위 미인증') + '</p>'
+                for x in follow_rows)
     rejected=[x for x in r.get('candidate_disposition',[]) if x['bucket']=='REJECTED' and x['origin']=='NEXTGEN']
     reject_text=''.join(f"<p>{esc(x['name'])} {esc(x['code'])}: "
                         +esc(' · '.join(KOREAN_REASONS.get(c,c) for c in x['reasons']))+'</p>' for x in rejected)
