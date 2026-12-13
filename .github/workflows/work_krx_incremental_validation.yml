@@ -17,8 +17,31 @@ concurrency:
   group: work-krx-incremental-stability-no-send
   cancel-in-progress: false
 jobs:
+  missing_issuer_events:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && github.event_name == 'push' && github.event.head_commit.message == 'WORK collect missing DART event series 1211'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/work_krx_issuer_events.py
+            /research/premarket/work_krx_intake.py
+            /research/premarket/WORK_EVIDENCE_20261211.json
+      - name: Check only previously missing default and rehabilitation event series
+        env:
+          WORK_STANDARD_DART_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: python research/premarket/work_krx_issuer_events.py
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('issuer_checks/index.json') != ''
+        with:
+          name: issuer-event-checks-1211
+          path: issuer_checks/
+          retention-days: 14
   validate:
-    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.event.head_commit.message != 'WORK collect missing DART event series 1211' && github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
