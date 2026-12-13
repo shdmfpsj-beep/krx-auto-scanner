@@ -4,9 +4,6 @@ from hashlib import sha256
 from pathlib import Path
 import json,re
 from PIL import Image
-from c3_all_candidate_report import image_identity
-from c3_top5_financial_selection import valid_entry
-from c3_delivery_authorization import approved_manual_delivery
 
 FIELDS=('halt','management','delisting','rights')
 def market_state(code,day,evidence,pins):
@@ -23,6 +20,7 @@ def market_state(code,day,evidence,pins):
     return pending
 
 def verify_png(folder,item,day):
+    from c3_all_candidate_report import image_identity
     name=item['image']
     if not re.fullmatch(r'[0-9]+_'+item['code']+r'_all_candidate\.png',name):raise ValueError('PATH')
     p=Path(folder)/name
@@ -36,8 +34,15 @@ def preview(folder,report,ultimate,env,now,ledger,pins):
     day=report['asof']
     if ledger is None or day in ledger or ultimate['asof']!=day or not ultimate.get('verified_panel') is True:raise ValueError('DUPLICATE_OR_BAD_DATA')
     if not ultimate.get('regular_session_certified') is True:raise ValueError('SESSION')
+    if 'price_scope' in ultimate:
+        scope=ultimate['price_scope']
+        if (scope.get('asof')!=day or scope.get('asof_ohlc') is not True or
+                day not in scope.get('verified_dates',[]) or not scope.get('source')):
+            raise ValueError('SESSION_SCOPE')
     if ultimate.get('corporate_actions_certified') is not True or ultimate.get('duplicate_scope_verified') is not True:raise ValueError('MARKET_SCOPE')
     if any(env.get(k) for k in ('C3_MANUAL_ASOF','C3_OPERATION_REQUEST_ID')) or env.get('C3_TEST_SEND_TELEGRAM','false')!='false':raise ValueError('OVERRIDE')
+    from c3_top5_financial_selection import valid_entry
+    from c3_delivery_authorization import approved_manual_delivery
     if not approved_manual_delivery(env,day,report['entry_valid_until'],now):raise ValueError('UNAPPROVED')
     selected=[x for x in report['candidates'] if x['top5']]
     codes=[x['code'] for x in selected]

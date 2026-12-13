@@ -12,7 +12,8 @@ from c3_balanced_validation import recent_signals,REPO
 from work_krx_capture_clock import approved_capture_start
 from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
-from work_krx_classify import classify
+from work_krx_classify import classify,delivery
+from work_krx_dated import reviewed,apply_peer
 from work_krx_snapshot import attach,load_snapshot
 from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
@@ -31,19 +32,6 @@ def read(p):return json.loads(p.read_bytes())
 def require(value,why):
     if not value:raise ValueError(why)
 
-def delivery(result,day,pin,proof):
-    top=[]
-    for r in result['top']:
-        top.append(dict(core_pass=r.get('core_pass') is True,
-            duplicate_clear_20d=r.get('duplicate_clear_20d') is True,
-            evidence=r.get('market_evidence',{}),code=r['code'],name=r['name'],asof_close=r['close'],
-            entry_low=r['band'][0],entry_high=r['band'][1],stop_ref=r['stop'],
-            r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
-            entry_valid_until=r['entry_valid_until'],weekly_context=r['weekly_context'],research_score=r['research_score'],entry_quality=r['entry_quality'],**{'class':r['bucket'].replace(' ','_')}))
-    return dict(asof=day,source_sha256=pin,decision=result['decision'],top=top,
-        verified_panel=True,corporate_actions_certified=proof.get('corporate_actions_certified') is True,
-        duplicate_scope_verified=proof.get('duplicate_scope_verified') is True,regular_session_certified=proof['regular_session_certified'],
-        delivery_authorized=False,**NO_SEND)
 
 def history(day,days,repo):
     folder=repo/'receipts/c3_top5_daily'
@@ -191,6 +179,8 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     scan_result,ohlc=market_scan(data,days)
     independent=market_documents(official,day,pin,raw,min(now,datetime.fromisoformat(expiry)),
         ohlc=ohlc,dates=days,expiry=expiry) if official else {}
+    saved,dated=reviewed(day,pin,days,min(now,datetime.fromisoformat(expiry)))
+    if not official:independent=saved
     prices=independent.get('price_scope') or price_scope(independent,day,days)
     write(out/'continuity_review.json',dict(asof=day,source_sha256=pin,**scan_result))
     proof=dict(duplicate_scope_verified=history_proof['verified'] and
@@ -258,6 +248,9 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         row['issuer_findings']=findings
         row['geometry_sha256']=geometry_key(row,day,pin,expiry)
         attach(row,supplemental,day,pin,min(now,datetime.fromisoformat(expiry)))
+        if not sector_input and dated:
+            peer=apply_peer(row,raw[c][0],dated)
+            if peer:peers[c]=peer
         if c in outside:
             group=outside[c]
             peers[c]=group
@@ -299,7 +292,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         x['weekly_context']=weekly[c]
         x['entry_quality']=entry_quality(x,weekly[c],trend_confirmation=confirmed.get(c))
         x['sector_peer_quality']=peers.get(c,{'coverage':'UNVERIFIED_OR_INSUFFICIENT'})
-        if not sector_input and x.get('issuer_findings',{}).get('snapshot',{}).get('industry'):
+        if c not in peers and not sector_input and x.get('issuer_findings',{}).get('snapshot',{}).get('industry'):
             x['sector_peer_quality']={'coverage':'DATED_ROSTER_HISTORY_MISSING',
                                       'snapshot_industry':x['issuer_findings']['snapshot']['industry']}
         if archive and c in archive:

@@ -193,3 +193,19 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
             'candidate_disposition':result,'disposition_counts':counts,
             'top_a':counts.get('TOP A',0),'top_b':counts.get('TOP B',0),
             'source_complete':market_verified,'signal_active':active}
+
+
+
+def delivery(result,day,pin,proof):
+    top=[]
+    for r in result['top']:
+        top.append(dict(core_pass=r.get('core_pass') is True,
+            duplicate_clear_20d=r.get('duplicate_clear_20d') is True,
+            evidence=r.get('market_evidence',{}),code=r['code'],name=r['name'],asof_close=r['close'],
+            entry_low=r['band'][0],entry_high=r['band'][1],stop_ref=r['stop'],
+            r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
+            entry_valid_until=r['entry_valid_until'],weekly_context=r['weekly_context'],research_score=r['research_score'],entry_quality=r['entry_quality'],**{'class':r['bucket'].replace(' ','_')}))
+    return dict(asof=day,source_sha256=pin,decision=result['decision'],top=top,
+        verified_panel=True,corporate_actions_certified=proof.get('corporate_actions_certified') is True,
+        duplicate_scope_verified=proof.get('duplicate_scope_verified') is True,regular_session_certified=proof['regular_session_certified'],
+        delivery_authorized=False,**NO_SEND)
