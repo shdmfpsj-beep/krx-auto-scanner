@@ -7,9 +7,10 @@
     "16614986547": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
     "16614474159": "fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be",
     "16653092613": "b0a3c48e10cbfdee95e5537dc79246e8b5c7a1d1b575cf91453483e4c64f8f6b",
-    "16654243306": "05550cf96957d1e5846c6242a4ab839f8f2eb72e5894c3d1ad5b36cc09b8ed88"
+    "16654243306": "05550cf96957d1e5846c6242a4ab839f8f2eb72e5894c3d1ad5b36cc09b8ed88",
+    "16653395832": "dd1302a6750d80b52648a8681b90835783019a77eada58e8316583c4d29dddcd"
   },
-  "scope": "EVIDENCE_ONLY_SAVED_PRICE_STATES",
+  "scope": "31_SAVED_TECHNICAL_STATES_RISK_REPLAY_NO_RERANK_OR_DELIVERY",
   "market": {
     "duplicate_scope_verified": true,
     "regular_session_certified": false,
@@ -36,27 +37,26 @@
       "findings": {
         "audit": {
           "basis": "ANNUAL_ORIGINAL_TABLE_EXTRACT",
+          "receipt": "20260324001029",
+          "source_sha256": "bf2f5fbbe944b5c6475f450fc684ee955f0c6c341c7f2b142bbb2b50451be230",
+          "observed_at": "2026-12-12T11:42:50.221719+00:00",
+          "corp_code": "01703849",
+          "division": "CFS",
+          "fiscal_year": 2025,
+          "original_table": {
+            "state": "PASS",
+            "opinion": "적정의견",
+            "going_concern": "-",
+            "emphasis": "-",
+            "scope": "연결감사보고서",
+            "period_label": "제7기(당기)",
+            "cover_fiscal_term": "07"
+          },
           "opinion": "UNQUALIFIED_RECORDED",
           "going_concern": "NO_UNCERTAINTY_IN_TABLE",
-          "receipt": "20260324001029",
-          "source_sha256": "bf2f5fbbe944b5c6475f450fc684ee955f0c6c341c7f2b142bbb2b50451be230"
+          "emphasis_review": false
         },
-        "capital": {
-          "annual": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 103698769077,
-            "capital_krw": 5504661000,
-            "receipt": "20260324001029",
-            "division": "CFS"
-          },
-          "interim": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 121453725975,
-            "capital_krw": 5529661000,
-            "receipt": "20261116001035",
-            "division": "CFS"
-          }
-        },
+        "capital": {},
         "continuity": [],
         "asof_flags": [],
         "insolvency": {
@@ -101,7 +101,42 @@
         ]
       },
       "after": "REVIEW",
-      "nextgen_entry_status": "ENTRY_READY"
+      "nextgen_entry_status": "ENTRY_READY",
+      "technical": {
+        "points": 59.775,
+        "weight": 85,
+        "band": [
+          11520,
+          11730
+        ],
+        "stop": 11150,
+        "risk_pct": 4.94458653026428,
+        "r1": 13020,
+        "r2": null,
+        "close": 11730,
+        "weekly": {
+          "trend_type": "A_WEEKLY_TREND_ALIGNED",
+          "state": "INSIDE_BAND_AT_SNAPSHOT_NOT_FILL",
+          "nearer_weekly_resistance": 12960,
+          "r1_reward_risk": 2.2241,
+          "r2_reward_risk": null,
+          "weekly_reward_risk": 2.1207,
+          "r1_upside_pct": 10.9974,
+          "r2_upside_pct": null,
+          "upper_band_to_nearest_resistance_pct": 10.4859,
+          "upper_band_planned_stop_pct": 4.9446,
+          "info_only": true,
+          "rr_below_two_is_automatic_veto": false
+        },
+        "approved": false,
+        "market_pending": [
+          "halt",
+          "management",
+          "delisting",
+          "rights"
+        ],
+        "engine_status_mismatch": false
+      }
     },
     {
       "code": "439260",
@@ -117,27 +152,26 @@
       "findings": {
         "audit": {
           "basis": "ANNUAL_ORIGINAL_TABLE_EXTRACT",
+          "receipt": "20260323000620",
+          "source_sha256": "b49778b5725f735f87bdac1291b93a32873a411c6a343c9192cd3194de55a105",
+          "observed_at": "2026-12-12T11:42:59.116943+00:00",
+          "corp_code": "00182696",
+          "division": "CFS",
+          "fiscal_year": 2025,
+          "original_table": {
+            "state": "PASS",
+            "opinion": "적정의견",
+            "going_concern": "-",
+            "emphasis": "-",
+            "scope": "연결감사보고서",
+            "period_label": "제39기 (당기)",
+            "cover_fiscal_term": "39"
+          },
           "opinion": "UNQUALIFIED_RECORDED",
           "going_concern": "NO_UNCERTAINTY_IN_TABLE",
-          "receipt": "20260323000620",
-          "source_sha256": "b49778b5725f735f87bdac1291b93a32873a411c6a343c9192cd3194de55a105"
+          "emphasis_review": false
         },
-        "capital": {
-          "annual": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 1092384070191,
-            "capital_krw": 192631560000,
-            "receipt": "20260323000620",
-            "division": "CFS"
-          },
-          "interim": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 1235748691617,
-            "capital_krw": 192631560000,
-            "receipt": "20261116000490",
-            "division": "CFS"
-          }
-        },
+        "capital": {},
         "continuity": [],
         "asof_flags": [],
         "insolvency": {
@@ -189,7 +223,42 @@
         ]
       },
       "after": "REVIEW",
-      "nextgen_entry_status": "NEAR_ENTRY"
+      "nextgen_entry_status": "NEAR_ENTRY",
+      "technical": {
+        "points": 55.391,
+        "weight": 85,
+        "band": [
+          37300,
+          38100
+        ],
+        "stop": 36200,
+        "risk_pct": 4.986876640419948,
+        "r1": 40650,
+        "r2": 41850,
+        "close": 38600,
+        "weekly": {
+          "trend_type": "WEEKLY_TREND_NOT_ALIGNED",
+          "state": "CURRENTLY_ABOVE_BAND_RETRACE_OR_PASS",
+          "nearer_weekly_resistance": 48350,
+          "r1_reward_risk": 1.3421,
+          "r2_reward_risk": 1.9737,
+          "weekly_reward_risk": 5.3947,
+          "r1_upside_pct": 6.6929,
+          "r2_upside_pct": 9.8425,
+          "upper_band_to_nearest_resistance_pct": 6.6929,
+          "upper_band_planned_stop_pct": 4.9869,
+          "info_only": true,
+          "rr_below_two_is_automatic_veto": false
+        },
+        "approved": false,
+        "market_pending": [
+          "halt",
+          "management",
+          "delisting",
+          "rights"
+        ],
+        "engine_status_mismatch": false
+      }
     },
     {
       "code": "011210",
@@ -204,27 +273,27 @@
       ],
       "findings": {
         "audit": {
-          "opinion": "UNQUALIFIED_RECORDED",
-          "going_concern": "UNVERIFIED",
-          "basis": "STRUCTURED_ONLY",
-          "receipt": "20260317000785"
-        },
-        "capital": {
-          "annual": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 3610648000000,
-            "capital_krw": 135975000000,
-            "receipt": "20260317000785",
-            "division": "CFS"
+          "basis": "ANNUAL_ORIGINAL_TABLE_EXTRACT",
+          "receipt": "20260317000785",
+          "source_sha256": "45e6011770d7a033118955e5525eca55841061d9dc091696e2390c58d21bf40a",
+          "observed_at": "2026-12-12T11:43:19.219829+00:00",
+          "corp_code": "00106623",
+          "division": "CFS",
+          "fiscal_year": 2025,
+          "original_table": {
+            "state": "PASS",
+            "opinion": "적정의견",
+            "going_concern": "해당사항 없음",
+            "emphasis": "해당사항 없음",
+            "scope": "연결감사보고서",
+            "period_label": "제50기(당기)",
+            "cover_fiscal_term": "50"
           },
-          "interim": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 3620355000000,
-            "capital_krw": 135975000000,
-            "receipt": "20261113000731",
-            "division": "CFS"
-          }
+          "opinion": "UNQUALIFIED_RECORDED",
+          "going_concern": "NO_UNCERTAINTY_IN_TABLE",
+          "emphasis_review": false
         },
+        "capital": {},
         "continuity": [],
         "asof_flags": [],
         "insolvency": {
@@ -263,7 +332,8 @@
       },
       "risk_scope": {
         "annual_table_observations": [
-          "audit_opinion"
+          "audit_opinion",
+          "going_concern"
         ],
         "independently_clear": [],
         "unresolved": [
@@ -275,7 +345,42 @@
         ]
       },
       "after": "REVIEW",
-      "nextgen_entry_status": "NEAR_ENTRY"
+      "nextgen_entry_status": "NEAR_ENTRY",
+      "technical": {
+        "points": 53.115,
+        "weight": 85,
+        "band": [
+          48950,
+          50600
+        ],
+        "stop": 48100,
+        "risk_pct": 4.940711462450593,
+        "r1": 51800,
+        "r2": 53900,
+        "close": 50700,
+        "weekly": {
+          "trend_type": "WEEKLY_TREND_NOT_ALIGNED",
+          "state": "CURRENTLY_ABOVE_BAND_RETRACE_OR_PASS",
+          "nearer_weekly_resistance": null,
+          "r1_reward_risk": 0.48,
+          "r2_reward_risk": 1.32,
+          "weekly_reward_risk": null,
+          "r1_upside_pct": 2.3715,
+          "r2_upside_pct": 6.5217,
+          "upper_band_to_nearest_resistance_pct": 2.3715,
+          "upper_band_planned_stop_pct": 4.9407,
+          "info_only": true,
+          "rr_below_two_is_automatic_veto": false
+        },
+        "approved": false,
+        "market_pending": [
+          "halt",
+          "management",
+          "delisting",
+          "rights"
+        ],
+        "engine_status_mismatch": false
+      }
     },
     {
       "code": "039130",
@@ -290,27 +395,27 @@
       ],
       "findings": {
         "audit": {
-          "opinion": "UNQUALIFIED_RECORDED",
-          "going_concern": "UNVERIFIED",
-          "basis": "STRUCTURED_ONLY",
-          "receipt": "20260319001345"
-        },
-        "capital": {
-          "annual": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 147540834352,
-            "capital_krw": 8019592500,
-            "receipt": "20260319001345",
-            "division": "CFS"
+          "basis": "ANNUAL_ORIGINAL_TABLE_EXTRACT",
+          "receipt": "20260319001345",
+          "source_sha256": "aa537516cfd39f2c6ac2bb27b5f9021ce87b51678d075a6828d15f63c5f469bb",
+          "observed_at": "2026-12-12T11:47:12.959382+00:00",
+          "corp_code": "00269940",
+          "division": "CFS",
+          "fiscal_year": 2025,
+          "original_table": {
+            "state": "REVIEW_REQUIRED",
+            "opinion": "적정의견",
+            "going_concern": "-",
+            "emphasis": "특기사항없음",
+            "scope": "연결감사보고서",
+            "period_label": "제33기(당기)",
+            "cover_fiscal_term": "33"
           },
-          "interim": {
-            "state": "NO_DEFICIT_IN_STATEMENT",
-            "owners_equity_krw": 145661340423,
-            "capital_krw": 8019592500,
-            "receipt": "20261116000897",
-            "division": "CFS"
-          }
+          "opinion": "UNQUALIFIED_RECORDED",
+          "going_concern": "NO_UNCERTAINTY_IN_TABLE",
+          "emphasis_review": false
         },
+        "capital": {},
         "continuity": [
           {
             "day": "20261104",
@@ -357,7 +462,8 @@
       },
       "risk_scope": {
         "annual_table_observations": [
-          "audit_opinion"
+          "audit_opinion",
+          "going_concern"
         ],
         "independently_clear": [],
         "unresolved": [
@@ -369,8 +475,59 @@
         ]
       },
       "after": "REVIEW",
-      "nextgen_entry_status": "WATCH"
+      "nextgen_entry_status": "WATCH",
+      "technical": {
+        "points": 38.458,
+        "weight": 85,
+        "band": [
+          29200,
+          30100
+        ],
+        "stop": 28600,
+        "risk_pct": 4.983388704318937,
+        "r1": 32000,
+        "r2": 33250,
+        "close": 30800,
+        "weekly": {
+          "trend_type": "WEEKLY_TREND_UNCONFIRMED",
+          "state": "CURRENTLY_ABOVE_BAND_RETRACE_OR_PASS",
+          "nearer_weekly_resistance": null,
+          "r1_reward_risk": 1.2667,
+          "r2_reward_risk": 2.1,
+          "weekly_reward_risk": null,
+          "r1_upside_pct": 6.3123,
+          "r2_upside_pct": 10.4651,
+          "upper_band_to_nearest_resistance_pct": 6.3123,
+          "upper_band_planned_stop_pct": 4.9834,
+          "info_only": true,
+          "rr_below_two_is_automatic_veto": false
+        },
+        "approved": false,
+        "market_pending": [
+          "halt",
+          "management",
+          "delisting",
+          "rights"
+        ],
+        "engine_status_mismatch": true
+      }
     }
   ],
-  "decision": "HOLD"
+  "decision": "HOLD",
+  "before_counts": {
+    "REVIEW": 26,
+    "EXCLUDED": 3,
+    "WATCH": 2
+  },
+  "after_counts": {
+    "REVIEW": 26,
+    "EXCLUDED": 3,
+    "WATCH": 2
+  },
+  "audit_coverage": {
+    "ANNUAL_ORIGINAL_TABLE_EXTRACT": 16,
+    "NO_USABLE_RECORD": 9,
+    "STRUCTURED_ONLY": 2
+  },
+  "replay_commit": "32256d6eeb9269aa8bb73f1f2c0e46ad4f076e24"
 }
