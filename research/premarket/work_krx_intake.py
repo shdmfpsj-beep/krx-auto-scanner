@@ -21,12 +21,12 @@ def collect(root,day,targets,market=False,types=("A","B","I")):
     def take(k,url,params,post=False):
         entry=dict(url=url,query=params)
         try:
-            actual=dict(params,crtfc_key=key) if k.startswith('dart') else params
+            actual=dict(params,crtfc_key=key) if url=='https://opendart.fss.or.kr/api/list.json' else params
             raw=get(url,actual,post)
             if key and key.encode() in raw:raise ValueError('INVALID_RESPONSE')
             data=json.loads(raw)
             entry.update(sha256=hashlib.sha256(raw).hexdigest(),observed=datetime.now(KST).isoformat())
-            if k.startswith('dart'):
+            if url=='https://opendart.fss.or.kr/api/list.json':
                 entry['status']=str(data.get('status','INVALID'))
                 rows=data.get('list',[])
             else:
@@ -48,13 +48,13 @@ def collect(root,day,targets,market=False,types=("A","B","I")):
                 rec=take(k,'https://opendart.fss.or.kr/api/list.json',
                     dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end if kind=='A' else day,
                          pblntf_ty=kind,last_reprt_at='N',page_count=100,page_no=1))
-                if rec['status'] in ('010','011','012','020','HTTPError429'):return
+                if rec['status'] in ('010','011','012','020','HTTPError429','JSONDecodeError'):return
     if not market:return
     for name,bld,mkt in [('session','01501','ALL'),('industry','03901','STK')]:
         status=take(name,'https://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd',
             dict(bld='dbms/MDC/STAT/standard/MDCSTAT'+bld,mktId=mkt,trdDd=day,
                  share='1',money='1',locale='ko_KR'),True)
-        if status['status'] in ('HTTPError401','HTTPError403','HTTPError429'):break
+        if status['status'] in ('HTTPError401','HTTPError403','HTTPError429','JSONDecodeError'):break
         if name=='industry' and status.get('rows'):
             take('industry_ksq',status['url'],dict(status['query'],mktId='KSQ'),True)
 
