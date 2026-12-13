@@ -72,3 +72,9 @@ KIND 12/13 조회 관리 202, 정지 124 목록과 31개사 교집합 0. 실질�
 ## 12월 14일 KST · 12월 11일 시장 대조 완료
 
 [WORK 검증](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/49144523521) 9096ac2. 로그인 후 전종목 시세 12001 전체·주·원 CSV를 기존 12/11 KRX 원본에 대조했다. 코스피 934개, 코스닥 1,836개 전체 OHLC·거래량·거래대금 일치. KONEX 106개는 비교 대상 밖. 가격 인증은 12/11 하루로 한정한다. 거래량과 거래대금은 수치 일치만 확인했다. [측정 결과](WORK_KRX_MATCH_20261211.json). 12025 업종표 두 개의 코드·시장·종가도 2,770개 일치했다. 기준일 업종을 이전 기간에 소급하지 않는다. 별도 보관한 KRX_20261211_verified.zip 내 manifest.json 폴더와 해시를 WORK --official로 사용한다. 공개 저장소에 원본이나 계정 정보는 올리지 않는다. 권리변동·거래제한·기업위험 및 업종 시계열 미완료. 신규일 횟수 유지, 실전 HOLD.
+
+## 2026-12-14 KST · 12/11 고정 후보 재검증
+- 2459a49 → 4b46591 → e2dc6c9. [Actions 49147511672](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/49147511672) 14건 통과, [결과 16690515518](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/49147511672/artifacts/16690515518). 첫 실행 49147066828은 DOTS와 WORK 동명 모듈 충돌로 import 실패. 기존 고정 DOTS 경로 우선으로 복구.
+- 16614986547, 16614474159, 16652973229 재사용. --official 원본과 기검증 비교표, 가격 묶음 72d7a4ab…를 해시로 확인. work_krx_dated.py → work_krx_sessions.py 및 work_krx_replay.py 공유. 12/11 OHLC만, 과거 60일 및 거래시간별 거래대금 범위는 미인증. 타 거래일 재사용 금지.
+- 개인 보관 KRX_12025_20261019_20261211.zip (86cc8eddde07dd425836b204598ff8741246afac1266dec596f67b59e42320ae) 40일 80표 110,748행. 31개 동일 시장 본인 제외. 15점 KTcs(매수구간 없음), 0점 23, 미산출 7. 12/13 KIND 사업 확인은 참고 전용. DOTS fe79e92의 소분류 표본 한계 유지. 4개사 KRX 20011 정지 N은 당일에 한정. 20013 노머스 빈 응답은 미확인.
+- 기존 기술 배점과 가격 계획 유지. 전후 A/B 0/0, WATCH 2 REVIEW 26 EXCLUDED 3. HOLD, 발송 전 MARKET_SCOPE, 전송 0. 다음 작업은 권리락·배당락 등 공통 효력기간, 관리종목과 상폐 및 정정 이력, 기업별 위험 증빙 연결. DOTS는 사후 업종 순위 누출과 사업 연관성 검토. 12/14분은 12/15 08시 이후에만 증분 수집. 신규일 1/2, 자동 예약 없음.
