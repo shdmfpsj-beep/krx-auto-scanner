@@ -238,7 +238,21 @@ def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=Non
             result['sources'][category]=item['sha256']
         except (KeyError,ValueError,OSError,TypeError,AttributeError) as err:
             result['sources'][category]=str(err) if isinstance(err,ValueError) else type(err).__name__
+    result['price_scope']=price_scope(result,day,dates)
     return result
+
+def price_scope(checks,day,dates):
+    # The existing gate refers only to signal-day prices. Never carry that result to another day.
+    calendar=list(dates or [day])
+    if not calendar or calendar[-1]!=day or calendar!=sorted(set(calendar)):
+        raise ValueError('PRICE_SCOPE_CALENDAR')
+    source=checks.get('sources',{}).get('session')
+    covered=[]
+    if checks.get('session') is True:
+        covered=calendar if source=='PINNED_KRX_ENDPOINT_DEFINITION' else [day]
+    return dict(asof=day,asof_ohlc=day in covered,verified_dates=covered,source=source,
+        lookback_sessions=len(calendar),full_lookback_ohlc=(covered==calendar),
+        activity_scope='NOT_CERTIFIED_BY_OHLC')
 
 def sector_excluding_self(folder,dates,view,codes,cutoff):
     """Re-use DOTS rules with issuer removed from sector and market. Peer position is diagnostic only."""

@@ -16,7 +16,7 @@ from work_krx_classify import classify
 from work_krx_snapshot import attach,load_snapshot
 from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
-from work_krx_evidence import scoped_risks,technical_row,events,history_check, timing, market_documents, sector_excluding_self, business_match
+from work_krx_evidence import scoped_risks,technical_row,events,history_check, timing, price_scope, market_documents, sector_excluding_self, business_match
 from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified
 from swing_core_finance import listing_evidence
 from work_krx_chart_only import encode,checked_bytes,photo_parts
@@ -191,12 +191,13 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     scan_result,ohlc=market_scan(data,days)
     independent=market_documents(official,day,pin,raw,min(now,datetime.fromisoformat(expiry)),
         ohlc=ohlc,dates=days,expiry=expiry) if official else {}
+    prices=independent.get('price_scope') or price_scope(independent,day,days)
     write(out/'continuity_review.json',dict(asof=day,source_sha256=pin,**scan_result))
     proof=dict(duplicate_scope_verified=history_proof['verified'] and
                (attested is None or attested==scope) and duplicate_scope_verified(scope,days,blocked,day),
-        regular_session_certified=independent.get('session') is True,
+        regular_session_certified=prices['asof_ohlc'],
         corporate_actions_certified=independent.get('rights') is True)
-    write(out/'market_check.json',independent or {'status':'NO_INDEPENDENT_EXPORT'})
+    write(out/'market_check.json',independent or {'status':'NO_INDEPENDENT_EXPORT','price_scope':prices})
     periodic={}
     finance=cohort(analysis,by,rows,day,now)
     write(out/'finance_checkpoint.json',dict(asof=day,source_sha256=pin,finance=finance))
@@ -308,6 +309,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         for item in result[bucket]:
             require(item.get('entry_quality') is not None,'MISSING_CONTEXT')
     contract=delivery(result,day,pin,proof)
+    contract["price_scope"]=result["price_scope"]=prices
     require(not contract['trade_approved'] and not contract['live_delivery'],'DELIVERY')
     final={x['code']:x for x in result['candidate_disposition']}
     require(final.keys()==rows.keys() and len(final)==len(result['candidate_disposition']),'MISSING_CANDIDATE')
