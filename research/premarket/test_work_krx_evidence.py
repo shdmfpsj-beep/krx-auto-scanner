@@ -98,7 +98,9 @@ class Tests(TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/'test';p.write_text(json.dumps(dict(membership=roster)))
             a=sector_excluding_self(p,dates,view,[codes[0]],None)[codes[0]]
-            self.assertTrue(a['peer_only']['leading'])
+            # Same-market median is +2, unlike the pooled market median of 0.
+            self.assertEqual(a['peer_only']['rs_median_daily_pp'],0)
+            self.assertFalse(a['peer_only']['leading'])
             self.assertEqual(a['peer_only']['windows']['20']['breadth'],1)
 
     def test_event_search_never_grants_clearance(self):

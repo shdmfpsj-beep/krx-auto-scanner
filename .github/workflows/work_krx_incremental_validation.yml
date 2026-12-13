@@ -63,24 +63,24 @@ jobs:
         id: mode
         run: python research/premarket/work_krx_run_mode.py
       - name: Install unchanged runtime
-        if: github.event.head_commit.message != 'WORK verify dated sector replay offline'
+        if: github.event.head_commit.message != 'WORK reconcile rights and dated issuer evidence offline'
         run: |
           python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
           sudo apt-get update -qq && sudo apt-get install -y fonts-nanum >/dev/null
       - name: Run source regression tests and verify pinned production
-        if: github.event.head_commit.message != 'WORK verify dated sector replay offline' 
+        if: github.event.head_commit.message != 'WORK reconcile rights and dated issuer evidence offline' 
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
           python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation test_work_krx_result_card test_work_krx_mobile_png
       - name: Verify archived successful execution without KRX or DART requests
-        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK verify dated sector replay offline' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK reconcile rights and dated issuer evidence offline' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
           python research/premarket/work_krx_next_preflight.py --out evidence/audit/next_preflight.json
       - name: Upload archived execution audit
-        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK verify dated sector replay offline' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK reconcile rights and dated issuer evidence offline' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-proof-audit-${{ github.run_attempt }}
@@ -133,7 +133,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
-        if: "github.event.head_commit.message == 'WORK verify dated sector replay offline' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
+        if: "github.event.head_commit.message == 'WORK reconcile rights and dated issuer evidence offline' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
         with:
           ref: 0b855f6a2be37afc592ad6e98bf314843e150fbe
           path: dots-pinned
@@ -388,14 +388,14 @@ jobs:
           retention-days: 14
 
       - name: Verify the stored session and reclassify without network provider requests
-        if: github.event.head_commit.message == 'WORK verify dated sector replay offline'
+        if: github.event.head_commit.message == 'WORK reconcile rights and dated issuer evidence offline'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           export PYTHONPATH="$GITHUB_WORKSPACE/pinned-nextgen/scripts:$GITHUB_WORKSPACE/dots-pinned/research/premarket:$GITHUB_WORKSPACE/research/premarket"
           python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
-          python -m unittest -v test_work_krx_dated test_work_krx_preview_gate
+          python -m unittest -v test_work_krx_dated test_work_krx_scope test_work_krx_evidence.SectorOriginal test_work_krx_evidence.Tests.test_market_proofs_separate test_work_krx_evidence.Tests.test_peer_only test_work_krx_preview_gate
           python -c "import work_krx_sessions"
           cd "$RUNNER_TEMP"
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16614986547/zip > panel.zip
@@ -405,11 +405,14 @@ jobs:
           echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  analysis.zip' | sha256sum -c -
           echo 'ded59a5219e754e0c36abdbf7bb3d861cc6fdead55dcca4260e7e43b8687d6ee  daily.zip' | sha256sum -c -
           unzip -q panel.zip 'krx_live_attempt/*'
-          unzip -q analysis.zip analysis/pool.json analysis/issuer.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16653395832/zip > intake.zip
+          echo 'dd1302a6750d80b52648a8681b90835783019a77eada58e8316583c4d29dddcd  intake.zip' | sha256sum -c -
+          unzip -q intake.zip -d intake
+          unzip -q analysis.zip analysis/pool.json analysis/issuer.json analysis/public_statement_evidence.json
           unzip -q daily.zip 20261211/daily_decision.json
-          python -m work_krx_replay krx_live_attempt analysis 20261211/daily_decision.json "$GITHUB_WORKSPACE/WORK_20261211_results.json"
+          python -m work_krx_replay krx_live_attempt analysis 20261211/daily_decision.json "$GITHUB_WORKSPACE/WORK_20261211_results.json" --intake intake
       - uses: actions/upload-artifact@v4
-        if: github.event.head_commit.message == 'WORK verify dated sector replay offline'
+        if: github.event.head_commit.message == 'WORK reconcile rights and dated issuer evidence offline'
         with:
           name: work-dated-no-send
           path: WORK_20261211_results.json

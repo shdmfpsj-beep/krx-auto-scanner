@@ -117,6 +117,9 @@ def rights_pending(folder,doc,raw):
     pending=[]
     for c,row in doc['rows'].items():
         event,revision=events[c],revisions[c]
+        if not isinstance(row,dict) or row.get('market')!=raw[c][0]:
+            pending.append(c)
+            continue
         ident=event.get('document_id')
         if not (event.get('market')==revision.get('market')==raw[c][0]
                 and isinstance(ident,str) and ident.strip() and ident==revision.get('latest_document_id')==row.get('document_id')
@@ -229,8 +232,7 @@ def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=Non
                     tuple(r[k] for k in ('open','high','low','close'))==tuple(int(ohlc[c][k]) for k in FIELDS)
                     for c,r in doc['rows'].items()),'PRICE_MISMATCH')
             else:
-                check(doc['basis']=='KRX_EFFECTIVE_CORPORATE_ACTIONS' and all(
-                    isinstance(r,dict) and r.get('market')==raw[c][0] for c,r in doc['rows'].items()),'RIGHTS_SCOPE')
+                check(doc['basis']=='KRX_EFFECTIVE_CORPORATE_ACTIONS' and isinstance(doc['rows'],dict),'RIGHTS_SCOPE')
                 # Coverage means known at observation, effective through entry expiry.
                 observed=datetime.fromisoformat(item['observed_at'])
                 check(dates and dates[-1]==day and expiry and
@@ -270,6 +272,7 @@ def sector_excluding_self(folder,dates,view,codes,cutoff):
     if set(roster)!=set(watch):return {}
     membership={d:{r['code']:r['industry'] for r in roster[d]} for d in watch}
     raw={}
+    markets={d:{} for d in watch}
     with ZipFile(view) as z:
         for d in watch:
             raw[d]={}
@@ -278,17 +281,22 @@ def sector_excluding_self(folder,dates,view,codes,cutoff):
                     c=row['ISU_CD']
                     try:delta=float(row['FLUC_RT'].replace(',',''))
                     except (AttributeError,ValueError):delta=None
+                    markets[d][c]=ep
                     raw[d][c]=(number(row['ACC_TRDVAL']),delta)
     result={}
     for c in codes:
         industry=membership[watch[-1]].get(c)
         if not industry or any(membership[d].get(c)!=industry for d in watch):continue
-        others={d:{k:v for k,v in raw[d].items() if k!=c} for d in watch}
-        rest={d:{k:v for k,v in membership[d].items() if k!=c} for d in watch}
+        market=markets[watch[-1]].get(c)
+        if not market or any(markets[d].get(c)!=market for d in watch):continue
+        local={d:{k:v for k,v in raw[d].items() if markets[d][k]==market} for d in watch}
+        local_groups={d:{k:membership[d][k] for k in local[d]} for d in watch}
+        others={d:{k:v for k,v in local[d].items() if k!=c} for d in watch}
+        rest={d:{k:v for k,v in local_groups[d].items() if k!=c} for d in watch}
         pulse=sector_pulse(watch,others,rest)
         group=pulse.get(industry)
         if not group or group.get('coverage')!='COMPLETE_5_10_20':continue
-        relative=sector_peer_diagnostics(watch,raw,membership,pulse,[c])[c]
+        relative=sector_peer_diagnostics(watch,local,local_groups,pulse,[c])[c]
         if any(relative['windows'].get(str(n),{}).get('issuer_vs_same_industry_mean_daily_pp') is None
                for n in (5,10,20)):continue
         result[c]=dict(industry=industry,peer_only=group,relative=relative)
@@ -296,7 +304,7 @@ def sector_excluding_self(folder,dates,view,codes,cutoff):
 
 def business_match(c,ref,sector,day,folder,cutoff):
     try:
-        if not ref or not (datetime.fromisoformat(ref["effective_at"]).utcoffset() is not None and datetime.fromisoformat(ref["published_at"])<=datetime.fromisoformat(ref["observed_at"])<=cutoff and
+        if not ref or not (datetime.fromisoformat(ref["effective_at"]).utcoffset() is not None and datetime.fromisoformat(ref["published_at"])<=datetime.fromisoformat(ref["observed_at"])<=min(cutoff,datetime.strptime(day,"%Y%m%d").replace(hour=15,minute=30,tzinfo=KST)) and
                 datetime.fromisoformat(ref["effective_at"]).astimezone(KST).strftime("%Y%m%d")<=day and
                 original(folder,ref["document_sha256"]) and business_source(folder,ref)):return False
     except (KeyError,TypeError,ValueError,AttributeError,OSError):return False

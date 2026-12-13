@@ -138,6 +138,10 @@ def reviewed(day,pin,days,cutoff):
     price={k:m[k] for k in ('price_scope','session','sources','export','manifest_sha256','price_set')}
     return price,t['rows'] if datetime.fromisoformat(t['observed_at'])<=cutoff else {}
 
+# KRX short name and KIND legal name, explicitly matched in the pinned company list.
+ALIASES={'005300':('롯데칠성','롯데칠성음료'),'004100':('태양금속','태양금속공업'),
+         '013580':('계룡건설','계룡건설산업'),'005380':('현대차','현대자동차')}
+
 def apply_peer(row,market,records):
     c=row['code']
     g=records.get(c)
@@ -145,10 +149,14 @@ def apply_peer(row,market,records):
         return None
     kind=row['issuer_findings'].get('snapshot',{})
     reason='KIND_MATCH_PENDING'
-    if (kind.get('name_matches') is True and kind.get('industry') in PAIRS.get(g['industry'],())
+    alias=ALIASES.get(c)
+    alias_ok=bool(alias and alias[0]==row['name'] and market=='KOSPI' and
+                  kind.get('signal_day')=='20261211' and kind.get('observed_date')=='20261213'
+                  and kind==load_snapshot('20261211')['rows'][c]['kind'])
+    if ((kind.get('name_matches') is True or alias_ok) and kind.get('industry') in PAIRS.get(g['industry'],())
             and c not in ('002790','0126Z0') and g['peer_only']['coverage']=='COMPLETE_5_10_20'):
         row.update(sector_relationship='OFFICIAL_BUSINESS_MATCH',sector_reference_only=kind['observed_date']>kind['signal_day'],sector_evidence=g['peer_only']['leading'])
-        reason='KIND_BUSINESS_REVIEWED'
+        reason='KIND_LEGAL_NAME_'+alias[1] if alias_ok else 'KIND_BUSINESS_REVIEWED'
     return dict(g,business_basis=reason,coverage=g['peer_only']['coverage'])
 
 def attach_halt(row,day,pin,market,cutoff):

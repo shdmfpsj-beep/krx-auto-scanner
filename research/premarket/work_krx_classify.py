@@ -84,6 +84,8 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
             hold.append('WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED')
         findings=r.get('issuer_findings',{})
         r['risk_scope']=remaining_core(observations if bound else {},findings)
+        if findings.get('periodic_check',{}).get('state')=='ANNUAL_VERSION_REVIEW':
+            hold.append('ANNUAL_VERSION_REVIEW')
         if findings.get('audit',{}).get('opinion')=='CONFLICT_REVIEW':
             hold.append('AUDIT_CONFLICT')
         if any(p.get('state')=='BELOW_CAPITAL_REVIEW' for p in findings.get('capital',{}).values()):

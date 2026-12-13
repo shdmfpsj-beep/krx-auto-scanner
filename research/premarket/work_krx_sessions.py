@@ -14,6 +14,7 @@ from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify,delivery
 from work_krx_dated import reviewed,apply_peer,attach_halt
+from work_krx_scope import periodic as check_periodic,describe
 from work_krx_snapshot import attach,load_snapshot
 from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
@@ -180,7 +181,12 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     independent=market_documents(official,day,pin,raw,min(now,datetime.fromisoformat(expiry)),
         ohlc=ohlc,dates=days,expiry=expiry) if official else {}
     saved,dated=reviewed(day,pin,days,min(now,datetime.fromisoformat(expiry)))
+    supplemental=load_snapshot(day)
     if not official:independent=saved
+    elif saved and 'session' not in read(official/'manifest.json') and 'official_api_definition' not in read(official/'manifest.json'):
+        independent.update(price_scope=saved['price_scope'],session=saved['session'])
+        independent['sources']['session']=saved['sources']['session']
+    describe(independent,days,expiry,supplemental)
     prices=independent.get('price_scope') or price_scope(independent,day,days)
     write(out/'continuity_review.json',dict(asof=day,source_sha256=pin,**scan_result))
     proof=dict(duplicate_scope_verified=history_proof['verified'] and
@@ -214,7 +220,6 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         except (KeyError,ValueError,TypeError,AttributeError,OSError,IndexError) as error:
             peers={};outside={};segments={};businesses={}
             write(out/'sector_issue.json',dict(status='UNSCORED',reason=type(error).__name__))
-    supplemental=load_snapshot(day)
     annual={}
     if periodic:
         from ultimate_daily_work import checked_json
@@ -246,6 +251,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
             row['event_review']['audit_basis']='ORIGINAL_TABLE'
         findings['notices']=notice_findings(c,day,row.get('event_review',{}).get('hits',[]),notice_folder,scan_result)
         row['issuer_findings']=findings
+        check_periodic(row,intake,day,min(now,datetime.fromisoformat(expiry)))
         row['geometry_sha256']=geometry_key(row,day,pin,expiry)
         attach(row,supplemental,day,pin,min(now,datetime.fromisoformat(expiry)))
         attach_halt(row,day,pin,raw[c][0],min(now,datetime.fromisoformat(expiry)))
@@ -303,6 +309,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         for item in result[bucket]:
             require(item.get('entry_quality') is not None,'MISSING_CONTEXT')
     contract=delivery(result,day,pin,proof)
+    contract["rights_scope"]=result["rights_scope"]=independent["rights_scope"]
     contract["price_scope"]=result["price_scope"]=prices
     require(not contract['trade_approved'] and not contract['live_delivery'],'DELIVERY')
     final={x['code']:x for x in result['candidate_disposition']}

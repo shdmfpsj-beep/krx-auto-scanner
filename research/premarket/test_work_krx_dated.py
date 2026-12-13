@@ -33,7 +33,7 @@ class Dated(unittest.TestCase):
             self.assertIsNone(apply_peer(x,'WRONG',self.groups))
             apply_peer(x,g['market'],self.groups)
             seen.append(x.get('sector_evidence'))
-        self.assertEqual((seen.count(True),seen.count(False),seen.count(None)),(1,23,7))
+        self.assertEqual((seen.count(True),seen.count(False),seen.count(None)),(1,27,3))
 
     def test_preview_rejects_other_day(self):
         contract=dict(asof=self.day,verified_panel=True,regular_session_certified=True,

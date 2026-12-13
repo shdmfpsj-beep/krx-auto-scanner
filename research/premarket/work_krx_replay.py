@@ -10,15 +10,17 @@ from work_krx_provenance import audit_details
 from work_krx_preview_gate import preview
 from ultimate_shadow_score import PROPOSED_WEIGHTS
 
-def replay(panel,analysis,decision):
+from work_krx_scope import periodic,scope
+from work_krx_light import cohort
+
+def replay(panel,analysis,decision,intake=None,official=None,manifest=None):
     d=checked(decision,DECISION)
     day,pin,expiry=d['asof'],d['source_sha256'],d['archive_expiry']
     days=panel_dates(panel,pin,day)
     t=checked(HOME/f'work_krx_dated_{day}.json',REVIEWED[day])
     now=datetime.fromisoformat('2026-12-14T03:32:00+09:00')
     saved,peers=reviewed(day,pin,days,now)
-    scope=saved['price_scope']
-    proof=dict(d['proof'],regular_session_certified=scope['asof_ohlc'])
+
     native=checked(analysis/'pool.json','f987a186000d2f0132c3849adacbd62a6a5461c7c9d103d0485934c7fe2320a7')
     pool={x['code']:x for x in native['candidates']}
     issuers=checked(analysis/'issuer.json','1f4ef1c41d9b5abc601de35965d39aa2344b43d15b670376f1c493169a4b9b65')
@@ -26,8 +28,15 @@ def replay(panel,analysis,decision):
     findings=checked(HOME/'WORK_EVIDENCE_20261211.json','b7ffdc60f6523d8226c58415c7c874a27b66c1fd0848221531bffe4ef127be92')
     records={x['code']:x['findings'] for x in findings['rows']}
     snapshot=load_snapshot(day)
-    raw={r['ISU_CD']:(r['MKT_NM'],int(r['TDD_CLSPRC'])) for p in panel.glob('*_bydd_trd_'+day+'.json')
+    ohlc={r['ISU_CD']:r for p in panel.glob('*_bydd_trd_'+day+'.json')
          for r in json.loads(p.read_bytes())['OutBlock_1']}
+    raw={c:(r['MKT_NM'],int(r['TDD_CLSPRC'])) for c,r in ohlc.items()}
+    market=scope(day,pin,days,raw,expiry,now,saved,official,manifest,snapshot,ohlc)
+    proof=dict(d['proof'],regular_session_certified=market['price_scope']['asof_ohlc'],
+               corporate_actions_certified=market.get('rights') is True)
+    checked(analysis/'public_statement_evidence.json','4d6d8c0f5fbda991125ee160798ba44960f5071e78d9f8e0158e566d4b511812')
+    if intake:checked(intake/'index.json','01cc06bc52992b65520705f6d55ded047b59b5cb9f31c42f83fe8d16f8e9192a')
+    finance=cohort(analysis,by,records,day,now)
     scan={}
     rows=[]
     prior={x['code']:x for x in d['candidate_disposition']}
@@ -47,6 +56,10 @@ def replay(panel,analysis,decision):
         x['issuer_findings']=records.get(c) or dict(audit=audit_details(by.get(c,{}),f,day),
                                                    capital=f.get('period_equity',{}))
         x['issuer_findings']['capital_screen']={k:f.get(k) for k in ('capital_krw','equity_krw','local_flags')}
+        if c in finance and finance[c]['statement']==f['statement']:
+            f['period_equity']=finance[c]['period_equity']
+            periodic(x,intake,day,now)
+        if c in market.get('unresolved',[]):x['rights_pending']=True
         attach(x,snapshot,day,pin,now)
         attach_halt(x,day,pin,raw[c][0],now)
         x['sector_peer_quality']=apply_peer(x,raw[c][0],peers)
@@ -54,11 +67,12 @@ def replay(panel,analysis,decision):
     result=classify(rows,scan,raw,set(d['duplicate_scope']['blocked_codes']),{},{},proof,day,pin,expiry,now.isoformat())
     if result['top'] or result['decision']!='HOLD':raise ValueError('REPLAY_CANNOT_AUTHORIZE')
     contract=delivery(result,day,pin,proof)
-    contract['price_scope']=scope
+    contract['price_scope']=market['price_scope']
+    contract['rights_scope']=market['rights_scope']
     try:
         preview(None,dict(asof=day),contract,{},now,(),{})
     except ValueError as e:
-        if str(e)!='MARKET_SCOPE':raise
+        if str(e) not in ('MARKET_SCOPE','SESSION','UNAPPROVED'):raise
         blocked=str(e)
     else:raise ValueError('PREFLIGHT_OPEN')
     out=[]
@@ -73,6 +87,7 @@ def replay(panel,analysis,decision):
         components=dict(before['components'],sector=pts)
         out.append(dict(code=c,name=x['name'],before=old['bucket'],after=x['bucket'],
             price_state=x['price_state'],nextgen=x.get('nextgen_entry_status'),weekly=x['weekly_context'],
+            core_pass=x['core_pass'],duplicate_clear_20d=x['duplicate_clear_20d'],market_evidence=x.get('market_evidence',{}),
             reasons=x['reasons'],core=x['risk_scope'],findings=x['issuer_findings'],sector=g,
             prior_points=before['observed_points'],prior_weight=before['observed_weight'],
             components=components,points=round(sum(a for a in components.values() if a is not None),3),
@@ -83,7 +98,13 @@ def replay(panel,analysis,decision):
 
 if __name__=='__main__':
     import sys
-    obj=replay(*map(Path,sys.argv[1:4]))
+    import argparse
+    cli=argparse.ArgumentParser()
+    cli.add_argument('--intake',type=Path)
+    cli.add_argument('--official',nargs=2)
+    args=cli.parse_args(sys.argv[5:])
+    opts=dict(official=Path(args.official[0]),manifest=args.official[1]) if args.official else {}
+    obj=replay(*map(Path,sys.argv[1:4]),intake=args.intake,**opts)
     Path(sys.argv[4]).write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
     print(obj['contract'],obj['after'],obj['preflight_block'])
     print(Counter(x['components']['sector'] for x in obj['rows']))
