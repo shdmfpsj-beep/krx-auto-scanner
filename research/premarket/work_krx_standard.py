@@ -105,6 +105,10 @@ def supplement(folder,rows,by,finance,day,blocked,now):
             f.update(capital_krw=capital,equity_krw=equity)
             if capital and equity is not None and equity>=capital and 'CAPITAL_REVIEW' in f['local_flags']:
                 f['local_flags'].remove('CAPITAL_REVIEW')
+            from work_krx_provenance import equity_screen
+            f['period_equity']['interim']=equity_screen(doc)
+            if f['period_equity']['interim']['state']=='BELOW_CAPITAL_REVIEW' and 'CAPITAL_REVIEW' not in f['local_flags']:
+                f['local_flags'].append('CAPITAL_REVIEW')
             f['finance']=points(doc,financial=str(r.get('industry_code',''))[:2] in ('64','65','66'))
             f['statement']={k:doc[k] for k in ('receipt','source_sha256','fiscal_year','closing_month',
                                               'statement_division','corp_code','report_code')}

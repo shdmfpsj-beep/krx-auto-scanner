@@ -77,6 +77,9 @@ def verified(raw,row,part,day,now):
         return None
     # Accept the IFRS operating-profit tag used by brokerages. Conflicting tags stay unknown.
     for item in rec['payload']['list']:
+        if (item.get('account_id') in ('ifrs-full_EquityAttributableToOwnersOfParent','ifrs-full_NoncontrollingInterests')
+                and item.get('sj_div')=='BS' and item.get('currency')=='KRW'):
+            doc['rows'].append(item)
         if (item.get('account_id')=='ifrs-full_ProfitLossFromOperatingActivities'
                 and item.get('sj_div') in ('IS','CIS') and item.get('currency')=='KRW'):
             doc['rows'].append(dict(item,account_id='dart_OperatingIncomeLoss'))
@@ -116,7 +119,10 @@ def assess(code,row,raw,day,now):
         if prior.get('row',{}).get('ticker')==code and not prior['row'].get('disclosure_version',{}).get('attachment_review_required'):
             previous=verified(prior['raw'],prior['row'],'interim',day,now)
     aux=points(recent,previous,financial=str(r.get('industry_code',''))[:2] in ('64','65','66'))
-    return dict(code=code,point_in_time_snapshot_verified=False,old=r.get('financial_verdict','NOT_REVIEWED'),old_missing=sorted(missing),
+    from work_krx_provenance import equity_screen
+    period_equity={'annual':equity_screen(annual),'interim':equity_screen(recent)}
+    if any(x['state']=='BELOW_CAPITAL_REVIEW' for x in period_equity.values()):flags.add('CAPITAL_REVIEW')
+    return dict(code=code,period_equity=period_equity,point_in_time_snapshot_verified=False,old=r.get('financial_verdict','NOT_REVIEWED'),old_missing=sorted(missing),
         retired=sorted(missing&RETIRED),debt_only=bool(missing and missing<=DEBT and not warnings),
         warnings=sorted(warnings),local_flags=sorted(flags),audit_original=audit_ok,audit_structured=structured,
         capital_krw=capital,equity_krw=equity,finance=aux,

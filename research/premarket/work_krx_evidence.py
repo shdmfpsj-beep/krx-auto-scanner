@@ -96,12 +96,21 @@ def timing(folder,code,f,day,now):
     except (KeyError,OSError,TypeError,ValueError,AttributeError) as err:
         return dict(eligible=False,reason=type(err).__name__+':'+str(err)[:55])
 
-def market_documents(folder,day,pin,raw,cutoff):
+def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None):
     """Read independent, hash-pinned normalized KRX source exports. No fallback to WORK's own OHLC."""
     result={'session':False,'rights':False,'unresolved':[],'sources':{}}
     for category in ('session','rights'):
         try:
             info=json.loads((folder/'manifest.json').read_bytes())
+            if category=='session' and 'official_api_definition' in info:
+                from work_krx_provenance import verify_spec
+                try:
+                    if (info['asof']==day and info['price_set']==pin and dates and
+                            verify_spec(folder,day,cutoff,info,dates)):
+                        result['session']=True
+                        result['sources']['session']='PINNED_KRX_ENDPOINT_DEFINITION'
+                        continue
+                except (KeyError,ValueError,OSError,TypeError,AttributeError):pass
             item=info[category]
             check(info['asof']==day and info['price_set']==pin and item['market_scope']==['KOSPI','KOSDAQ']
                   and item['asof']==day and item['complete'] is True and
@@ -113,17 +122,19 @@ def market_documents(folder,day,pin,raw,cutoff):
             check(doc['asof']==day and set(doc['rows'])==set(raw) and doc['kind']==category,
                   'MARKET_DOCUMENT_COVERAGE')
             if category=='session':
-                check(doc['basis']=='KRX_REGULAR_CLOSE' and all(
-                    (r['market'],r['close'])==raw[c] for c,r in doc['rows'].items()),'PRICE_MISMATCH')
+                from work_krx_provenance import FIELDS
+                check(doc['basis']=='KRX_REGULAR_OHLC' and ohlc and set(ohlc)==set(raw) and all(
+                    (r['market'],r['close'])==raw[c] and
+                    tuple(r[k] for k in ('open','high','low','close'))==tuple(int(ohlc[c][k]) for k in FIELDS)
+                    for c,r in doc['rows'].items()),'PRICE_MISMATCH')
             else:
                 check(doc['basis']=='KRX_EFFECTIVE_CORPORATE_ACTIONS' and all(
-                    r['market']==raw[c][0] and r['status'] in ('NO_EVENT','UNRESOLVED','EVENT')
-                    for c,r in doc['rows'].items()),'RIGHTS_SCOPE')
-                result['unresolved']=[c for c,r in doc['rows'].items() if r['status']!='NO_EVENT']
+                    isinstance(r,dict) and r.get('market')==raw[c][0] for c,r in doc['rows'].items()),'RIGHTS_SCOPE')
+                result['unresolved']=[c for c,r in doc['rows'].items() if r.get('status')!='NO_EVENT']
             result[category]=True
             result['sources'][category]=item['sha256']
         except (KeyError,ValueError,OSError,TypeError,AttributeError) as err:
-            result['sources'][category]=type(err).__name__
+            result['sources'][category]=str(err) if isinstance(err,ValueError) else type(err).__name__
     return result
 
 def sector_excluding_self(folder,dates,view,codes,cutoff):
@@ -198,7 +209,7 @@ def events(folder,code,meta,day,cutoff):
                 record=dict(date=x['rcept_dt'],receipt=x['rcept_no'],title=title)
                 if '잠정' in title and '실적' in title:
                     out['income_notices'].append(record)
-                if re.search('거래정지|관리종목|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|주식분할|주식병합|감사의견',title):
+                if re.search('거래정지|거래재개|관리종목|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|주식분할|주식병합|감사의견',re.sub(r'\s+','',title)):
                     out['hits'].append(record)
         except (AttributeError,KeyError,TypeError,ValueError,OSError):
             out['coverage'][kind]='UNVERIFIED'

@@ -1,6 +1,7 @@
 """WORK scoring fork of DOTS 0b855f6 classify. No legacy financial approval or reranking."""
 from collections import Counter, defaultdict
 from math import isfinite
+from work_krx_provenance import remaining_core
 from ultimate_daily_work import (timestamp, KST, evidence_valid, OFFICIAL_DART, valid_prices, excluded_business, geometry_key,
                                  CORE, READY, NO_SEND)
 from ultimate_shadow_score import score, with_finance
@@ -63,15 +64,15 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
             veto.append('EXISTING_CORE_RISK_VETO')
         elif 'HARD_FINANCIAL_OR_LISTING_RISK' in r['reasons']:
             veto.append('EXISTING_CORE_RISK_VETO')
-        if not market_verified:
-            technical_reasons.append('MARKET_OR_DUPLICATE_SCOPE_UNVERIFIED')
+        for field in ('regular_session_certified','corporate_actions_certified','duplicate_scope_verified'):
+            if proof.get(field) is not True:
+                technical_reasons.append('MISSING_'+field.upper())
         if not active:
             technical_reasons.append('EXPIRED_SIGNAL')
         hold=[]
         if listing.get(code)!='CLEAR':
             hold.append('DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED')
         if r.get('rights_pending'):hold.append('CORPORATE_ACTION_UNRESOLVED')
-        r['technical_research_only']=bool(state in READY and active and not veto)
         packet=risk.get(code)
         bound=(packet and packet['geometry_sha256']==geometry_key(original,asof,raw_sha,expiry))
         if bound:
@@ -80,6 +81,13 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
             hold.extend(k.upper()+'_UNVERIFIED' for k in sorted(CORE-observations.keys()))
         else:
             hold.append('WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED')
+        findings=r.get('issuer_findings',{})
+        r['risk_scope']=remaining_core(observations if bound else {},findings)
+        if findings.get('audit',{}).get('opinion')=='CONFLICT_REVIEW':
+            hold.append('AUDIT_CONFLICT')
+        if any(p.get('state')=='BELOW_CAPITAL_REVIEW' for p in findings.get('capital',{}).values()):
+            hold.append('OWNER_EQUITY_BELOW_CAPITAL')
+        r['technical_research_only']=bool(state in READY and active and not veto)
         local=r['work_finance']['local_flags']
         if 'ATTACHMENT_AMENDMENT_CONTENT_REVIEW' in local:
             hold.append('UNRESOLVED_AMENDMENT')

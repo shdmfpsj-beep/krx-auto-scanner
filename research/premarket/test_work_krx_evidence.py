@@ -49,18 +49,20 @@ class Tests(TestCase):
             p=Path(tmp); raw={'000001':('KOSPI',10),'000002':('KOSDAQ',12)}
             day='20261211'
             info=dict(asof=day,price_set='a'*64)
-            for k,basis in [('session','KRX_REGULAR_CLOSE'),('rights','KRX_EFFECTIVE_CORPORATE_ACTIONS')]:
-                doc=dict(asof=day,basis=basis,kind=k,rows={c:dict(market=m,close=v,status='EVENT' if v==10 else 'NO_EVENT') for c,(m,v) in raw.items()})
+            for k,basis in [('session','KRX_REGULAR_OHLC'),('rights','KRX_EFFECTIVE_CORPORATE_ACTIONS')]:
+                doc=dict(asof=day,basis=basis,kind=k,rows={c:dict(market=m,open=v,high=v,low=v,close=v,status='EVENT' if v==10 else 'NO_EVENT') for c,(m,v) in raw.items()})
                 buf=json.dumps(doc).encode()
                 (p/(k+'.json')).write_bytes(buf)
                 info[k]=dict(asof=day,market_scope=['KOSPI','KOSDAQ'],complete=True,url='https://data.krx.co.kr/fixture',
                     observed_at='2026-12-12T09:00:00+09:00',sha256=sha256(buf).hexdigest())
             (p/'manifest.json').write_text(json.dumps(info))
-            a=market_documents(p,day,'a'*64,raw,datetime.now(timezone.utc))
+            from work_krx_provenance import FIELDS
+            ohlc={c:dict.fromkeys(FIELDS,v) for c,(m,v) in raw.items()}
+            a=market_documents(p,day,'a'*64,raw,datetime.now(timezone.utc),ohlc=ohlc)
             self.assertTrue(a['session'] and a['rights'])
             self.assertEqual(a['unresolved'],['000001'])
-            raw['000001']=('KOSPI',11)
-            self.assertFalse(market_documents(p,day,'a'*64,raw,datetime.now(timezone.utc))['session'])
+            ohlc['000001']['TDD_HGPRC']=12
+            self.assertFalse(market_documents(p,day,'a'*64,raw,datetime.now(timezone.utc),ohlc=ohlc)['session'])
     def test_peer_only(self):
         from work_krx_evidence import sector_excluding_self
         import io,zipfile
