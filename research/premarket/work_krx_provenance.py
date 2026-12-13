@@ -68,6 +68,59 @@ def verify_spec(folder,day,cutoff,manifest,dates):
                 not any(v in line for v in ('정규시장','정규매매시간','regular session'))):return False
     return True
 
+def annual_table(issuer,receipt,asof):
+    """Read the existing note extractor's audit table only. Do not run note analysis."""
+    try:
+        note=issuer['note_normalization']
+        identity=note['identity']
+        a=note['audit']
+        src,=[o for o in issuer['source_observations'] if o.get('identity')==
+              dict(endpoint='document.xml',receipt=receipt,report='11011')]
+        if not (note['state']=='VALIDATED_ORIGINAL_NOTE_EVIDENCE' and not note['errors']
+            and identity['ticker']==issuer['ticker'] and identity['corp_code']==issuer['corp_code']
+            and identity['receipt_no']==receipt==issuer['disclosure_version']['financial_receipt']
+            and identity['fiscal_year']==issuer['annual_fiscal_year'] and identity['report_code']=='11011'
+            and identity['division']==issuer['statement_division']=='CFS'
+            and identity['filing_date'].replace('-','')==receipt[:8]<asof
+            and a['scope']=='연결감사보고서' and '당기' in a['period_label']
+            and src['state'] in ('FETCH','CACHE_HIT') and re.fullmatch('[a-f0-9]{64}',src['sha256'])
+            and datetime.fromisoformat(src['observed_at']).utcoffset() is not None):
+            return None
+        blank={'-','해당사항없음','해당없음','없음','특기사항없음'}
+        clean=lambda t:re.sub(r'\s+','',t).strip('"') in blank
+        clean_opinion=a['opinion'] in ('적정','적정의견')
+        return dict(basis='ANNUAL_ORIGINAL_TABLE_EXTRACT',receipt=receipt,source_sha256=src['sha256'],
+            observed_at=src['observed_at'],corp_code=identity['corp_code'],division='CFS',
+            fiscal_year=identity['fiscal_year'],original_table=a,
+            opinion='UNQUALIFIED_RECORDED' if clean_opinion else 'CONFLICT_REVIEW',
+            going_concern='NO_UNCERTAINTY_IN_TABLE' if clean(a['going_concern']) else 'REVIEW',
+            emphasis_review=not clean(a['emphasis']))
+    except (ValueError,TypeError,KeyError,AttributeError):
+        return None
+
+def reuse_annual(archive,code,meta,chain,periodic,cutoff):
+    """Carry only observations across days. Never copy a clearance or override a current report."""
+    try:
+        if not chain.get('eligible') or not meta:return None
+        prior=archive[code]
+        q,body,observed=periodic['dart_'+code]
+        receipt=prior['receipt']
+        if not (q['corp_code']==meta['corp_code']==prior['corp_code'] and
+                meta['statement_division']==prior['division'] and int(meta['fiscal_year'])==prior['fiscal_year']+1
+                and q['bgn_de']<=receipt[:8] and q['last_reprt_at']=='N' and q['pblntf_ty']=='A'
+                and chain['receipt']==meta['receipt'] and chain['statement_hash']==meta['source_sha256']
+                and datetime.fromisoformat(prior['observed_at'])<=datetime.fromisoformat(observed)<=cutoff
+                and body['status']=='000' and int(body['total_page'])==int(body['page_no'])==1
+                and int(body['total_count'])==len(body['list'])):return None
+        annual=[x for x in body['list'] if '사업보고서' in x['report_nm'] and x['rcept_dt']>=receipt[:8]]
+        row,=annual
+        if (row['rcept_no']==receipt and row['rcept_dt']==receipt[:8] and row['stock_code']==code
+            and row['corp_code']==prior['corp_code'] and '정정' not in row['report_nm']
+            and not row.get('rm','').strip('연 ') and str(prior['fiscal_year'])+'.12' in row['report_nm']):
+            return dict(prior,rechecked_at=observed)
+    except (ValueError,TypeError,KeyError,AttributeError):pass
+    return None
+
 def audit_details(issuer,f,day):
     a=issuer.get('audit') or {}
     ev=a.get('original_document_evidence') or {}
@@ -77,6 +130,11 @@ def audit_details(issuer,f,day):
             issuer.get('ticker')==f['code'] and not (issuer.get('disclosure_version') or {}).get('attachment_review_required')):
         return base
     if a.get('state') in ('FAIL','RISK'):return dict(base,opinion='CONFLICT_REVIEW',receipt=receipt)
+    if f.get('audit_original') or f.get('audit_structured'):
+        table=annual_table(issuer,receipt,day)
+        if table:
+            if ev and ev.get('sha256')!=table['source_sha256']:return dict(base,opinion='CONFLICT_REVIEW')
+            return table
     if f.get('audit_original') and ev.get('opinion')=='적정의견' and ev.get('receipt_no')==receipt:
         return dict(basis='ANNUAL_ORIGINAL_TABLE_EXTRACT',opinion='UNQUALIFIED_RECORDED',
                     going_concern='NO_UNCERTAINTY_IN_TABLE' if ev.get('going_concern')=='-' else 'UNVERIFIED',

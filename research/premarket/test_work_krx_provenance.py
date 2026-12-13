@@ -50,3 +50,32 @@ class Evidence(unittest.TestCase):
             proof['corporate_actions_certified']=False
             self.assertEqual(run()['decision'],'HOLD')
             self.assertEqual(run()['top'],[])
+
+class AnnualReuse(unittest.TestCase):
+    def test_annual_cache_scope(self):
+        from datetime import datetime
+        import json
+        from pathlib import Path
+        from work_krx_provenance import reuse_annual
+        archive=json.loads(Path(__file__).with_name('work_annual_tables_20261211.json').read_bytes())['tables']
+        code='011210'
+        a=archive[code]
+        now='2026-12-13T12:00:00+09:00'
+        meta=dict(corp_code=a['corp_code'],statement_division='CFS',fiscal_year='2026',receipt='20261113000731',source_sha256='f'*64)
+        chain=dict(eligible=True,receipt=meta['receipt'],statement_hash=meta['source_sha256'])
+        q=dict(corp_code=a['corp_code'],bgn_de='20250601',last_reprt_at='N',pblntf_ty='A')
+        row=dict(stock_code=code,corp_code=a['corp_code'],rcept_dt=a['receipt'][:8],rcept_no=a['receipt'],report_nm='사업보고서 (2025.12)')
+        body=dict(status='000',total_page=1,page_no=1,total_count=1,list=[row])
+        def read():return reuse_annual(archive,code,meta,chain,{'dart_'+code:(q,body,now)},datetime.fromisoformat(now))
+        self.assertEqual(read()['receipt'],a['receipt'])
+        row['report_nm']='[첨부정정]사업보고서 (2025.12)'
+        self.assertIsNone(read())
+        row['report_nm']='사업보고서 (2025.12)'
+        meta['statement_division']='OFS'
+        self.assertIsNone(read())
+        meta['statement_division']='CFS'
+        body['total_page']=2
+        self.assertIsNone(read())
+        body['total_page']=1
+        chain['eligible']=False
+        self.assertIsNone(read())

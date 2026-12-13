@@ -13,7 +13,7 @@ from work_krx_capture_clock import approved_capture_start
 from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify
-from work_krx_provenance import market_scan,issuer_findings,notice_findings
+from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
 from work_krx_evidence import scoped_risks,technical_row,events,history_check, timing, market_documents, sector_excluding_self, business_match
 from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified
@@ -222,6 +222,14 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         except (KeyError,ValueError,TypeError,AttributeError,OSError,IndexError) as error:
             peers={};outside={};segments={};businesses={}
             write(out/'sector_issue.json',dict(status='UNSCORED',reason=type(error).__name__))
+    annual={}
+    if periodic:
+        from ultimate_daily_work import checked_json
+        try:
+            annual=checked_json(Path(__file__).with_name('work_annual_tables_20261211.json'),
+                '4104226c6831e69df57cd982ce04b54edd9903f9e93111bd86820a253dc70b80')['tables']
+        except (OSError,KeyError,ValueError):
+            write(out/'annual_cache_issue.json',dict(status='NOT_REUSED'))
     for c,row in rows.items():
         f=finance[c]
         if intake:
@@ -236,6 +244,13 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
                 'STRUCTURED_ONLY' if f['audit_structured'] else 'UNVERIFIED')
             row['event_review']['capital_review']='BASIC_ONLY' if 'CAPITAL_REVIEW' not in f['local_flags'] else 'UNVERIFIED'
         findings=issuer_findings(row,by.get(c,{}),scan_result,day)
+        if c not in by and findings['audit']['basis']=='NO_USABLE_RECORD':
+            prior=reuse_annual(annual,c,meta,f.get('version_check',{}),periodic,min(now,datetime.fromisoformat(expiry)))
+            if prior:
+                findings['audit']=prior
+                if 'event_review' in row:row['event_review']['audit_basis']='RECHECKED_ANNUAL_TABLE'
+        elif findings['audit']['basis']=='ANNUAL_ORIGINAL_TABLE_EXTRACT' and 'event_review' in row:
+            row['event_review']['audit_basis']='ORIGINAL_TABLE'
         findings['notices']=notice_findings(c,day,row.get('event_review',{}).get('hits',[]),notice_folder,scan_result)
         row['issuer_findings']=findings
         if c in outside:
