@@ -133,6 +133,49 @@ def business_source(folder,ref):
         and all(source[k]==ref[k] for k in ('corp_name','code','industry','major_products','published_at','effective_at'))
         and ref['receipt'][:8]==datetime.fromisoformat(ref['published_at']).astimezone(KST).strftime('%Y%m%d'))
 
+def historical_prices(folder,item,day,cutoff,ohlc):
+    """Read an independently reviewed MDCSTAT015 export, never issue a network request.
+    The CSV has no inherent query date. Require its original dated download receipt.
+    """
+    import csv,io
+    from work_krx_provenance import FIELDS
+    check(item['url']=='https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015'
+          and original(folder,item['download_receipt_sha256']),'NO_EXPORT_RECEIPT')
+    ticket=json.loads((folder/item['download_receipt_sha256']).read_bytes())
+    observed=datetime.fromisoformat(item['observed_at'])
+    check(ticket['screenId']=='MDCSTAT015' and ticket['trdDd']==day and ticket['mktId']=='ALL'
+          and ticket['sha256']==item['sha256'] and ticket['observed_at']==item['observed_at']
+          and ticket['share']=='1' and ticket['money']=='1' and observed.utcoffset() is not None
+          and day<observed.astimezone(KST).strftime('%Y%m%d') and observed<=cutoff,'QUERY_DATE_OR_UNITS')
+    blob=(folder/'session.csv').read_bytes()
+    check(sha256(blob).hexdigest()==item['sha256'],'CSV_HASH')
+    try:text=blob.decode('utf-8-sig')
+    except UnicodeDecodeError:text=blob.decode('cp949')
+    reader=csv.DictReader(io.StringIO(text,newline=''),strict=True)
+    names=reader.fieldnames or []
+    check(len(names)==len(set(names)) and set('종목코드 시장구분 시가 고가 저가 종가 거래량 거래대금'.split())<=set(names),'CSV_HEADERS')
+    def integer(value):
+        check(re.fullmatch(r'(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)',value),'INVALID_NUMBER')
+        return int(value.replace(',',''))
+    seen=set()
+    mismatch={'ACC_TRDVOL':0,'ACC_TRDVAL':0}
+    for row in reader:
+        code=row['종목코드']
+        m=row['시장구분']
+        if m=='KONEX' and code not in ohlc:continue
+        if m=='KOSDAQ GLOBAL':m='KOSDAQ'
+        check(code not in seen and code in ohlc and None not in row,'UNKNOWN_OR_DUPLICATE')
+        source=ohlc[code]
+        check((source['ISU_CD'],source['BAS_DD'],source['MKT_NM'])==(code,day,m)
+            and all(integer(row[k])==int(source[f]) for k,f in zip(('시가','고가','저가','종가'),FIELDS)),
+            'PRICE_MISMATCH')
+        seen.add(code)
+        for label,key in [('거래량','ACC_TRDVOL'),('거래대금','ACC_TRDVAL')]:
+            mismatch[key]+=integer(row[label])!=int(source[key])
+    check(seen and seen==set(ohlc),'INCOMPLETE_EXPORT')
+    return dict(day=day,rows=len(seen),activity_basis='SCREEN_ALL_TRADES_API_SCOPE_UNVERIFIED',
+                activity_mismatches=mismatch)
+
 def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=None):
     """Read independent, hash-pinned normalized KRX source exports. No fallback to WORK's own OHLC."""
     result={'session':False,'rights':False,'unresolved':[],'sources':{}}
@@ -153,6 +196,15 @@ def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=Non
                   and item['asof']==day and item['complete'] is True and
                   re.fullmatch(r'https://(?:kind|data)\.krx\.co\.kr/[^\s]+',item['url'])
                   and datetime.fromisoformat(item['observed_at'])<=cutoff,'MARKET_DOCUMENT_SCOPE')
+            if category=='session' and item.get('format')=='MDCSTAT015_CSV':
+                import csv
+                check(ohlc and set(ohlc)==set(raw) and all(
+                    raw[c]==(r['MKT_NM'],int(r['TDD_CLSPRC'])) for c,r in ohlc.items()),'PRICE_SCOPE')
+                try:result['export']=historical_prices(folder,item,day,cutoff,ohlc)
+                except csv.Error as error:raise ValueError('INVALID_CSV') from error
+                result['session']=True
+                result['sources']['session']=item['sha256']
+                continue
             data=(folder/(category+'.json')).read_bytes()
             check(sha256(data).hexdigest()==item['sha256'],'MARKET_DOCUMENT_HASH')
             doc=json.loads(data)

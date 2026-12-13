@@ -191,3 +191,34 @@ class Reuse(TestCase):
             recent.update(rcept_no='20261111000002',rcept_dt='20261111')
             self.assertNotEqual(read()['row']['interim_receipt_no'],first['row']['interim_receipt_no'])
             self.assertEqual(client.get.call_count,5)
+
+class HistoricalExport(TestCase):
+    def test_date_and_market_coverage(self):
+        # Artificial format fixture only, never used by daily analysis.
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); day='20261211'; pin='b'*64
+            head='종목코드,시장구분,시가,고가,저가,종가,거래량,거래대금\n'
+            rows='000001,KOSPI,9,11,8,10,3,30\n0126Z0,KOSDAQ,9,11,8,10,4,40\n'
+            raw={'000001':('KOSPI',10),'0126Z0':('KOSDAQ',10)}
+            native={c:dict(ISU_CD=c,BAS_DD=day,MKT_NM=m,TDD_OPNPRC='9',TDD_HGPRC='11',
+                  TDD_LWPRC='8',TDD_CLSPRC='10',ACC_TRDVOL='3',ACC_TRDVAL='30') for c,(m,v) in raw.items()}
+            def run(content=rows,query=day,stamp='2026-12-12T10:00:00+09:00'):
+                data=(head+content).encode('cp949')
+                (p/'session.csv').write_bytes(data)
+                ticket=dict(screenId='MDCSTAT015',trdDd=query,mktId='ALL',share='1',money='1',
+                            observed_at=stamp,sha256=sha256(data).hexdigest())
+                t=json.dumps(ticket).encode(); h=sha256(t).hexdigest()
+                (p/h).write_bytes(t)
+                item=dict(format='MDCSTAT015_CSV',asof=day,market_scope=['KOSPI','KOSDAQ'],complete=True,
+                     observed_at=stamp,sha256=ticket['sha256'],download_receipt_sha256=h,
+                     url='https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015')
+                (p/'manifest.json').write_text(json.dumps(dict(asof=day,price_set=pin,session=item)))
+                return market_documents(p,day,pin,raw,datetime.fromisoformat('2026-12-13T00:00:00+09:00'),ohlc=native)
+            a=run()
+            self.assertTrue(a['session'])
+            self.assertFalse(a['rights'])
+            self.assertEqual(a['export']['activity_mismatches']['ACC_TRDVAL'],1)
+            self.assertFalse(run(query='20261210')['session'])
+            self.assertFalse(run(stamp='2026-12-11T17:00:00+09:00')['session'])
+            for bad in (rows*2,rows.splitlines()[0],rows.replace(',11,',',12,'),rows.replace('0126Z0','012600')):
+                self.assertFalse(run(bad)['session'])
