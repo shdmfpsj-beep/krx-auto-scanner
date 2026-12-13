@@ -1,0 +1,376 @@
+{
+  "asof": "20261211",
+  "source_sha256": "72d7a4abb84555e7d92db7a4edca86f3237d7e16f29933ebc7f3e689f5c63b15",
+  "source_run": 49060389236,
+  "artifacts": {
+    "16652973229": "ded59a5219e754e0c36abdbf7bb3d861cc6fdead55dcca4260e7e43b8687d6ee",
+    "16614986547": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
+    "16614474159": "fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be",
+    "16653092613": "b0a3c48e10cbfdee95e5537dc79246e8b5c7a1d1b575cf91453483e4c64f8f6b",
+    "16654243306": "05550cf96957d1e5846c6242a4ab839f8f2eb72e5894c3d1ad5b36cc09b8ed88"
+  },
+  "scope": "EVIDENCE_ONLY_SAVED_PRICE_STATES",
+  "market": {
+    "duplicate_scope_verified": true,
+    "regular_session_certified": false,
+    "corporate_actions_certified": false
+  },
+  "latest_continuity_counts": {
+    "SHARES_CHANGED": 18,
+    "BASE_PRICE_BREAK": 2,
+    "NO_SAME_MARKET_PRIOR": 1
+  },
+  "flagged_codes": 20,
+  "rows": [
+    {
+      "code": "473980",
+      "name": "노머스",
+      "price_state": "ENTRY_READY",
+      "prior": "REVIEW",
+      "pending": [
+        "DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED",
+        "WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_CORPORATE_ACTIONS_CERTIFIED"
+      ],
+      "findings": {
+        "audit": {
+          "basis": "ANNUAL_ORIGINAL_TABLE_EXTRACT",
+          "opinion": "UNQUALIFIED_RECORDED",
+          "going_concern": "NO_UNCERTAINTY_IN_TABLE",
+          "receipt": "20260324001029",
+          "source_sha256": "bf2f5fbbe944b5c6475f450fc684ee955f0c6c341c7f2b142bbb2b50451be230"
+        },
+        "capital": {
+          "annual": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 103698769077,
+            "capital_krw": 5504661000,
+            "receipt": "20260324001029",
+            "division": "CFS"
+          },
+          "interim": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 121453725975,
+            "capital_krw": 5529661000,
+            "receipt": "20261116001035",
+            "division": "CFS"
+          }
+        },
+        "continuity": [],
+        "asof_flags": [],
+        "insolvency": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "delisting": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "management": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "halt": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "rights": {
+          "status": "NOTICE_REVIEW",
+          "receipts": [
+            "20260708900251",
+            "20260629901294",
+            "20260629900568",
+            "20260626900402"
+          ]
+        },
+        "notices": []
+      },
+      "risk_scope": {
+        "annual_table_observations": [
+          "audit_opinion",
+          "going_concern"
+        ],
+        "independently_clear": [],
+        "unresolved": [
+          "audit_opinion",
+          "capital_impairment",
+          "delisting_risk",
+          "going_concern",
+          "insolvency"
+        ]
+      },
+      "after": "REVIEW",
+      "nextgen_entry_status": "ENTRY_READY"
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "price_state": "NEAR_ENTRY",
+      "prior": "REVIEW",
+      "pending": [
+        "DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED",
+        "WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_CORPORATE_ACTIONS_CERTIFIED"
+      ],
+      "findings": {
+        "audit": {
+          "basis": "ANNUAL_ORIGINAL_TABLE_EXTRACT",
+          "opinion": "UNQUALIFIED_RECORDED",
+          "going_concern": "NO_UNCERTAINTY_IN_TABLE",
+          "receipt": "20260323000620",
+          "source_sha256": "b49778b5725f735f87bdac1291b93a32873a411c6a343c9192cd3194de55a105"
+        },
+        "capital": {
+          "annual": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 1092384070191,
+            "capital_krw": 192631560000,
+            "receipt": "20260323000620",
+            "division": "CFS"
+          },
+          "interim": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 1235748691617,
+            "capital_krw": 192631560000,
+            "receipt": "20261116000490",
+            "division": "CFS"
+          }
+        },
+        "continuity": [],
+        "asof_flags": [],
+        "insolvency": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "delisting": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "management": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "halt": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "rights": {
+          "status": "NOTICE_REVIEW",
+          "receipts": [
+            "20261208800677",
+            "20261208800676",
+            "20260929800590",
+            "20260428800321"
+          ]
+        },
+        "notices": [
+          {
+            "receipt": "20261208800677",
+            "source_sha256": "824d9ad238e9c7e5c7fc771f6c2ac20037cc04dccc7585e87312e2d2221846bb",
+            "finding": "FUTURE_RECORD_DATE_ONLY",
+            "record_date": "2026-12-31"
+          }
+        ]
+      },
+      "risk_scope": {
+        "annual_table_observations": [
+          "audit_opinion",
+          "going_concern"
+        ],
+        "independently_clear": [],
+        "unresolved": [
+          "audit_opinion",
+          "capital_impairment",
+          "delisting_risk",
+          "going_concern",
+          "insolvency"
+        ]
+      },
+      "after": "REVIEW",
+      "nextgen_entry_status": "NEAR_ENTRY"
+    },
+    {
+      "code": "011210",
+      "name": "현대위아",
+      "price_state": "NEAR_ENTRY",
+      "prior": "REVIEW",
+      "pending": [
+        "DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED",
+        "WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_CORPORATE_ACTIONS_CERTIFIED"
+      ],
+      "findings": {
+        "audit": {
+          "opinion": "UNQUALIFIED_RECORDED",
+          "going_concern": "UNVERIFIED",
+          "basis": "STRUCTURED_ONLY",
+          "receipt": "20260317000785"
+        },
+        "capital": {
+          "annual": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 3610648000000,
+            "capital_krw": 135975000000,
+            "receipt": "20260317000785",
+            "division": "CFS"
+          },
+          "interim": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 3620355000000,
+            "capital_krw": 135975000000,
+            "receipt": "20261113000731",
+            "division": "CFS"
+          }
+        },
+        "continuity": [],
+        "asof_flags": [],
+        "insolvency": {
+          "status": "NO_ROWS_RETURNED",
+          "receipts": []
+        },
+        "delisting": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "management": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "halt": {
+          "status": "NOTICE_REVIEW",
+          "receipts": [
+            "20261019800141"
+          ]
+        },
+        "rights": {
+          "status": "NOTICE_REVIEW",
+          "receipts": [
+            "20261019800162",
+            "20260130800400"
+          ]
+        },
+        "notices": [
+          {
+            "receipt": "20261019800141",
+            "source_sha256": "1d2d829a89384da43622b0d767147058a42b8c62843a462ccbe0b10f9c62331f",
+            "finding": "THIS_HALT_ENDED",
+            "release_kst": "2026-10-19T10:49:00"
+          }
+        ]
+      },
+      "risk_scope": {
+        "annual_table_observations": [
+          "audit_opinion"
+        ],
+        "independently_clear": [],
+        "unresolved": [
+          "audit_opinion",
+          "capital_impairment",
+          "delisting_risk",
+          "going_concern",
+          "insolvency"
+        ]
+      },
+      "after": "REVIEW",
+      "nextgen_entry_status": "NEAR_ENTRY"
+    },
+    {
+      "code": "039130",
+      "name": "하나투어",
+      "price_state": "NEAR_ENTRY",
+      "prior": "REVIEW",
+      "pending": [
+        "DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED",
+        "WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_CORPORATE_ACTIONS_CERTIFIED"
+      ],
+      "findings": {
+        "audit": {
+          "opinion": "UNQUALIFIED_RECORDED",
+          "going_concern": "UNVERIFIED",
+          "basis": "STRUCTURED_ONLY",
+          "receipt": "20260319001345"
+        },
+        "capital": {
+          "annual": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 147540834352,
+            "capital_krw": 8019592500,
+            "receipt": "20260319001345",
+            "division": "CFS"
+          },
+          "interim": {
+            "state": "NO_DEFICIT_IN_STATEMENT",
+            "owners_equity_krw": 145661340423,
+            "capital_krw": 8019592500,
+            "receipt": "20261116000897",
+            "division": "CFS"
+          }
+        },
+        "continuity": [
+          {
+            "day": "20261104",
+            "flags": [
+              "SHARES_CHANGED"
+            ],
+            "prior": 15489932,
+            "current": 14665179
+          }
+        ],
+        "asof_flags": [],
+        "insolvency": {
+          "status": "NO_ROWS_RETURNED",
+          "receipts": []
+        },
+        "delisting": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "management": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "halt": {
+          "status": "NO_MATCH_IN_TITLES",
+          "receipts": []
+        },
+        "rights": {
+          "status": "NOTICE_REVIEW",
+          "receipts": [
+            "20261006800368",
+            "20260707800608"
+          ]
+        },
+        "notices": [
+          {
+            "receipt": "20261006800368",
+            "source_sha256": "9cfc4112ce9a6e72518c1b10d9983b003672ea55bf112209cf27e5de8d3224b2",
+            "finding": "CANCELLATION_QTY_MATCH_ONLY",
+            "quantity": 824753,
+            "share_change_day": "20261104"
+          }
+        ]
+      },
+      "risk_scope": {
+        "annual_table_observations": [
+          "audit_opinion"
+        ],
+        "independently_clear": [],
+        "unresolved": [
+          "audit_opinion",
+          "capital_impairment",
+          "delisting_risk",
+          "going_concern",
+          "insolvency"
+        ]
+      },
+      "after": "REVIEW",
+      "nextgen_entry_status": "WATCH"
+    }
+  ],
+  "decision": "HOLD"
+}
