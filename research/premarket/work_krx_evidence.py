@@ -137,8 +137,6 @@ def historical_prices(folder,item,day,cutoff,ohlc):
     """Read an independently reviewed MDCSTAT015 export, never issue a network request.
     The CSV has no inherent query date. Require its original dated download receipt.
     """
-    import csv,io
-    from work_krx_provenance import FIELDS
     check(item['url']=='https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015'
           and original(folder,item['download_receipt_sha256']),'NO_EXPORT_RECEIPT')
     ticket=json.loads((folder/item['download_receipt_sha256']).read_bytes())
@@ -149,6 +147,14 @@ def historical_prices(folder,item,day,cutoff,ohlc):
           and day<observed.astimezone(KST).strftime('%Y%m%d') and observed<=cutoff,'QUERY_DATE_OR_UNITS')
     blob=(folder/'session.csv').read_bytes()
     check(sha256(blob).hexdigest()==item['sha256'],'CSV_HASH')
+    result=compare_prices(blob,day,ohlc)
+    check(result['missing']==0,'INCOMPLETE_EXPORT')
+    return result
+
+def compare_prices(blob,day,ohlc):
+    # Measured overlap only. Never treat an incomplete CSV as market evidence.
+    import csv,io
+    from work_krx_provenance import FIELDS
     try:text=blob.decode('utf-8-sig')
     except UnicodeDecodeError:text=blob.decode('cp949')
     reader=csv.DictReader(io.StringIO(text,newline=''),strict=True)
@@ -172,8 +178,8 @@ def historical_prices(folder,item,day,cutoff,ohlc):
         seen.add(code)
         for label,key in [('거래량','ACC_TRDVOL'),('거래대금','ACC_TRDVAL')]:
             mismatch[key]+=integer(row[label])!=int(source[key])
-    check(seen and seen==set(ohlc),'INCOMPLETE_EXPORT')
-    return dict(day=day,rows=len(seen),activity_basis='SCREEN_ALL_TRADES_API_SCOPE_UNVERIFIED',
+    check(seen,'EMPTY_EXPORT')
+    return dict(day=day,rows=len(seen),missing=len(set(ohlc)-seen),activity_basis='SCREEN_ALL_TRADES_API_SCOPE_UNVERIFIED',
                 activity_mismatches=mismatch)
 
 def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=None):

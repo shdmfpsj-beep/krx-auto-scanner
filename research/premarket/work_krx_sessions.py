@@ -13,6 +13,7 @@ from work_krx_capture_clock import approved_capture_start
 from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify
+from work_krx_snapshot import attach,load_snapshot
 from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
 from work_krx_evidence import scoped_risks,technical_row,events,history_check, timing, market_documents, sector_excluding_self, business_match
@@ -222,6 +223,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         except (KeyError,ValueError,TypeError,AttributeError,OSError,IndexError) as error:
             peers={};outside={};segments={};businesses={}
             write(out/'sector_issue.json',dict(status='UNSCORED',reason=type(error).__name__))
+    supplemental=load_snapshot(day)
     annual={}
     if periodic:
         from ultimate_daily_work import checked_json
@@ -253,6 +255,8 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
             row['event_review']['audit_basis']='ORIGINAL_TABLE'
         findings['notices']=notice_findings(c,day,row.get('event_review',{}).get('hits',[]),notice_folder,scan_result)
         row['issuer_findings']=findings
+        row['geometry_sha256']=geometry_key(row,day,pin,expiry)
+        attach(row,supplemental,day,pin,min(now,datetime.fromisoformat(expiry)))
         if c in outside:
             group=outside[c]
             peers[c]=group
@@ -267,7 +271,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         if c in invalid:findings['packet_error']=invalid[c]
         packet=risk.get(c,{})
         row['market_pending']=['halt','management','delisting','rights']
-        if packet and packet.get('geometry_sha256')==geometry_key(row,day,pin,expiry):
+        if packet and packet.get('geometry_sha256')==row['geometry_sha256']:
             from work_krx_preview_gate import market_state
             evidence=packet.get('market_evidence',{})
             row['market_pending']=market_state(c,day,evidence,market_pins or {})
@@ -294,6 +298,9 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         x['weekly_context']=weekly[c]
         x['entry_quality']=entry_quality(x,weekly[c],trend_confirmation=confirmed.get(c))
         x['sector_peer_quality']=peers.get(c,{'coverage':'UNVERIFIED_OR_INSUFFICIENT'})
+        if not sector_input and x.get('issuer_findings',{}).get('snapshot',{}).get('industry'):
+            x['sector_peer_quality']={'coverage':'DATED_ROSTER_HISTORY_MISSING',
+                                      'snapshot_industry':x['issuer_findings']['snapshot']['industry']}
         if archive and c in archive:
             x['archived_observations_only']=archive[c]
         require(x['no_pursuit'] and not x['allow_split_entry'] and x['outside_band']=='PASS','ENTRY_POLICY')

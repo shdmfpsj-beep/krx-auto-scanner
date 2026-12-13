@@ -72,6 +72,7 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         hold=[]
         if listing.get(code)!='CLEAR':
             hold.append('DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED')
+        if r.get('snapshot_conflict'):hold.append('OFFICIAL_EVENT_REQUIRES_RECONCILIATION')
         if r.get('rights_pending'):hold.append('CORPORATE_ACTION_UNRESOLVED')
         packet=risk.get(code)
         bound=(packet and packet['geometry_sha256']==geometry_key(original,asof,raw_sha,expiry))

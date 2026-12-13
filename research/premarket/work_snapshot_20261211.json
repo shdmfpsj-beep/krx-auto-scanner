@@ -1,0 +1,788 @@
+{
+  "asof": "20261211",
+  "price_set": "72d7a4abb84555e7d92db7a4edca86f3237d7e16f29933ebc7f3e689f5c63b15",
+  "observed_at": "2026-12-13T18:32:44.039095+09:00",
+  "trade_approved": false,
+  "source_run": 49060389236,
+  "kind_sources": {
+    "management": {
+      "url": "https://kind.krx.co.kr/investwarn/adminissue.do?method=searchAdminIssueList",
+      "rows": 202,
+      "observed_at": "2026-12-13T18:29:11.153427+09:00",
+      "sha256": "fd29e9ec2adab102a497d4464ff581c909d265cbd61a6f775e387cccd903d85b"
+    },
+    "halt": {
+      "url": "https://kind.krx.co.kr/investwarn/tradinghaltissue.do?method=searchTradingHaltIssueMain",
+      "rows": 124,
+      "observed_at": "2026-12-13T18:29:08.728062+09:00",
+      "sha256": "621b84de91cd4ec81c4a3f60d3b0d204ea0ce258a95c7e4fb1d0b44896cde405"
+    },
+    "companies": {
+      "url": "https://kind.krx.co.kr/corpgeneral/corpList.do?method=loadInitPage",
+      "rows": 2768,
+      "observed_at": "2026-12-13T18:29:28.879635+09:00",
+      "sha256": "70c3d6f84d767336d039fbb4f8baa6111d965b700c5af61efc0f69e85b0f5ec6"
+    },
+    "review": {
+      "url": "https://kind.krx.co.kr/corpgeneral/delistRealInvstg.do?method=searchDelistRealInvstgMain",
+      "rows": 720,
+      "observed_at": "2026-12-13T18:29:54.274470+09:00",
+      "sha256": "8184bdd4e12da6d67f9b22ccf42ae23c607413f149ef6ab39c604dcfa41efa7d",
+      "range": [
+        "19990101",
+        "20261213"
+      ]
+    },
+    "issue": {
+      "url": "https://kind.krx.co.kr/corpgeneral/stockissuelist.do?method=loadInitPage",
+      "rows": 1699,
+      "observed_at": "2026-12-13T18:30:58.662756+09:00",
+      "sha256": "fa31c432b4379f6131744b1f09ec25e0fb8affeacb46be540e8bab520f312022",
+      "range": [
+        "20260613",
+        "20261213"
+      ]
+    }
+  },
+  "prices": {
+    "day": "20261211",
+    "rows": 50,
+    "missing": 2720,
+    "activity_basis": "SCREEN_ALL_TRADES_API_SCOPE_UNVERIFIED",
+    "activity_mismatches": {
+      "ACC_TRDVOL": 0,
+      "ACC_TRDVAL": 0
+    },
+    "url": "https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT015",
+    "sha256": "d66c58bd4240685528605bca3aae1047e1db619578f84e5f888e4540e3a355fc",
+    "observed_at": "2026-12-13T18:25:41.830322+09:00",
+    "scope": "KOSDAQ GLOBAL",
+    "approval": false
+  },
+  "dart_artifact": 16667107160,
+  "dart_digest": "cc1d0babafd474760d2e325f43c2ddfae9f5b0f1fa137578f4dfcb410a990372",
+  "annual_chain_count": 16,
+  "matched_industries": 2662,
+  "name_exceptions": 45,
+  "rows": {
+    "473980": {
+      "name": "노머스",
+      "geometry_sha256": "9d0b20f54d87cb3fdfaccf2fbd0ec40a33817c244c813054613fff56deff6470",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [
+          {
+            "date": "20260807",
+            "reason": "주식소각",
+            "quantity": -176570,
+            "in_price_window": false
+          }
+        ],
+        "industry": "창작 및 예술관련 서비스업",
+        "name_matches": true,
+        "products": "공연기획 및 MD, Fromm 플랫폼",
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false,
+      "dart": {
+        "default": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:09.239630+09:00"
+        },
+        "rehabilitation": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:10.175157+09:00"
+        }
+      }
+    },
+    "002790": {
+      "name": "아모레퍼시픽홀딩스",
+      "geometry_sha256": "48825a4a169da82b6bf51299cd66afbe9019eae2d95fecc05ea0ba11c2b7cdfe",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 화학제품 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "439260": {
+      "name": "대한조선",
+      "geometry_sha256": "70c9fdfeb7b3901c7923257016721e4ae75155930a8b84b628bb7c45581be81e",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "선박 및 보트 건조업",
+        "name_matches": true,
+        "products": "선박 및 보트 건조업",
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false,
+      "dart": {
+        "default": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:10.920198+09:00"
+        },
+        "rehabilitation": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:11.850404+09:00"
+        }
+      }
+    },
+    "011210": {
+      "name": "현대위아",
+      "geometry_sha256": "4691b258025f10b7c0711ce1048822145141965a7af9e8d40c51d2737ee0e821",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "자동차 신품 부품 제조업",
+        "name_matches": true,
+        "products": "자동차부품, 공작기계 등",
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false,
+      "dart": {
+        "default": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:12.811583+09:00"
+        },
+        "rehabilitation": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:13.706758+09:00"
+        }
+      }
+    },
+    "090430": {
+      "name": "아모레퍼시픽",
+      "geometry_sha256": "3364b5557f90e641931b9e86bbbe0ca6ac2e151ca1cab2e57be9195ff7fbd26e",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 화학제품 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "005300": {
+      "name": "롯데칠성",
+      "geometry_sha256": "ccaef20795c06015949253eea158ce27711a9f9aa858b10837d225b4d992264d",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "비알코올음료 및 얼음 제조업",
+        "name_matches": false,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "039130": {
+      "name": "하나투어",
+      "geometry_sha256": "5ac753ff9b8eb90c3bba35065a0ede7ecd837d0ce819c9647e499e954ae75a78",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [
+          {
+            "date": "20261104",
+            "reason": "주식소각",
+            "quantity": -824753,
+            "in_price_window": true
+          }
+        ],
+        "industry": "여행사 및 기타 여행보조 서비스업",
+        "name_matches": true,
+        "products": "일반여행알선,컴퓨터프로그램 개발,보급,통신판매",
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false,
+      "dart": {
+        "default": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:14.435541+09:00"
+        },
+        "rehabilitation": {
+          "state": "NO_ROWS",
+          "receipts": [],
+          "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "observed": "2026-12-13T18:28:15.191887+09:00"
+        }
+      }
+    },
+    "004100": {
+      "name": "태양금속",
+      "geometry_sha256": "7dc7e41a3982a42eaf139a88a4e37c5eab708c6e8ea54d571bdefab518503b7f",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "자동차 신품 부품 제조업",
+        "name_matches": false,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "011200": {
+      "name": "HMM",
+      "geometry_sha256": "ac8cd9faff710bc180918e8049260fc5ea5e97c9ba83db2974572122233b9727",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [
+          "2018-01-16"
+        ],
+        "share_events": [],
+        "industry": "해상 운송업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "097950": {
+      "name": "CJ제일제당",
+      "geometry_sha256": "68861c8f289b12a20ff3ebf10c97adcb929df72bb2abbada1a2683dd471bb3a1",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 식품 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "013580": {
+      "name": "계룡건설",
+      "geometry_sha256": "131b9ed5ad4f98ee55dbd1d730f14d7805a83a39d10580338f25a48836762d2c",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [
+          {
+            "date": "20261109",
+            "reason": "주식소각",
+            "quantity": -12760,
+            "in_price_window": true
+          }
+        ],
+        "industry": "토목 건설업",
+        "name_matches": false,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "468530": {
+      "name": "프로티나",
+      "geometry_sha256": "6e017d4dd3d52554f110c30f2df298753429553ad93f9c82851e32914fc5785c",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [
+          {
+            "date": "20260904",
+            "reason": "주식매수선택권행사",
+            "quantity": 69940,
+            "in_price_window": false
+          }
+        ],
+        "industry": "자연과학 및 공학 연구개발업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "000080": {
+      "name": "하이트진로",
+      "geometry_sha256": "3f83432c3d2f4564ca4278892679d96a955a092c398695892b80288b2f4cdc47",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "알코올음료 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "086280": {
+      "name": "현대글로비스",
+      "geometry_sha256": "bb7448e106c991f33d8178cedd5cabdf21a9752b7548437fe2820484102ed478",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 운송관련 서비스업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "298050": {
+      "name": "HS효성첨단소재",
+      "geometry_sha256": "59bf9bf5c53c0398a4062c44fb711c3a77e51754f3a37d63e9ec80aae2354151",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "화학섬유 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "086670": {
+      "name": "비엠티",
+      "geometry_sha256": "b35d5d49f8f226bccf9aa573803606741ed7805d43d1898a1ddef9287523634b",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "일반 목적용 기계 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "001430": {
+      "name": "세아베스틸지주",
+      "geometry_sha256": "d85f0589b04c82c90505259e2974e0e6468f3ff96f40f9b94c24bbe641cf88d6",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "1차 철강 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "010170": {
+      "name": "대한광통신",
+      "geometry_sha256": "873dfa39f293edbf7b2e23ebe1adf58defcc413803edc0e3453e90fa373a1c0c",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "절연선 및 케이블 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "071050": {
+      "name": "한국금융지주",
+      "geometry_sha256": "0a0543d4b3e3e409fe501fec45a9b2b5abf2dd3a47725bf2180cd8a6e69cfc98",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 금융업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "039490": {
+      "name": "키움증권",
+      "geometry_sha256": "06025bb53c207fd0c9329de66ee21d0ca9aa72fbfb43de1fb6a08327b0509db7",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "금융 지원 서비스업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "058850": {
+      "name": "KTcs",
+      "geometry_sha256": "b009b9f4bf3d0d04030c78f940fcbcfb76e6e687d4a7bf422fa40bb6d7715f70",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 정보 서비스업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "079160": {
+      "name": "CJ CGV",
+      "geometry_sha256": "bdded7fd4725ee1e2bf2fb9f725c67a733e51960e26c80ceb4af89e2b5f7752a",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [
+          {
+            "date": "20261113",
+            "reason": "국내CB전환",
+            "quantity": 11,
+            "in_price_window": true
+          },
+          {
+            "date": "20260819",
+            "reason": "국내CB전환",
+            "quantity": 201,
+            "in_price_window": false
+          },
+          {
+            "date": "20260803",
+            "reason": "국내CB전환",
+            "quantity": 86,
+            "in_price_window": false
+          },
+          {
+            "date": "20260715",
+            "reason": "국내CB전환",
+            "quantity": 39,
+            "in_price_window": false
+          },
+          {
+            "date": "20260615",
+            "reason": "국내CB전환",
+            "quantity": 16,
+            "in_price_window": false
+          },
+          {
+            "date": "20260615",
+            "reason": "국내CB전환",
+            "quantity": 8,
+            "in_price_window": false
+          },
+          {
+            "date": "20260615",
+            "reason": "국내CB전환",
+            "quantity": 39,
+            "in_price_window": false
+          },
+          {
+            "date": "20260615",
+            "reason": "국내CB전환",
+            "quantity": 23,
+            "in_price_window": false
+          }
+        ],
+        "industry": "영화, 비디오물, 방송프로그램 제작 및 배급업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "0126Z0": {
+      "name": "삼성에피스홀딩스",
+      "geometry_sha256": "740c4ca0830b9828d914338105eafb5f7133108f3bd87a235c2e853d58c43319",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 금융업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "025320": {
+      "name": "시노펙스",
+      "geometry_sha256": "0819cf7cf87213c976df9e06816aa8b0bea3998f9889eaeeab652c0cdb4303f8",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [
+          "2019-09-04"
+        ],
+        "share_events": [
+          {
+            "date": "20260910",
+            "reason": "주식매수선택권행사",
+            "quantity": 18550,
+            "in_price_window": false
+          },
+          {
+            "date": "20260827",
+            "reason": "주식매수선택권행사",
+            "quantity": 39750,
+            "in_price_window": false
+          }
+        ],
+        "industry": "전자부품 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "138040": {
+      "name": "메리츠금융지주",
+      "geometry_sha256": "5016958792b7cad5ed433c144ee072a6319028e549b191ce2ed586833dd373f8",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "기타 금융업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "009450": {
+      "name": "경동나비엔",
+      "geometry_sha256": "67c6f29e7b7a45f264695e35e21a953b031ff1c997aa7dfeee816ebc03d2d19f",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "가정용 기기 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "038500": {
+      "name": "삼표시멘트",
+      "geometry_sha256": "27c673756e06b9efb07c3001301bf204280ee9b22927fada90100fe4994659fb",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [
+          "2014-07-23",
+          "2014-01-28",
+          "2012-02-01"
+        ],
+        "share_events": [],
+        "industry": "기타 비금속 광물제품 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": true
+    },
+    "012750": {
+      "name": "에스원",
+      "geometry_sha256": "f5404b01ea0c9a70f0310d33a3229539f2182302f36b82de76a9526b631dd375",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "경비, 경호 및 탐정업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "215200": {
+      "name": "메가스터디교육",
+      "geometry_sha256": "221866a48bbce17b04ff5fb9b8a54912565d6c4dfeefe86d90372d35dac9447e",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [],
+        "industry": "일반 교습 학원",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "005380": {
+      "name": "현대차",
+      "geometry_sha256": "ce438c395064e52c8e401d5e641044acf6c0b9948ab4cf68497c0e581273404b",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [],
+        "share_events": [
+          {
+            "date": "20260922",
+            "reason": "주식소각",
+            "quantity": -5526,
+            "in_price_window": true
+          },
+          {
+            "date": "20260922",
+            "reason": "주식소각",
+            "quantity": -706883,
+            "in_price_window": true
+          },
+          {
+            "date": "20260922",
+            "reason": "주식소각",
+            "quantity": -501923,
+            "in_price_window": true
+          },
+          {
+            "date": "20260922",
+            "reason": "주식소각",
+            "quantity": -1291274,
+            "in_price_window": true
+          }
+        ],
+        "industry": "자동차용 엔진 및 자동차 제조업",
+        "name_matches": false,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    },
+    "012200": {
+      "name": "계양전기",
+      "geometry_sha256": "eea0095ad865db0d32a551ee5ef25d50bd71844100ace78bfc9b5a268734221e",
+      "kind": {
+        "observed_date": "20261213",
+        "status": "CURRENT_LIST_ONLY",
+        "signal_day": "20261211",
+        "management": "NOT_IN_SNAPSHOT",
+        "halt": "NOT_IN_SNAPSHOT",
+        "review_history": [
+          "2022-02-15"
+        ],
+        "share_events": [
+          {
+            "date": "20260929",
+            "reason": "유상증자(구주주배정)",
+            "quantity": 8200000,
+            "in_price_window": true
+          }
+        ],
+        "industry": "일반 목적용 기계 제조업",
+        "name_matches": true,
+        "sector_basis": "SNAPSHOT_ONLY_NO_HISTORICAL_BONUS"
+      },
+      "price_crosscheck": false
+    }
+  }
+}
