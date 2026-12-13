@@ -13,7 +13,7 @@ def get(url,params,post=False):
         raw=resp.read(8000000)
     return raw
 
-def collect(root,day,targets,market=True):
+def collect(root,day,targets,market=False,types=("A","B","I")):
     root.mkdir(parents=True,exist_ok=True)
     key=os.environ.get('WORK_STANDARD_DART_KEY','')
     end=datetime.now(KST).strftime('%Y%m%d')
@@ -42,11 +42,13 @@ def collect(root,day,targets,market=True):
         (root/'index.json').write_text(json.dumps(dict(day=day,entries=index),indent=2))
         return entry
     if key:
-        for code,corp in targets.items():
-            rec=take('dart_'+code,'https://opendart.fss.or.kr/api/list.json',
-                dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end,pblntf_ty='A',
-                     last_reprt_at='N',page_count=100,page_no=1))
-            if rec['status'] in ('010','011','012','020','HTTPError429'):break
+        for kind in types:
+            for code,corp in targets.items():
+                k=('dart_' if kind=='A' else kind+'_')+code
+                rec=take(k,'https://opendart.fss.or.kr/api/list.json',
+                    dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end if kind=='A' else day,
+                         pblntf_ty=kind,last_reprt_at='N',page_count=100,page_no=1))
+                if rec['status'] in ('010','011','012','020','HTTPError429'):return
     if not market:return
     for name,bld,mkt in [('session','01501','ALL'),('industry','03901','STK')]:
         status=take(name,'https://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd',
@@ -61,4 +63,4 @@ if __name__=='__main__':
     base=json.loads(Path(sys.argv[1]).read_bytes())
     targets={r['code']:r['statement']['corp_code'] for r in base['rows']
              if r['bucket']=='REVIEW' and r['price_state'] in ('ENTRY_READY','NEAR_ENTRY') and r['statement']}
-    collect(Path('intake'),base['asof'],targets)
+    collect(Path('intake'),base['asof'],targets,types=('B','I'))
