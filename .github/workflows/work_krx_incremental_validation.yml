@@ -17,8 +17,31 @@ concurrency:
   group: work-krx-incremental-stability-no-send
   cancel-in-progress: false
 jobs:
+  public-spec:
+    if: github.event_name == 'push' && github.event.head_commit.message == 'WORK read published API specifications'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Check published specifications only
+        run: |
+          python3 - <<'PYCODE'
+          import urllib.request,re
+          for bo in ['JvJFzlAENzZlPBDNGAWC','hZjGpkllgCBCWqeTsYFj']:
+              url='https://openapi.krx.co.kr/contents/OPP/USES/service/OPPUSES002_S2.cmd?BO_ID='+bo
+              try:
+                  with urllib.request.urlopen(url,timeout=15) as r:
+                      html=r.read().decode('utf-8','replace')
+              except Exception as e:
+                  print('DOCUMENT',type(e).__name__,getattr(e,'code',None))
+                  break
+              print('DOCUMENT',bo,len(html))
+              for line in html.splitlines():
+                  if re.search(r'정규시장|정규장|종가|_bydd_trd|[Dd]ownload|[Dd]own[Ll]oad|명세서|[.]docx|[.]hwp|[.]pdf|[Ff]ile[Dd]own',line):
+                      print('DOCUMENT',line.strip()[:250])
+          PYCODE
   validate:
-    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.event.head_commit.message != 'WORK read published API specifications' && github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
