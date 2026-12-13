@@ -1,0 +1,63 @@
+"""Read-only, bounded public data intake. No market clearance from an empty response."""
+from pathlib import Path
+import os,json,hashlib,urllib.request,urllib.parse
+from datetime import datetime, timezone, timedelta
+KST=timezone(timedelta(hours=9))
+
+def get(url,params,post=False):
+    args=urllib.parse.urlencode(params)
+    req=urllib.request.Request(url if post else url+'?'+args,data=args.encode() if post else None)
+    with urllib.request.urlopen(req,timeout=18) as resp:
+        if urllib.parse.urlparse(resp.url).hostname!=urllib.parse.urlparse(url).hostname:
+            raise ValueError('HOST')
+        raw=resp.read(8000000)
+    return raw
+
+def collect(root,day,targets):
+    root.mkdir(parents=True,exist_ok=True)
+    key=os.environ.get('WORK_STANDARD_DART_KEY','')
+    end=datetime.now(KST).strftime('%Y%m%d')
+    index={}
+    def take(k,url,params,post=False):
+        entry=dict(url=url,query=params)
+        try:
+            actual=dict(params,crtfc_key=key) if k.startswith('dart') else params
+            raw=get(url,actual,post)
+            if key and key.encode() in raw:raise ValueError('INVALID_RESPONSE')
+            data=json.loads(raw)
+            entry.update(sha256=hashlib.sha256(raw).hexdigest(),observed=datetime.now(KST).isoformat())
+            if k.startswith('dart'):
+                entry['status']=str(data.get('status','INVALID'))
+                rows=data.get('list',[])
+            else:
+                rows=data.get('OutBlock_1') or data.get('output') or []
+                entry['status']='DATA' if rows else 'EMPTY_OR_UNSUPPORTED'
+            if isinstance(rows,list) and rows:
+                entry['rows']=len(rows)
+                (root/(k+'.json')).write_bytes(raw)
+        except Exception as error:
+            entry['status']=type(error).__name__+str(getattr(error,'code',''))
+        print('INTAKE',k,entry['status'],entry.get('rows',0),flush=True)
+        index[k]=entry
+        (root/'index.json').write_text(json.dumps(dict(day=day,entries=index),indent=2))
+        return entry
+    if key:
+        for code,corp in targets.items():
+            rec=take('dart_'+code,'https://opendart.fss.or.kr/api/list.json',
+                dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end,pblntf_ty='A',
+                     last_reprt_at='N',page_count=100,page_no=1))
+            if rec['status'] in ('010','011','012','020','HTTPError429'):break
+    for name,bld,mkt in [('session','01501','ALL'),('industry','03901','STK')]:
+        status=take(name,'https://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd',
+            dict(bld='dbms/MDC/STAT/standard/MDCSTAT'+bld,mktId=mkt,trdDd=day,
+                 share='1',money='1',locale='ko_KR'),True)
+        if status['status'] in ('HTTPError401','HTTPError403','HTTPError429'):break
+        if name=='industry' and status.get('rows'):
+            take('industry_ksq',status['url'],dict(status['query'],mktId='KSQ'),True)
+
+if __name__=='__main__':
+    import sys
+    base=json.loads(Path(sys.argv[1]).read_bytes())
+    targets={r['code']:r['statement']['corp_code'] for r in base['rows']
+             if r['bucket']=='REVIEW' and r['price_state'] in ('ENTRY_READY','NEAR_ENTRY') and r['statement']}
+    collect(Path('intake'),base['asof'],targets)
