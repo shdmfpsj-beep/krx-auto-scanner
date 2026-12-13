@@ -14,7 +14,7 @@ from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify
 from work_krx_light import cohort
-from work_krx_evidence import history_check, timing, market_documents, sector_excluding_self, business_match
+from work_krx_evidence import events,history_check, timing, market_documents, sector_excluding_self, business_match
 from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified,risk_handoff
 from swing_core_finance import listing_evidence
 from work_krx_chart_only import encode,checked_bytes,photo_parts
@@ -141,7 +141,7 @@ def scan(panel,view,analyses,existing,blocked,asof):
         elif route:funnel['NO_SAFE_CONFIRMED_BAND']+=1
     return extras,watch,dict(funnel),paid_coverage,len(att)
 
-def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None,market_pins=None,history_ref=None,official=None,intake=None):
+def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None,market_pins=None,history_ref=None,official=None,intake=None,disclosures=None):
     now=datetime.now(timezone.utc)
     data,bundle,view,pin,src=load_panel(day,panel,now)
     frame,days,bar_index,_=bundle
@@ -205,6 +205,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
                  if r['band'] and all(r['band']) and c not in blocked and finance[c]['statement']}
         collect(intake,day,targets,market=False)
         now=datetime.now(timezone.utc)
+        disclosures=intake
     if sector_input:
         with ZipFile(view) as z:
             pulse,segments=market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),
@@ -219,13 +220,18 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         row['work_finance']=f
         meta=f['statement']
         op=f['finance']['operating_profit'][2]
+        if disclosures and meta and row['band'] and all(row['band']) and c not in blocked:
+            row['event_review']=events(disclosures,c,meta,day,min(now,datetime.fromisoformat(expiry)))
+            row['event_review']['audit_basis']='ORIGINAL_TABLE' if f['audit_original'] else (
+                'STRUCTURED_ONLY' if f['audit_structured'] else 'UNVERIFIED')
+            row['event_review']['capital_review']='BASIC_ONLY' if 'CAPITAL_REVIEW' not in f['local_flags'] else 'UNVERIFIED'
         if c in outside:
             group=outside[c]
             peers[c]=group
             if business_match(c,businesses.get(c),group['industry'],day):
                 row['sector_relationship']='OFFICIAL_BUSINESS_MATCH'
                 row['sector_evidence']=group['peer_only']['leading']
-        if meta and op is not None and c in segments and c in outside:
+        if meta and op is not None and f.get('version_check',{}).get('eligible') and c in segments and c in outside:
             q=dict(receipt=meta['receipt'],corp_code=meta['corp_code'],period=meta['report_code'],
                    division=meta['statement_division'],operating_profit_krw=op)
             if link_sector(segments[c],{outside[c]["industry"]:outside[c]["peer_only"]},q,day):
@@ -236,6 +242,11 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
             evidence=packet.get('market_evidence',{})
             if not market_state(c,day,evidence,market_pins or {}):
                 row['market_evidence']=evidence
+        if row.get('market_evidence') and listing.get(c) is None:
+            # Reuse the four reviewed market receipts only when the severe-trading
+            # restriction category is covered by the same independently pinned halt record.
+            if row['market_evidence']['halt'].get('covers_severe_trading_restriction') is True:
+                listing[c]='CLEAR'
         if listing.get(c)=='CLEAR' and not row.get('market_evidence'):
             listing[c]='MISSING_CATEGORY_RECEIPTS'
     result=classify(list(rows.values()),allrows,raw,blocked,listing,risk,proof,day,pin,expiry,now.isoformat())
@@ -261,6 +272,12 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
             pending=x['core_risk_reasons'],veto=x['veto_reasons'],price_state=x['price_state'],
             score=x['research_score']['observed_points'],weight=x['research_score']['observed_weight'],
             sector=x['sector_relationship']) for x in final.values()]))
+    research=[dict(code=x['code'],name=x['name'],price_state=x['price_state'],bucket=x['bucket'],
+            inputs=x['score_input'],ranking_applied=x['ranking_applied'],finance=x['work_finance']['ranking_basis'],
+            unresolved=x['core_risk_reasons']+[k for k,v in proof.items() if not v],
+            events=x.get('event_review'),weekly=x['entry_quality'],approved=False)
+            for x in final.values() if x['technical_research_only']]
+    write(out/'technical_only.json',dict(asof=day,source_sha256=pin,rows=research,delivery_authorized=False))
     charts=out/'charts';charts.mkdir(parents=True,exist_ok=False)
     files=[]
     for c,x in final.items():
@@ -297,10 +314,24 @@ if __name__=='__main__':
     for key in ('listing','risk','sector'):cli.add_argument('--'+key,nargs=2)
     cli.add_argument('--history-ref')
     cli.add_argument('--intake',type=Path)
+    cli.add_argument('--disclosures',type=Path)
     cli.add_argument('--official',nargs=2)
     cli.add_argument('--market-pins',nargs=2)
+    cli.add_argument('--reviewed-root',type=Path)
     args=cli.parse_args()
     day,panel,analysis,out=args.day,args.panel,args.analysis,args.out
+    if args.reviewed_root:
+        import re
+        require(re.fullmatch(r'[0-9]{8}',day),'ASOF')
+        base=args.reviewed_root/day
+        if (base/'inputs.json').exists():
+            index=read(base/'inputs.json')
+            require(index.get('asof')==day and index.get('trade_approved') is False,'REVIEWED_INPUT_SCOPE')
+            for name in ('listing','risk','sector','market_pins','official'):
+                if name not in index:continue
+                require(getattr(args,name) is None and re.fullmatch('[a-f0-9]{64}',index[name]),'PIN_CONFLICT')
+                path=base if name=='official' else base/(name+'.json')
+                setattr(args,name,[path,index[name]])
     options={k+'_input':(Path(v[0]),v[1]) for k in ('listing','risk','sector') if (v:=getattr(args,k))}
     if args.market_pins:
         from ultimate_daily_work import checked_json
@@ -315,7 +346,7 @@ if __name__=='__main__':
         checked_json(folder/'manifest.json',args.official[1])
         options['official']=folder
     require(not out.exists(),'REUSED_OUTPUT_DIRECTORY')
-    try:run(day,panel,analysis,out,repo=args.history_root,history_ref=args.history_ref,intake=args.intake,**options)
+    try:run(day,panel,analysis,out,repo=args.history_root,history_ref=args.history_ref,intake=args.intake,disclosures=args.disclosures,**options)
     except Exception as err:
         write(out/'ultimate_delivery.json',dict(asof=day,decision='HOLD',top=[],verified_panel=False,delivery_authorized=False,error=type(err).__name__,**NO_SEND))
         raise

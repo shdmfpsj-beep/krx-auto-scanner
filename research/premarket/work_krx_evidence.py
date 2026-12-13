@@ -166,3 +166,40 @@ def business_match(c,ref,sector,day):
         and re.fullmatch(r'https://kind\.krx\.co\.kr/[^\s]+',str(ref.get('url','')))
         and re.fullmatch('[0-9a-f]{64}',str(ref.get('document_sha256','')))
         and ref.get('business_match') is True)
+
+def events(folder,code,meta,day,cutoff):
+    """A title hit is a review lead only. A negative search never clears an active restriction."""
+    out={'hits':[],'income_notices':[],'coverage':{},'clearance':False}
+    for kind in ('B','I'):
+        try:
+            idx=json.loads((folder/'index.json').read_bytes())
+            k=kind+'_'+code
+            item=idx['entries'][k]
+            q=item['query']
+            check(idx['day']==day and q['corp_code']==meta['corp_code'] and q['end_de']==day
+                  and q['bgn_de']==day[:4]+'0101' and q['last_reprt_at']=='N' and q['pblntf_ty']==kind
+                  and item['url']=='https://opendart.fss.or.kr/api/list.json'
+                  and datetime.fromisoformat(item['observed'])<=cutoff,'QUERY')
+            if item['status']=='013':
+                out['coverage'][kind]='NO_ROWS_RETURNED'
+                continue
+            buf=(folder/(k+'.json')).read_bytes()
+            check(sha256(buf).hexdigest()==item['sha256'],'INDEX_HASH')
+            body=json.loads(buf)
+            rows=body['list']
+            check(body['status']=='000' and int(body['total_page'])==int(body['page_no'])==1
+                  and len(rows)==int(body['total_count'])==len({x['rcept_no'] for x in rows})
+                  and all(x['stock_code']==code and x['corp_code']==q['corp_code']
+                    and q['bgn_de']<=x['rcept_dt']<=day and x['rcept_dt']==x['rcept_no'][:8]
+                    for x in rows),'SCOPE')
+            out['coverage'][kind]=dict(status='COMPLETE_SEARCH',count=len(rows),sha256=item['sha256'])
+            for x in rows:
+                title=x['report_nm'].strip()
+                record=dict(date=x['rcept_dt'],receipt=x['rcept_no'],title=title)
+                if '잠정' in title and '실적' in title:
+                    out['income_notices'].append(record)
+                if re.search('거래정지|관리종목|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|주식분할|주식병합|감사의견',title):
+                    out['hits'].append(record)
+        except (AttributeError,KeyError,TypeError,ValueError,OSError):
+            out['coverage'][kind]='UNVERIFIED'
+    return out

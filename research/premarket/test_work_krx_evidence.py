@@ -80,3 +80,15 @@ class Tests(TestCase):
             a=sector_excluding_self(p,dates,view,[codes[0]],None)[codes[0]]
             self.assertTrue(a['peer_only']['leading'])
             self.assertEqual(a['peer_only']['windows']['20']['breadth'],1)
+
+    def test_event_search_never_grants_clearance(self):
+        from work_krx_evidence import events
+        p=Path(os.environ.get('RUNNER_TEMP','.'))/'events'
+        if not p.exists():self.skipTest('pinned event replay only')
+        r=events(p,'011210',dict(corp_code='00106623'),'20261211',datetime.now(timezone.utc))
+        self.assertEqual(r['coverage']['B'],'NO_ROWS_RETURNED')
+        self.assertEqual(r['coverage']['I']['count'],39)
+        self.assertIn('20261019800141',[x['receipt'] for x in r['hits']])
+        self.assertFalse(r['clearance'])
+        bad=events(p,'011210',dict(corp_code='00106623'),'20261210',datetime.now(timezone.utc))
+        self.assertEqual(bad['coverage']['I'],'UNVERIFIED')

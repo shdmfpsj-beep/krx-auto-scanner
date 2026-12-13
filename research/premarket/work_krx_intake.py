@@ -57,10 +57,3 @@ def collect(root,day,targets,market=False,types=("A","B","I")):
         if status['status'] in ('HTTPError401','HTTPError403','HTTPError429','JSONDecodeError'):break
         if name=='industry' and status.get('rows'):
             take('industry_ksq',status['url'],dict(status['query'],mktId='KSQ'),True)
-
-if __name__=='__main__':
-    import sys
-    base=json.loads(Path(sys.argv[1]).read_bytes())
-    targets={r['code']:r['statement']['corp_code'] for r in base['rows']
-             if r['bucket']=='REVIEW' and r['price_state'] in ('ENTRY_READY','NEAR_ENTRY') and r['statement']}
-    collect(Path('intake'),base['asof'],targets,types=('B','I'))

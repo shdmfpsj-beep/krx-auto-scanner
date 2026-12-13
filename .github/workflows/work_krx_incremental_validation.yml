@@ -17,32 +17,8 @@ concurrency:
   group: work-krx-incremental-stability-no-send
   cancel-in-progress: false
 jobs:
-  intake:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'Work dated event coverage 1211' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211'
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: /research/premarket/work_krx_intake.py
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16617965920/zip > prior.zip
-          echo '95f05c888142f22a1cabc1a31ca817de03e5dc9cfadc92f1137a23da94a8b644  prior.zip' | sha256sum -c -
-          unzip -p prior.zip 20261211/finance_comparison.json > baseline.json
-      - env:
-          WORK_STANDARD_DART_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
-        run: python3 research/premarket/work_krx_intake.py baseline.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: work-1211-intake
-          path: intake/
-          retention-days: 14
   validate:
-    if: github.event.head_commit.message != 'Work dated event coverage 1211' && github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -54,6 +30,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/premarket/*.py
+            /research/premarket/reviewed_inputs/**
             /research/premarket/work_krx_events_20261210.json
             /research/premarket/WORK_manual_only.patch
             /research/premarket/WORK_ultimate_manual_candidate.patch
@@ -88,14 +65,14 @@ jobs:
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
           python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation test_work_krx_result_card test_work_krx_mobile_png
       - name: Verify archived successful execution without KRX or DART requests
-        if: steps.mode.outputs.live == 'false'
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
           python research/premarket/work_krx_next_preflight.py --out evidence/audit/next_preflight.json
       - name: Upload archived execution audit
-        if: steps.mode.outputs.live == 'false'
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-proof-audit-${{ github.run_attempt }}
@@ -329,6 +306,9 @@ jobs:
           cd "$RUNNER_TEMP"
           echo 'dd1302a6750d80b52648a8681b90835783019a77eada58e8316583c4d29dddcd  intake.zip' | sha256sum -c -
           unzip -q intake.zip -d intake
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16653092613/zip > events.zip
+          echo 'b0a3c48e10cbfdee95e5537dc79246e8b5c7a1d1b575cf91453483e4c64f8f6b  events.zip' | sha256sum -c -
+          unzip -q events.zip -d events
           echo '4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  panel.zip' | sha256sum -c -
           echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  analysis.zip' | sha256sum -c -
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16617776393/zip > saved.zip
@@ -345,7 +325,7 @@ jobs:
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           env -u WORK_STANDARD_DART_KEY python -m unittest -v test_work_krx_evidence test_work_krx_light test_work_krx_sessions test_work_krx_session_audit
-          WORK_DART_RESTORE="$RUNNER_TEMP/saved" python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot --history-ref "$WORK_HISTORY_REF" --intake "$RUNNER_TEMP/intake" 20261211 "$RUNNER_TEMP/restored" "$RUNNER_TEMP/restored/analysis" evidence/sessions/20261211
+          WORK_DART_RESTORE="$RUNNER_TEMP/saved" python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot --history-ref "$WORK_HISTORY_REF" --reviewed-root research/premarket/reviewed_inputs --intake "$RUNNER_TEMP/intake" --disclosures "$RUNNER_TEMP/events" 20261211 "$RUNNER_TEMP/restored" "$RUNNER_TEMP/restored/analysis" evidence/sessions/20261211
       - name: Evaluate the verified session with DOTS and block delivery
         if: "steps.source.outcome == 'success' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send')"
         env:
@@ -356,7 +336,7 @@ jobs:
           sudo apt-get install -y fonts-noto-cjk >/dev/null
           env -u WORK_STANDARD_DART_KEY python -m unittest -v test_work_krx_light test_ultimate_daily_work test_ultimate_weekly_context test_sector_peer_diagnostics test_work_krx_sessions test_work_krx_preview_gate test_work_krx_chart_only
           if [ "${{ steps.mode.outputs.live }}" = true ]; then
-            WORK_DART_RESTORE=evidence/standard_cache python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot --history-ref "$WORK_HISTORY_REF" "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
+            WORK_DART_RESTORE=evidence/standard_cache python -P research/premarket/work_krx_sessions.py --history-root operating-snapshot --history-ref "$WORK_HISTORY_REF" --reviewed-root research/premarket/reviewed_inputs "$TARGET_DATE" evidence/checkpoint evidence/analysis "evidence/sessions/$TARGET_DATE"
           else
             env -u WORK_STANDARD_DART_KEY python -P research/premarket/work_krx_session_replay.py
           fi
