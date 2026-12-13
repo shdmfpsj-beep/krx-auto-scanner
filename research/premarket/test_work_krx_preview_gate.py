@@ -5,7 +5,7 @@ class Checks(unittest.TestCase):
     def setUp(self):
         self.day='20261210'
         self.r=dict(asof=self.day,entry_valid_until='2026-12-11T15:30:00+09:00',candidates=[],selected_codes=[])
-        self.u=dict(asof=self.day,verified_panel=True,regular_session_certified=True,top=[])
+        self.u=dict(asof=self.day,verified_panel=True,regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True,top=[])
         self.env=dict(GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REF_NAME='main',GITHUB_ACTOR='shdmfpsj-beep',GITHUB_TRIGGERING_ACTOR='shdmfpsj-beep',GITHUB_RUN_ATTEMPT='1',GITHUB_REPOSITORY='shdmfpsj-beep/krx-auto-scanner',C3_FINANCIAL_MODEL='balanced',C3_MANUAL_LIVE_DELIVERY='true',C3_APPROVAL_POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2')
         self.now=datetime.fromisoformat('2026-12-11T08:05:00+09:00')
     def call(self,ledger=()):
@@ -40,3 +40,8 @@ class Checks(unittest.TestCase):
     def test_no_replay(self):
         self.env['GITHUB_RUN_ATTEMPT']='2'
         with self.assertRaisesRegex(ValueError,'NOT_AUTHORIZED'):self.call()
+    def test_market_scope_required(self):
+        for field in ('corporate_actions_certified','duplicate_scope_verified'):
+            self.u[field]=False
+            with self.assertRaisesRegex(ValueError,'MARKET_SCOPE'):self.call()
+            self.u[field]=True

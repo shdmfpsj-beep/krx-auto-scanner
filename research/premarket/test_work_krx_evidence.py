@@ -52,12 +52,16 @@ class Tests(TestCase):
             for k,basis in [('session','KRX_REGULAR_OHLC'),('rights','KRX_EFFECTIVE_CORPORATE_ACTIONS')]:
                 doc=dict(asof=day,basis=basis,kind=k,rows={c:dict(market=m,open=v,high=v,low=v,close=v,status='EVENT' if v==10 else 'NO_EVENT') for c,(m,v) in raw.items()})
                 if k=='rights':
-                    for row in doc['rows'].values():row['revision_chain_complete']=True
-                    for field in ('original_sha256','revision_index_sha256'):
-                        doc[field]=sha256(field.encode()).hexdigest()
-                        (p/doc[field]).write_bytes(field.encode())
                     doc.update(effective_from='2026-12-10T00:00:00+09:00',known_at='2026-12-12T08:59:00+09:00',
                                effective_through='2026-12-14T15:30:00+09:00')
+                    for code,row in doc['rows'].items():row.update(revision_chain_complete=True,document_id=code)
+                    for field in ('original_sha256','revision_index_sha256'):
+                        source={k:doc[k] for k in ('asof','effective_from','effective_through','known_at')}
+                        records=[dict(code=c,market=m,**(dict(status=doc['rows'][c]['status'],document_id=c)
+                            if field=='original_sha256' else dict(latest_document_id=c,complete=True))) for c,(m,v) in raw.items()]
+                        body=json.dumps(dict(source,complete=True,rows=records)).encode()
+                        doc[field]=sha256(body).hexdigest()
+                        (p/doc[field]).write_bytes(body)
                 buf=json.dumps(doc).encode()
                 (p/(k+'.json')).write_bytes(buf)
                 info[k]=dict(asof=day,market_scope=['KOSPI','KOSDAQ'],complete=True,url='https://data.krx.co.kr/fixture',
@@ -114,16 +118,76 @@ class SectorOriginal(TestCase):
         from work_krx_evidence import business_match
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)
-            buf=b'test-only'
-            source=sha256(buf).hexdigest()
-            ref=dict(document_sha256=source,asof='20260428',code='000001',industry='A',major_products='x',
+            ref=dict(receipt='20260428000001',corp_name='fixture',asof='20260428',code='000001',industry='A',major_products='x',
                 source='KIND_OFFICIAL_PRIMARY_BUSINESS',url='https://kind.krx.co.kr/fixture',business_match=True,
                 effective_at='2026-05-04T00:00:00+09:00',published_at='2026-04-28T10:00:00+09:00',
                 observed_at='2026-04-28T11:00:00+09:00')
             def ok():return business_match('000001',ref,'A',ref['asof'],folder,datetime.fromisoformat('2026-05-04T12:00:00+09:00'))
+            buf=json.dumps(ref).encode()
+            ref['document_sha256']=source=sha256(buf).hexdigest()
             (folder/source).write_bytes(buf)
             self.assertFalse(ok())
             ref['asof']='20260504'
             self.assertTrue(ok())
+            ref['major_products']='unrelated'
+            self.assertFalse(ok())
+            ref['major_products']='x'
             (folder/source).unlink()
             self.assertFalse(ok())
+
+class Reuse(TestCase):
+    def test_shared_receipt_and_isolation(self):
+        from work_krx_evidence import scoped_risks
+        day='20261211'
+        stamp='2026-12-11T16:00:00+09:00'
+        url='https://kind.krx.co.kr/fixture'
+        item=dict(code='000001',asof=day,field='delisting',covers_delisting_risk=True,
+            state='CLEAR',url=url,official_url=url,document_sha256='a'*64,source_sha256='a'*64,
+            document_id='fixture',published_at=stamp,observed_at=stamp,
+            vintage='POINT_IN_TIME_LATEST_APPLICABLE_WITH_AMENDMENTS')
+        row=dict(code='000001',asof=day,geometry_sha256='b'*64,core={},market_evidence=dict(delisting=item))
+        packet=dict(schema='WORK_DAILY_CORE_RISK_EVIDENCE_V1',asof=day,native_archive_sha256='c'*64,
+            trade_approved=False,live_delivery=False,rows=[row,dict(row,code='000002',core={'insolvency':{}})])
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'risks.json'
+            def run():
+                p.write_text(json.dumps(packet))
+                return scoped_risks(p,sha256(p.read_bytes()).hexdigest(),day,'c'*64,datetime.fromisoformat(stamp))
+            rows,_,errors=run()
+            self.assertEqual(rows['000001']['core']['delisting_risk'],item)
+            self.assertIn('000002',errors)
+            item['document_sha256']='d'*64
+            self.assertFalse(run()[0]['000001']['core'])
+            packet['asof']='20261210'
+            with self.assertRaises(ValueError):run()
+
+    def test_refresh_receipt_before_reuse(self):
+        from work_krx_standard import collect_one,atomic
+        from work_krx_intake import collect
+        from unittest.mock import Mock
+        cp='12345678';code='000001'
+        def filing(n,title):
+            return dict(stock_code=code,corp_code=cp,rcept_no=n,rcept_dt=n[:8],report_nm=title)
+        annual=filing('20260301000001','사업보고서 (2025.12)')
+        recent=filing('20261110000001','분기보고서 (2026.09)')
+        body=dict(status='000',page_no=1,total_page=1,total_count=2,list=[annual,recent])
+        client=Mock()
+        def fetch(name,**kwargs):
+            if name=='list.json':return body
+            if name!='fnlttSinglAcntAll.json':raise AssertionError(name)
+            return dict(status='000',list=[dict(rcept_no=recent['rcept_no'],currency='KRW',account_id='ifrs-full_Equity',
+                sj_div='BS',thstrm_amount='120',bsns_year='2026',corp_code=cp,reprt_code='11014')])
+        client.get.side_effect=fetch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);index={}
+            def read():return collect_one(client,code,'20261211',dict(corp_code=cp),root,index)
+            first=read()
+            atomic(root/'receipts'/(code+'.json'),first)
+            self.assertEqual(read(),first)
+            self.assertEqual(client.get.call_count,3)
+            with patch.dict(os.environ,WORK_STANDARD_DART_KEY='test-secret'),patch('work_krx_intake.get',side_effect=AssertionError):
+                collect(root,'20261211',{code:cp},types=['A'],periodic=index)
+                self.assertEqual(json.loads((root/'dart_000001.json').read_bytes()),body)
+            recent.update(rcept_no='20261111000002',rcept_dt='20261111')
+            self.assertNotEqual(read()['row']['interim_receipt_no'],first['row']['interim_receipt_no'])
+            self.assertEqual(client.get.call_count,5)

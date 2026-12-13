@@ -36,6 +36,7 @@ def preview(folder,report,ultimate,env,now,ledger,pins):
     day=report['asof']
     if ledger is None or day in ledger or ultimate['asof']!=day or not ultimate.get('verified_panel') is True:raise ValueError('DUPLICATE_OR_BAD_DATA')
     if not ultimate.get('regular_session_certified') is True:raise ValueError('SESSION')
+    if ultimate.get('corporate_actions_certified') is not True or ultimate.get('duplicate_scope_verified') is not True:raise ValueError('MARKET_SCOPE')
     if any(env.get(k) for k in ('C3_MANUAL_ASOF','C3_OPERATION_REQUEST_ID')) or env.get('C3_TEST_SEND_TELEGRAM','false')!='false':raise ValueError('OVERRIDE')
     if not approved_manual_delivery(env,day,report['entry_valid_until'],now):raise ValueError('UNAPPROVED')
     selected=[x for x in report['candidates'] if x['top5']]
@@ -44,7 +45,9 @@ def preview(folder,report,ultimate,env,now,ledger,pins):
     parts=[]
     for rank,(r,u) in enumerate(zip(selected,ultimate['top']),1):
         if not re.fullmatch('[0-9A-Z]{6}',r['code']) or r['rank']!=rank or r['entry_valid_until']!=report['entry_valid_until'] or r['financial_eligibility']!='PASS' or r.get('composite_score') is None or u.get('core_pass') is not True or u.get('duplicate_clear_20d') is not True or market_state(r['code'],day,u.get('evidence',{}),pins):raise ValueError('RISK')
-        if u['class'] not in ('TOP_A','TOP_B') or {'TOP_A':'ENTRY_READY','TOP_B':'NEAR_ENTRY'}[u['class']]!=r['status'] or not valid_entry(dict(r,close=r['asof_close'])) or any(r[k]!=u[k] for k in ('name','entry_low','entry_high','stop_ref','risk_pct','r1_ref','r2_ref','entry_valid_until','asof_close')):raise ValueError('GEOMETRY')
+        if {'TOP_A':'ENTRY_READY','TOP_B':'NEAR_ENTRY'}.get(u.get('class'))!=r['status'] or not r['status']:
+            raise ValueError('ENTRY_STATUS_MISMATCH')
+        if not valid_entry(dict(r,close=r['asof_close'])) or any(r[k]!=u[k] for k in ('name','entry_low','entry_high','stop_ref','risk_pct','r1_ref','r2_ref','entry_valid_until','asof_close')):raise ValueError('GEOMETRY')
         p=verify_png(folder,r,day)
         parts.append(dict(code=r['code'],field='photo',filename=p.name,mime='image/png',sha256=r['image_sha256']))
     return dict(preflight=parts,delivery_authorized=False,telegram_sends=0)

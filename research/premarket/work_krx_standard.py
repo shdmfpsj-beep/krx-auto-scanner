@@ -37,15 +37,28 @@ class Source:
                         item.clear()
         return self.map.get(code)
 
-def report(client,c,day,cp):
+def report(client,c,day,cp,index=None):
     # Match actual filings to the historical ticker even when using today's issuer directory.
     start=(datetime.strptime(day,'%Y%m%d')-timedelta(days=560)).strftime('%Y%m%d')
-    packet=client.get('list.json',corp_code=cp,bgn_de=start,end_de=day,pblntf_ty='A',page_count=100)
+    now=datetime.now(timezone(timedelta(hours=9)))
+    query=dict(corp_code=cp,bgn_de=start,end_de=now.strftime('%Y%m%d'),pblntf_ty='A',
+               last_reprt_at='N',page_count=100,page_no=1)
+    packet=client.get('list.json',**query)
+    observations=packet.get('list',[])
+    if (packet.get('status')!='000' or int(packet['page_no'])!=1 or
+            len(observations)!=int(packet['total_count']) or
+            len({x['rcept_no'] for x in observations})!=len(observations)):
+        raise ValueError('PAGE_SCOPE')
+    if index is not None:
+        index['dart_'+c]=(query,packet,datetime.now(timezone.utc).isoformat())
     if int(packet.get('total_page',0))!=1:raise ValueError('PAGE_SCOPE')
     choices=[]
     for x in packet['list']:
         m=re.search(r'(사업|분기|반기)보고서\s*\((\d{4})\.(\d{2})\)',x['report_nm'])
-        if not m or x.get('stock_code')!=c or x.get('corp_code')!=cp:continue
+        if (x.get('stock_code')!=c or x.get('corp_code')!=cp or
+            not re.fullmatch(r'[0-9]{14}',x['rcept_no']) or not start<=x['rcept_dt']<=query['end_de']):
+            raise ValueError('CODE')
+        if not m:continue
         if x['rcept_dt']!=x['rcept_no'][:8] or x['rcept_dt']>=day:raise ValueError('FILING_CUTOFF')
         choices.append((m[2]+m[3],x['rcept_no'],m[1],x))
     period,receipt,kind,x=max(choices)
@@ -57,12 +70,25 @@ def report(client,c,day,cp):
     return dict(annual_fiscal_year=int(annual[0][:4]),annual_receipt_no=annual[1],
                 disclosure_version=dict(selected_body=annual[3]),interim_receipt_no=receipt),rpt
 
-def collect_one(client,c,day,r):
+def collect_one(client,c,day,r,cache=None,index=None):
     cp=r.get('corp_code') or client.corp(c)
     if not re.fullmatch(r'\d{8}',cp or ''):raise ValueError('CORP')
-    base,rpt=report(client,c,day,cp)
+    base,rpt=report(client,c,day,cp,index)
     rec=base['interim_receipt_no']
     if r.get('requested_interim_receipt_no') not in (None,rec):raise ValueError('RECEIPT_CHANGED')
+    # Always refresh filing identities. Reuse only the exact original statement.
+    if cache:
+        saved=cache/'receipts'/(c+'.json')
+        if saved.is_file():
+            try:
+                prior=json.loads(saved.read_bytes())
+                row=prior['row']
+                if (row['ticker']==c and row['corp_code']==cp and all(row[k]==base[k] for k in base)
+                        and prior['raw']['interim']['identity']['params']['reprt_code']==rpt and
+                        verified(prior['raw'],row,'interim',day,datetime.now(timezone.utc))):
+                    return prior
+            except (OSError,ValueError,KeyError,TypeError,AttributeError):
+                pass
     for div in ('CFS','OFS'):
         params=dict(bsns_year=str(base['annual_fiscal_year']+1),corp_code=cp,fs_div=div,reprt_code=rpt)
         payload=client.get('fnlttSinglAcntAll.json',**params)
@@ -74,7 +100,7 @@ def collect_one(client,c,day,r):
         return dict(row=row,raw=dict(interim=doc))
     raise LookupError('NO_ROWS')
 
-def supplement(folder,rows,by,finance,day,blocked,now):
+def supplement(folder,rows,by,finance,day,blocked,now,index=None):
     key=os.environ.get('WORK_STANDARD_DART_KEY')
     # Reuse a verified archive for offline replays as well as live missing-only runs.
     cached=os.environ.get('WORK_DART_RESTORE')
@@ -87,18 +113,19 @@ def supplement(folder,rows,by,finance,day,blocked,now):
         try:
             checkpoint=folder/(c+'.json')
             source=Path(cached)/day/(c+'.json') if cached else checkpoint
-            if source.exists():
+            if source.exists() and not key:
                 packet=json.loads(source.read_bytes())
             elif not key:
                 f['supplement']='NO_SAVED_SUPPLEMENT'
                 continue
             else:
-                packet=collect_one(client,c,day,r)
+                packet=collect_one(client,c,day,r,Path(cached) if cached else None,index)
             if packet['row']['ticker']!=c:raise ValueError('CODE')
             doc=verified(packet['raw'],packet['row'],'interim',day,datetime.now(timezone.utc))
             if not doc:raise ValueError('INVALID_STATEMENT')
             if not checkpoint.exists():atomic(checkpoint,packet)
-            if cached and not source.exists():atomic(source,packet)
+            if cached and key:
+                atomic(Path(cached)/'receipts'/(c+'.json'),packet)
             from work_krx_light import value
             equity=value(doc['rows'],'ifrs-full_Equity','thstrm_amount')
             capital=doc.get('issued_capital_krw')

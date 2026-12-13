@@ -103,6 +103,36 @@ def original(folder,digest):
         return bool(data and sha256(data).hexdigest()==digest)
     except OSError:return False
 
+def rights_pending(folder,doc,raw):
+    """Match both reviewed source tables to the claimed scope before interpreting a row."""
+    def table(key):
+        obj=json.loads((folder/doc[key]).read_bytes())
+        check(all(obj[k]==doc[k] for k in ('asof','effective_from','effective_through','known_at'))
+              and obj['complete'] is True and isinstance(obj['rows'],list),'INCOMPLETE_SOURCE')
+        rows={x['code']:x for x in obj['rows']}
+        check(len(rows)==len(obj['rows']) and set(rows)==set(raw),'SOURCE_UNIVERSE')
+        return rows
+    events=table('original_sha256')
+    revisions=table('revision_index_sha256')
+    pending=[]
+    for c,row in doc['rows'].items():
+        event,revision=events[c],revisions[c]
+        ident=event.get('document_id')
+        if not (event.get('market')==revision.get('market')==raw[c][0]
+                and isinstance(ident,str) and ident.strip() and ident==revision.get('latest_document_id')==row.get('document_id')
+                and event.get('status')==row.get('status')=='NO_EVENT'
+                and revision.get('complete') is True and row.get('revision_chain_complete') is True):
+            pending.append(c)
+    return pending
+
+def business_source(folder,ref):
+    # Restrict automatic matches to explicit, reviewed structured records.
+    source=json.loads((folder/ref['document_sha256']).read_bytes())
+    return bool(re.fullmatch(r'[0-9]{14}',ref['receipt']) and ref['corp_name'].strip()
+        and source['receipt']==ref['receipt'] and source['url']==ref['url']
+        and all(source[k]==ref[k] for k in ('corp_name','code','industry','major_products','published_at','effective_at'))
+        and ref['receipt'][:8]==datetime.fromisoformat(ref['published_at']).astimezone(KST).strftime('%Y%m%d'))
+
 def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=None):
     """Read independent, hash-pinned normalized KRX source exports. No fallback to WORK's own OHLC."""
     result={'session':False,'rights':False,'unresolved':[],'sources':{}}
@@ -145,8 +175,7 @@ def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=Non
                     and datetime.strptime(day,'%Y%m%d').replace(tzinfo=KST)<=datetime.fromisoformat(doc['known_at'])<=observed
                     and original(folder,doc['original_sha256'])
                     and original(folder,doc['revision_index_sha256']),'RIGHTS_EFFECTIVE_SCOPE')
-                result['unresolved']=[c for c,r in doc['rows'].items()
-                    if r.get('status')!='NO_EVENT' or r.get('revision_chain_complete') is not True]
+                result['unresolved']=rights_pending(folder,doc,raw)
             result[category]=True
             result['sources'][category]=item['sha256']
         except (KeyError,ValueError,OSError,TypeError,AttributeError) as err:
@@ -191,8 +220,8 @@ def business_match(c,ref,sector,day,folder,cutoff):
     try:
         if not ref or not (datetime.fromisoformat(ref["effective_at"]).utcoffset() is not None and datetime.fromisoformat(ref["published_at"])<=datetime.fromisoformat(ref["observed_at"])<=cutoff and
                 datetime.fromisoformat(ref["effective_at"]).astimezone(KST).strftime("%Y%m%d")<=day and
-                original(folder,ref["document_sha256"])):return False
-    except (KeyError,TypeError,ValueError,AttributeError):return False
+                original(folder,ref["document_sha256"]) and business_source(folder,ref)):return False
+    except (KeyError,TypeError,ValueError,AttributeError,OSError):return False
     return bool(ref and ref.get('code')==c and ref.get('industry')==sector and ref.get('major_products')
         and ref.get('source')=='KIND_OFFICIAL_PRIMARY_BUSINESS' and ref.get('asof')==day
         and re.fullmatch(r'https://kind\.krx\.co\.kr/[^\s]+',str(ref.get('url','')))
@@ -230,8 +259,58 @@ def events(folder,code,meta,day,cutoff):
                 record=dict(date=x['rcept_dt'],receipt=x['rcept_no'],title=title)
                 if '잠정' in title and '실적' in title:
                     out['income_notices'].append(record)
-                if re.search('거래정지|거래재개|관리종목|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|주식분할|주식병합|감사의견',re.sub(r'\s+','',title)):
+                if re.search('거래정지|거래재개|관리종목|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|분할|병합|합병|감사의견',re.sub(r'\s+','',title)):
                     out['hits'].append(record)
         except (AttributeError,KeyError,TypeError,ValueError,OSError):
             out['coverage'][kind]='UNVERIFIED'
     return out
+
+def scoped_risks(path,sha,asof,pin,cutoff):
+    """Keep envelope failures global and quarantine an invalid issuer in isolation."""
+    from ultimate_daily_work import checked_json,CORE,OFFICIAL_KRX,OFFICIAL_DART,evidence_valid
+    from swing_core_finance import indexed
+    bundle=checked_json(path,sha)
+    check(bundle.get('schema')=='WORK_DAILY_CORE_RISK_EVIDENCE_V1' and bundle.get('asof')==asof
+          and bundle.get('native_archive_sha256')==pin and bundle.get('trade_approved') is False
+          and bundle.get('live_delivery') is False,'WORK_HANDOFF_SCOPE_MISMATCH')
+    valid={};invalid={}
+    for code,row in indexed(bundle['rows'],'code').items():
+        try:
+            check(row['asof']==asof and re.fullmatch('[0-9a-f]{64}',row['geometry_sha256'])
+                  and isinstance(row['core'],dict) and set(row['core'])<=CORE,'ROW_SCOPE')
+            core=dict(row['core'])
+            market=row.get('market_evidence',{})
+            check(isinstance(market,dict) and all(isinstance(x,dict) for x in market.values()),'MARKET_FORMAT')
+            # One KRX receipt can serve both consumers only when both contracts match.
+            receipt=market.get('delisting',{})
+            if ('delisting_risk' not in core and receipt.get('covers_delisting_risk') is True
+                    and receipt.get('field')=='delisting' and receipt.get('url')==receipt.get('official_url')
+                    and receipt.get('document_sha256')==receipt.get('source_sha256')
+                    and evidence_valid(receipt,code,asof,cutoff,OFFICIAL_KRX)):
+                core['delisting_risk']=receipt
+            # Preserve other confirmed vetoes even if a sibling field is invalid.
+            usable={}
+            for field,value in core.items():
+                try:
+                    if evidence_valid(value,code,asof,cutoff,OFFICIAL_KRX if field=='delisting_risk' else OFFICIAL_DART):
+                        usable[field]=value
+                except (KeyError,ValueError,TypeError,AttributeError):pass
+            if len(usable)!=len(core):invalid[code]='INVALID_CORE_FIELD'
+            valid[code]=dict(row,core=usable)
+        except (KeyError,ValueError,TypeError,AttributeError):
+            invalid[code]='INVALID_ISSUER_PACKET'
+    return valid,bundle.get('duplicate_scope'),invalid
+
+def technical_row(x,proof):
+    score=x['research_score']
+    return dict(code=x['code'],name=x['name'],price_state=x['price_state'],bucket=x['bucket'],
+        nextgen_entry_status=x.get('nextgen_entry_status'),
+        engine_status_mismatch=(x.get('nextgen_entry_status')!=x['price_state']
+            if x.get('nextgen_entry_status') else None),asof=x['asof'],close=x['close'],
+        band=x['band'],stop=x['stop'],risk_pct=x['risk_pct'],r1=x['r1'],r2=x['r2'],
+        valid_until=x['entry_valid_until'],route=x['route'],points=score['observed_points'],
+        weight=score['observed_weight'],inputs=x['score_input'],ranking_applied=x['ranking_applied'],
+        finance=x['work_finance']['ranking_basis'],market_pending=x.get('market_pending',[]),
+        unresolved=x['core_risk_reasons']+[k for k,v in proof.items() if not v],
+        events=x.get('event_review'),findings=x['issuer_findings'],risk_scope=x['risk_scope'],
+        weekly=x['entry_quality'],approved=False)

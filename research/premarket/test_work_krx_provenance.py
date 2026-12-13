@@ -29,7 +29,7 @@ class Evidence(unittest.TestCase):
         rows=[];risks={};scan={};raw={};listing={}
         for c in ['000001','000002']:
             f=assess(c,None,None,day,None)
-            f['local_flags']=[]
+            f.update(local_flags=['CAPITAL_REVIEW'],equity_krw=100,capital_krw=None)
             row=dict(code=c,name='fixture',origin='NEXTGEN',route='TEST',band=[9900,10000],
                 stop=9600,close=10000,r1=11000,r2=None,reasons=[],signal_date=day,
                 work_finance=f,rights_pending=c=='000001')
@@ -44,6 +44,9 @@ class Evidence(unittest.TestCase):
             d=run()
             self.assertEqual([x['code'] for x in d['top']],['000002'])
             self.assertEqual(d['review'][0]['code'],'000001')
+            rows[1]['work_finance']['capital_krw']=101
+            self.assertEqual(run()['top'],[])
+            rows[1]['work_finance']['capital_krw']=None
             proof['corporate_actions_certified']=False
             self.assertEqual(run()['decision'],'HOLD')
             self.assertEqual(run()['top'],[])

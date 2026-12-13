@@ -61,19 +61,19 @@ jobs:
           python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
           sudo apt-get update -qq && sudo apt-get install -y fonts-nanum >/dev/null
       - name: Run source regression tests and verify pinned production
-        if: github.event.head_commit.message != 'WORK evidence scope through entry expiry' 
+        if: github.event.head_commit.message != 'WORK reuse filings and isolate issuer checks offline' 
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
           python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation test_work_krx_result_card test_work_krx_mobile_png
       - name: Verify archived successful execution without KRX or DART requests
-        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK evidence scope through entry expiry' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK reuse filings and isolate issuer checks offline' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
           python research/premarket/work_krx_next_preflight.py --out evidence/audit/next_preflight.json
       - name: Upload archived execution audit
-        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK evidence scope through entry expiry' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK reuse filings and isolate issuer checks offline' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-proof-audit-${{ github.run_attempt }}
@@ -126,7 +126,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
-        if: "github.event.head_commit.message == 'WORK evidence scope through entry expiry' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
+        if: "github.event.head_commit.message == 'WORK reuse filings and isolate issuer checks offline' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
         with:
           ref: 0b855f6a2be37afc592ad6e98bf314843e150fbe
           path: dots-pinned
@@ -235,8 +235,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: evidence/standard_cache
-          key: work-standard-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: work-standard-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-
+          key: work-standard-v2-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: work-standard-v2-
       - name: NEXTGEN technical comparison only, no legacy finance requests
         if: steps.source.outcome == 'success'
         env:
@@ -349,7 +349,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: evidence/standard_cache
-          key: work-standard-v1-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: work-standard-v2-${{ env.TARGET_DATE }}-${{ steps.finance_epoch.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore earlier market and issuer artifacts read only
         if: "github.event_name == 'push' && github.event.head_commit.message == 'Work: verify date-driven sessions no-send'"
         env:
@@ -380,8 +380,9 @@ jobs:
           path: evidence/sessions/
           retention-days: 14
 
-      - name: Check issuer isolation, capital and session scope offline
-        if: github.event.head_commit.message == 'WORK evidence scope through entry expiry'
+      - name: Check scoped risk, filing reuse and offline delivery guards
+        if: github.event.head_commit.message == 'WORK reuse filings and isolate issuer checks offline'
         run: |
           export PYTHONPATH=pinned-nextgen/scripts:dots-pinned/research/premarket:research/premarket
-          python -m unittest -v test_work_krx_evidence.SectorOriginal test_work_krx_evidence.Tests.test_market_proofs_separate
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+          python -m unittest -v test_work_krx_evidence.Reuse test_work_krx_evidence.SectorOriginal test_work_krx_evidence.Tests.test_market_proofs_separate test_work_krx_provenance.Evidence.test_isolation test_work_krx_preview_gate.Checks.test_market_scope_required test_work_krx_chart_only.Chart.test_engine_status_mismatch test_work_krx_chart_only.Chart.test_work_adapter_in_memory_only

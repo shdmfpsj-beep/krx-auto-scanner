@@ -91,7 +91,12 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         local=r['work_finance']['local_flags']
         if 'ATTACHMENT_AMENDMENT_CONTENT_REVIEW' in local:
             hold.append('UNRESOLVED_AMENDMENT')
-        if 'CAPITAL_REVIEW' in local and r['work_finance']['equity_krw'] is not None:
+        # A missing optional capital cell cannot overrule a complete independent check.
+        equity=r['work_finance'].get('equity_krw')
+        capital=r['work_finance'].get('capital_krw')
+        if ('CAPITAL_REVIEW' in local and equity is not None and
+                (equity<=0 or (capital is not None and equity<capital))
+                and 'OWNER_EQUITY_BELOW_CAPITAL' not in hold):
             hold.append('CAPITAL_REVIEW')
         if 'INVALID_RECORD' in str(local):
             hold.append('INCONSISTENT_EVIDENCE')

@@ -13,7 +13,7 @@ def get(url,params,post=False):
         raw=resp.read(8000000)
     return raw
 
-def collect(root,day,targets,market=False,types=("A","B","I")):
+def collect(root,day,targets,market=False,types=("A","B","I"),periodic=None):
     root.mkdir(parents=True,exist_ok=True)
     key=os.environ.get('WORK_STANDARD_DART_KEY','')
     end=datetime.now(KST).strftime('%Y%m%d')
@@ -45,6 +45,17 @@ def collect(root,day,targets,market=False,types=("A","B","I")):
         for kind in types:
             for code,corp in targets.items():
                 k=('dart_' if kind=='A' else kind+'_')+code
+                if kind=='A' and k in (periodic or {}):
+                    query,body,observed=periodic[k]
+                    if query['corp_code']==corp and query['end_de']==end:
+                        raw=json.dumps(body,ensure_ascii=False).encode()
+                        if key.encode() in raw:raise ValueError('INVALID_RESPONSE')
+                        (root/(k+'.json')).write_bytes(raw)
+                        index[k]=dict(url='https://opendart.fss.or.kr/api/list.json',query=query,
+                            sha256=hashlib.sha256(raw).hexdigest(),observed=observed,status=body['status'],
+                            rows=len(body['list']),encoding='JSON_REENCODED')
+                        (root/'index.json').write_text(json.dumps(dict(day=day,entries=index),indent=2))
+                        continue
                 rec=take(k,'https://opendart.fss.or.kr/api/list.json',
                     dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end if kind=='A' else day,
                          pblntf_ty=kind,last_reprt_at='N',page_count=100,page_no=1))

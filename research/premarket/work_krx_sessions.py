@@ -15,8 +15,8 @@ from ultimate_first_pullback import scan_research
 from work_krx_classify import classify
 from work_krx_provenance import market_scan,issuer_findings,notice_findings
 from work_krx_light import cohort
-from work_krx_evidence import events,history_check, timing, market_documents, sector_excluding_self, business_match
-from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified,risk_handoff
+from work_krx_evidence import scoped_risks,technical_row,events,history_check, timing, market_documents, sector_excluding_self, business_match
+from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified
 from swing_core_finance import listing_evidence
 from work_krx_chart_only import encode,checked_bytes,photo_parts
 
@@ -40,7 +40,8 @@ def delivery(result,day,pin,proof):
             r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
             entry_valid_until=r['entry_valid_until'],weekly_context=r['weekly_context'],research_score=r['research_score'],entry_quality=r['entry_quality'],**{'class':r['bucket'].replace(' ','_')}))
     return dict(asof=day,source_sha256=pin,decision=result['decision'],top=top,
-        verified_panel=True,regular_session_certified=proof['regular_session_certified'],
+        verified_panel=True,corporate_actions_certified=proof.get('corporate_actions_certified') is True,
+        duplicate_scope_verified=proof.get('duplicate_scope_verified') is True,regular_session_certified=proof['regular_session_certified'],
         delivery_authorized=False,**NO_SEND)
 
 def history(day,days,repo):
@@ -172,7 +173,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     first=scan_research(frame,days,bar_index,analyses,set(native),blocked)
     rows={}
     for c,x in native.items():
-        rows[c]=dict(code=c,name=x['name'],origin='NEXTGEN',route='EXISTING_NEXTGEN_STRUCTURE',
+        rows[c]=dict(code=c,name=x['name'],origin='NEXTGEN',nextgen_entry_status=x.get('entry_status'),route='EXISTING_NEXTGEN_STRUCTURE',
             close=x['close'],band=[x['entry_low'],x['entry_high']],stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],
             signal_date=day,reasons=[])
     def independent(x,p):
@@ -185,7 +186,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     for x in first['candidates']:independent(x,x)
     for x in watch:independent(x,{})
     listing=listing_evidence(*listing_input,day) if listing_input else {}
-    risk,attested=risk_handoff(*risk_input,day,pin,min(now,datetime.fromisoformat(expiry))) if risk_input else ({},None)
+    risk,attested,invalid=scoped_risks(*risk_input,day,pin,min(now,datetime.fromisoformat(expiry))) if risk_input else ({},None,{})
     scan_result,ohlc=market_scan(data,days)
     independent=market_documents(official,day,pin,raw,min(now,datetime.fromisoformat(expiry)),
         ohlc=ohlc,dates=days,expiry=expiry) if official else {}
@@ -195,11 +196,12 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         regular_session_certified=independent.get('session') is True,
         corporate_actions_certified=independent.get('rights') is True)
     write(out/'market_check.json',independent or {'status':'NO_INDEPENDENT_EXPORT'})
+    periodic={}
     finance=cohort(analysis,by,rows,day,now)
     write(out/'finance_checkpoint.json',dict(asof=day,source_sha256=pin,finance=finance))
     if os.environ.get('WORK_STANDARD_DART_KEY') or os.environ.get('WORK_DART_RESTORE'):
         from work_krx_standard import supplement
-        supplement(out/'supplement',rows,by,finance,day,blocked,now)
+        supplement(out/'supplement',rows,by,finance,day,blocked,now,index=periodic)
         now=datetime.now(timezone.utc)
     peers={}; pulse={}; segments={}; outside={}; businesses={}
     if intake is None and os.environ.get('WORK_STANDARD_DART_KEY'):
@@ -207,15 +209,19 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         intake=out/'filings'
         targets={c:finance[c]['statement']['corp_code'] for c,r in rows.items()
                  if r['band'] and all(r['band']) and c not in blocked and finance[c]['statement']}
-        collect(intake,day,targets,market=False)
+        collect(intake,day,targets,market=False,periodic=periodic)
         now=datetime.now(timezone.utc)
         disclosures=intake
     if sector_input:
-        with ZipFile(view) as z:
-            pulse,segments=market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),
-                peer_context=peers,peer_codes=set(rows))
-        outside=sector_excluding_self(sector_input[0],days,view,rows,now)
-        businesses={r['code']:r for r in read(sector_input[0]).get('businesses',[])}
+        try:
+            with ZipFile(view) as z:
+                pulse,segments=market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),
+                    peer_context=peers,peer_codes=set(rows))
+            outside=sector_excluding_self(sector_input[0],days,view,rows,now)
+            businesses={r['code']:r for r in read(sector_input[0]).get('businesses',[])}
+        except (KeyError,ValueError,TypeError,AttributeError,OSError,IndexError) as error:
+            peers={};outside={};segments={};businesses={}
+            write(out/'sector_issue.json',dict(status='UNSCORED',reason=type(error).__name__))
     for c,row in rows.items():
         f=finance[c]
         if intake:
@@ -243,11 +249,14 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
                    division=meta['statement_division'],operating_profit_krw=op)
             if link_sector(segments[c],{outside[c]["industry"]:outside[c]["peer_only"]},q,day):
                 row['sector_evidence']=True
+        if c in invalid:findings['packet_error']=invalid[c]
         packet=risk.get(c,{})
+        row['market_pending']=['halt','management','delisting','rights']
         if packet and packet.get('geometry_sha256')==geometry_key(row,day,pin,expiry):
             from work_krx_preview_gate import market_state
             evidence=packet.get('market_evidence',{})
-            if not market_state(c,day,evidence,market_pins or {}):
+            row['market_pending']=market_state(c,day,evidence,market_pins or {})
+            if not row['market_pending']:
                 row['market_evidence']=evidence
         if row.get('market_evidence') and listing.get(c) is None:
             # Reuse the four reviewed market receipts only when the severe-trading
@@ -285,11 +294,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
             pending=x['core_risk_reasons'],veto=x['veto_reasons'],price_state=x['price_state'],
             score=x['research_score']['observed_points'],weight=x['research_score']['observed_weight'],
             sector=x['sector_relationship']) for x in final.values()]))
-    research=[dict(code=x['code'],name=x['name'],price_state=x['price_state'],bucket=x['bucket'],
-            inputs=x['score_input'],ranking_applied=x['ranking_applied'],finance=x['work_finance']['ranking_basis'],
-            unresolved=x['core_risk_reasons']+[k for k,v in proof.items() if not v],
-            events=x.get('event_review'),findings=x['issuer_findings'],risk_scope=x['risk_scope'],weekly=x['entry_quality'],approved=False)
-            for x in final.values() if x['technical_research_only']]
+    research=[technical_row(x,proof) for x in final.values() if x['technical_research_only']]
     write(out/'technical_only.json',dict(asof=day,source_sha256=pin,rows=research,delivery_authorized=False))
     charts=out/'charts';charts.mkdir(parents=True,exist_ok=False)
     files=[]

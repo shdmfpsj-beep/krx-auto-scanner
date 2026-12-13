@@ -67,7 +67,7 @@ class Chart(unittest.TestCase):
         row=dict(x,close=x['asof_close'],band=[x['entry_low'],x['entry_high']],
             stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],bucket='TOP A',
             market_evidence=x['evidence'],weekly_context={},research_score={},entry_quality={})
-        contract=delivery(dict(top=[row],decision='RESEARCH_TOP'),t.day,'b'*64,dict(regular_session_certified=True))
+        contract=delivery(dict(top=[row],decision='RESEARCH_TOP'),t.day,'b'*64,dict(regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True))
         t.u=contract
         with self.assertRaisesRegex(ValueError,'NOT_APPROVED'):self.call()
         # Separate synthetic approved fixture; never change the original research object.
@@ -80,3 +80,7 @@ class Chart(unittest.TestCase):
     def test_code_mismatch(self):
         self.t.u['top'][0]['code']='000002'
         with self.assertRaisesRegex(ValueError,'NATIVE_SELECTION'):self.call()
+
+    def test_engine_status_mismatch(self):
+        self.t.r['candidates'][0]['status']='WATCH'
+        with self.assertRaisesRegex(ValueError,'ENTRY_STATUS_MISMATCH'):self.call()
