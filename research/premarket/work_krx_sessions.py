@@ -14,6 +14,7 @@ from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify
 from work_krx_light import cohort
+from work_krx_evidence import history_check, timing, market_documents, sector_excluding_self, business_match
 from ultimate_daily_work import geometry_key,NO_SEND,duplicate_scope_verified,risk_handoff
 from swing_core_finance import listing_evidence
 from work_krx_chart_only import encode,checked_bytes,photo_parts
@@ -140,12 +141,14 @@ def scan(panel,view,analyses,existing,blocked,asof):
         elif route:funnel['NO_SAFE_CONFIRMED_BAND']+=1
     return extras,watch,dict(funnel),paid_coverage,len(att)
 
-def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None,market_pins=None):
+def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,sector_input=None,archive=None,market_pins=None,history_ref=None,official=None,intake=None):
     now=datetime.now(timezone.utc)
     data,bundle,view,pin,src=load_panel(day,panel,now)
     frame,days,bar_index,_=bundle
     expiry=session_plan(now,day)['entry_valid_until']
     blocked,scope=history(day,days,repo)
+    history_proof=history_check(repo,history_ref,min(now,datetime.fromisoformat(expiry)),scope,blocked)
+    write(out/'history_check.json',history_proof)
     series,_,latest,_=normalize_payloads(data,days)
     pool,analyses,summary=build(series,pin,expiry)
     allrows={a['code']:a for a in analyses}
@@ -182,30 +185,50 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     for x in watch:independent(x,{})
     listing=listing_evidence(*listing_input,day) if listing_input else {}
     risk,attested=risk_handoff(*risk_input,day,pin,min(now,datetime.fromisoformat(expiry))) if risk_input else ({},None)
-    # Original WORK price collection never certifies session isolation or rights on its own.
-    proof=dict(duplicate_scope_verified=attested==scope and duplicate_scope_verified(attested,days,blocked,day),
-        regular_session_certified=src['verification']['regular_session_price_certified'] is True,
-        corporate_actions_certified=src['verification']['corporate_actions_certified'] is True)
+    independent=market_documents(official,day,pin,raw,min(now,datetime.fromisoformat(expiry))) if official else {}
+    proof=dict(duplicate_scope_verified=history_proof['verified'] and
+               (attested is None or attested==scope) and duplicate_scope_verified(scope,days,blocked,day),
+        regular_session_certified=independent.get('session') is True,
+        corporate_actions_certified=independent.get('rights') is True)
+    write(out/'market_check.json',independent or {'status':'NO_INDEPENDENT_EXPORT'})
     finance=cohort(analysis,by,rows,day,now)
     write(out/'finance_checkpoint.json',dict(asof=day,source_sha256=pin,finance=finance))
     if os.environ.get('WORK_STANDARD_DART_KEY') or os.environ.get('WORK_DART_RESTORE'):
         from work_krx_standard import supplement
         supplement(out/'supplement',rows,by,finance,day,blocked,now)
         now=datetime.now(timezone.utc)
-    peers={}; pulse={}; segments={}
+    peers={}; pulse={}; segments={}; outside={}; businesses={}
+    if intake is None and os.environ.get('WORK_STANDARD_DART_KEY'):
+        from work_krx_intake import collect
+        intake=out/'filings'
+        targets={c:finance[c]['statement']['corp_code'] for c,r in rows.items()
+                 if r['band'] and all(r['band']) and c not in blocked and finance[c]['statement']}
+        collect(intake,day,targets,market=False)
+        now=datetime.now(timezone.utc)
     if sector_input:
         with ZipFile(view) as z:
             pulse,segments=market_bundle(z,*sector_input,day,min(now,datetime.fromisoformat(expiry)),
                 peer_context=peers,peer_codes=set(rows))
+        outside=sector_excluding_self(sector_input[0],days,view,rows,now)
+        businesses={r['code']:r for r in read(sector_input[0]).get('businesses',[])}
     for c,row in rows.items():
         f=finance[c]
+        if intake:
+            f['version_check']=timing(intake,c,f,day,min(now,datetime.fromisoformat(expiry)))
+        if c in independent.get('unresolved',[]):row['rights_pending']=True
         row['work_finance']=f
         meta=f['statement']
         op=f['finance']['operating_profit'][2]
-        if meta and op is not None and c in segments:
+        if c in outside:
+            group=outside[c]
+            peers[c]=group
+            if business_match(c,businesses.get(c),group['industry'],day):
+                row['sector_relationship']='OFFICIAL_BUSINESS_MATCH'
+                row['sector_evidence']=group['peer_only']['leading']
+        if meta and op is not None and c in segments and c in outside:
             q=dict(receipt=meta['receipt'],corp_code=meta['corp_code'],period=meta['report_code'],
                    division=meta['statement_division'],operating_profit_krw=op)
-            if link_sector(segments[c],pulse,q,day):
+            if link_sector(segments[c],{outside[c]["industry"]:outside[c]["peer_only"]},q,day):
                 row['sector_evidence']=True
         packet=risk.get(c,{})
         if packet and packet.get('geometry_sha256')==geometry_key(row,day,pin,expiry):
@@ -272,6 +295,9 @@ if __name__=='__main__':
     cli.add_argument('--history-root',type=Path,default=REPO)
     for key in ('panel','analysis','out'):cli.add_argument(key,type=Path)
     for key in ('listing','risk','sector'):cli.add_argument('--'+key,nargs=2)
+    cli.add_argument('--history-ref')
+    cli.add_argument('--intake',type=Path)
+    cli.add_argument('--official',nargs=2)
     cli.add_argument('--market-pins',nargs=2)
     args=cli.parse_args()
     day,panel,analysis,out=args.day,args.panel,args.analysis,args.out
@@ -283,8 +309,13 @@ if __name__=='__main__':
         pins={(day,x['code'],x['field']):x['sha256'] for x in manifest['rows']}
         require(len(pins)==len(manifest['rows']),'DUPLICATE_PIN')
         options['market_pins']=pins
+    if args.official:
+        from ultimate_daily_work import checked_json
+        folder=Path(args.official[0])
+        checked_json(folder/'manifest.json',args.official[1])
+        options['official']=folder
     require(not out.exists(),'REUSED_OUTPUT_DIRECTORY')
-    try:run(day,panel,analysis,out,repo=args.history_root,**options)
+    try:run(day,panel,analysis,out,repo=args.history_root,history_ref=args.history_ref,intake=args.intake,**options)
     except Exception as err:
         write(out/'ultimate_delivery.json',dict(asof=day,decision='HOLD',top=[],verified_panel=False,delivery_authorized=False,error=type(err).__name__,**NO_SEND))
         raise

@@ -70,6 +70,8 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         hold=[]
         if listing.get(code)!='CLEAR':
             hold.append('DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED')
+        if r.get('rights_pending'):hold.append('CORPORATE_ACTION_UNRESOLVED')
+        r['technical_research_only']=bool(state in READY and active and not veto)
         packet=risk.get(code)
         bound=(packet and packet['geometry_sha256']==geometry_key(original,asof,raw_sha,expiry))
         if bound:
@@ -113,6 +115,8 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         if bucket.startswith('TOP '):
             r['tier']=bucket
         priority=score(r,metrics,r.get('sector_evidence'))
+        if r.get('sector_evidence') is False:
+            priority['components']['sector']=0
         aux=r['work_finance']['finance']
         r['research_score']=with_finance(priority,aux)
         # DOTS 06775a2: post-date archives cannot reorder historical candidates.
@@ -127,9 +131,19 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
                     and timestamp(receipt['observed_at']).astimezone(KST).strftime('%Y%m%d')<=asof)
             except (ValueError,TypeError,KeyError):
                 pit=False
+        chain=r['work_finance'].get('version_check',{})
+        eligible=bool(filing and chain.get('eligible') is True and chain['receipt']==filing['receipt']
+                      and chain['statement_hash']==filing['source_sha256'])
         r['work_finance']['point_in_time_snapshot_verified']=pit
+        r['work_finance']['ranking_basis']='SNAPSHOT' if pit else 'RECONSTRUCTED_FILING' if eligible else 'REFERENCE_ONLY'
+        pit=pit or eligible
         r['ranking_score']=r['research_score'] if pit else with_finance(priority,dict(
             points=None,weight=0,evidence=()))
+        r['ranking_applied']=r['bucket'] in ('TOP A','TOP B')
+        r['score_input']={axis:dict(research=points,ranking=r['ranking_score']['components'][axis],
+              reason=('NO_VERIFIED_'+axis.upper() if points is None else 'REFERENCE_ONLY'
+                      if r['ranking_score']['components'][axis] is None else 'ELIGIBLE_INPUT'))
+              for axis,points in r['research_score']['components'].items()}
         result.append(r|NO_SEND)
     # No bonus per route. Incomparable coverage is never ranked by partial total.
     top=[r for r in result if r['bucket'].startswith('TOP ')]

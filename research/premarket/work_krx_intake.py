@@ -13,7 +13,7 @@ def get(url,params,post=False):
         raw=resp.read(8000000)
     return raw
 
-def collect(root,day,targets):
+def collect(root,day,targets,market=True):
     root.mkdir(parents=True,exist_ok=True)
     key=os.environ.get('WORK_STANDARD_DART_KEY','')
     end=datetime.now(KST).strftime('%Y%m%d')
@@ -47,6 +47,7 @@ def collect(root,day,targets):
                 dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end,pblntf_ty='A',
                      last_reprt_at='N',page_count=100,page_no=1))
             if rec['status'] in ('010','011','012','020','HTTPError429'):break
+    if not market:return
     for name,bld,mkt in [('session','01501','ALL'),('industry','03901','STK')]:
         status=take(name,'https://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd',
             dict(bld='dbms/MDC/STAT/standard/MDCSTAT'+bld,mktId=mkt,trdDd=day,
