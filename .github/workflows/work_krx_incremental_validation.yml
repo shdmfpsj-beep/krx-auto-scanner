@@ -17,31 +17,32 @@ concurrency:
   group: work-krx-incremental-stability-no-send
   cancel-in-progress: false
 jobs:
-  public-spec:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'WORK read published API specifications'
+  notices:
+    if: github.event_name == 'push' && github.event.head_commit.message == 'WORK missing event documents'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {}
+    timeout-minutes: 4
     steps:
-      - name: Check published specifications only
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /research/premarket/work_krx_notice.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PYCODE'
-          import urllib.request,re
-          for bo in ['JvJFzlAENzZlPBDNGAWC','hZjGpkllgCBCWqeTsYFj']:
-              url='https://openapi.krx.co.kr/contents/OPP/USES/service/OPPUSES002_S2.cmd?BO_ID='+bo
-              try:
-                  with urllib.request.urlopen(url,timeout=15) as r:
-                      html=r.read().decode('utf-8','replace')
-              except Exception as e:
-                  print('DOCUMENT',type(e).__name__,getattr(e,'code',None))
-                  break
-              print('DOCUMENT',bo,len(html))
-              for line in html.splitlines():
-                  if re.search(r'정규시장|정규장|종가|_bydd_trd|[Dd]ownload|[Dd]own[Ll]oad|명세서|[.]docx|[.]hwp|[.]pdf|[Ff]ile[Dd]own',line):
-                      print('DOCUMENT',line.strip()[:250])
-          PYCODE
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16652973229/zip > prior.zip
+          echo 'ded59a5219e754e0c36abdbf7bb3d861cc6fdead55dcca4260e7e43b8687d6ee  prior.zip' | sha256sum -c -
+          unzip -p prior.zip 20261211/technical_only.json > candidates.json
+      - env:
+          WORK_STANDARD_DART_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: python3 research/premarket/work_krx_notice.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: work-notices
+          path: notices/
+          retention-days: 14
   validate:
-    if: github.event.head_commit.message != 'WORK read published API specifications' && github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.event.head_commit.message != 'WORK missing event documents' && github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/krx-incremental-stability-20261211' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
