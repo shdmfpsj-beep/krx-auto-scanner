@@ -1,0 +1,36 @@
+name: Chat ULTIMATE mobile preview
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/chat_mobile_preview.yml, research/premarket/chat_mobile_preview.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - name: Assemble existing results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16728334657/zip > replay.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16738862315/zip > overlay.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16742959164/zip > independent.zip
+          unzip -p replay.zip new.json > replay.json
+          unzip -p overlay.zip overlay.json > overlay.json
+          unzip -p independent.zip independent.json > independent.json
+          python research/premarket/chat_mobile_preview.py replay.json overlay.json independent.json research/premarket/chat_dots_leads_20261211.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultimate-mobile-preview
+          path: |
+            mobile.html
+            mobile.json
