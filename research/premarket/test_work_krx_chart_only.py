@@ -20,6 +20,7 @@ class Chart(unittest.TestCase):
         self.bars={code:bars}
         e={k:dict(asof=t.day,field=k,code=code,url='https://kind.krx.co.kr/example',document_sha256='a'*64,state='CLEAR') for k in ('halt','management','delisting','rights')}
         self.pins={(t.day,code,k):sha256(json.dumps(v,sort_keys=True,ensure_ascii=False).encode()).hexdigest() for k,v in e.items()}
+        self.pins.update(t.pins)
         common=dict(name='검증',code=code,entry_low=9800,entry_high=10000,stop_ref=9600,risk_pct=4,r1_ref=10500,r2_ref=None,entry_valid_until=t.r['entry_valid_until'],asof_close=10000)
         u=dict(common,core_pass=True,duplicate_clear_20d=True,evidence=e,**{'class':'TOP_A'})
         t.u.update(top=[u],decision='TOP',trade_approved=True)
@@ -51,7 +52,7 @@ class Chart(unittest.TestCase):
         self.t.u['decision']='HOLD'
         with self.assertRaisesRegex(ValueError,'NOT_APPROVED'):self.call()
     def test_pin(self):
-        self.pins.clear()
+        self.pins=dict(self.t.pins)
         with self.assertRaisesRegex(ValueError,'RISK'):self.call()
     def test_duplicate(self):
         self.t.u['top'][0]['duplicate_clear_20d']=False
@@ -68,6 +69,7 @@ class Chart(unittest.TestCase):
             stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],bucket='TOP A',
             market_evidence=x['evidence'],weekly_context={},research_score={},entry_quality={})
         contract=delivery(dict(top=[row],decision='RESEARCH_TOP'),t.day,'b'*64,dict(regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True))
+        contract["price_scope"]=t.u["price_scope"]
         t.u=contract
         with self.assertRaisesRegex(ValueError,'NOT_APPROVED'):self.call()
         # Separate synthetic approved fixture; never change the original research object.

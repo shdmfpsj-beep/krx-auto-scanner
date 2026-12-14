@@ -187,7 +187,11 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         independent.update(price_scope=saved['price_scope'],session=saved['session'])
         independent['sources']['session']=saved['sources']['session']
     describe(independent,days,expiry,supplemental)
-    prices=independent.get('price_scope') or price_scope(independent,day,days)
+    from work_krx_preview_gate import bind_prices,price_pin
+    prices=bind_prices(independent.get('price_scope') or price_scope(independent,day,days),pin)
+    if prices['asof_ohlc']:
+        independent['session_pin']=price_pin(prices)
+    independent['price_scope']=prices
     write(out/'continuity_review.json',dict(asof=day,source_sha256=pin,**scan_result))
     proof=dict(duplicate_scope_verified=history_proof['verified'] and
                (attested is None or attested==scope) and duplicate_scope_verified(scope,days,blocked,day),

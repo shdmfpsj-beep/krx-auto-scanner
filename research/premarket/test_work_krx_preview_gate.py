@@ -6,10 +6,22 @@ class Checks(unittest.TestCase):
         self.day='20261210'
         self.r=dict(asof=self.day,entry_valid_until='2026-12-11T15:30:00+09:00',candidates=[],selected_codes=[])
         self.u=dict(asof=self.day,verified_panel=True,regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True,top=[])
+        self.u['source_sha256']='b'*64
+        self.u['price_scope']=bind_prices(dict(asof=self.day,asof_ohlc=True,source='d'*64,
+            verified_dates=[self.day],full_lookback_ohlc=False,lookback_sessions=60),'b'*64)
+        self.pins={(self.day,'MARKET','session'):price_pin(self.u['price_scope'])}
         self.env=dict(GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REF_NAME='main',GITHUB_ACTOR='shdmfpsj-beep',GITHUB_TRIGGERING_ACTOR='shdmfpsj-beep',GITHUB_RUN_ATTEMPT='1',GITHUB_REPOSITORY='shdmfpsj-beep/krx-auto-scanner',C3_FINANCIAL_MODEL='balanced',C3_MANUAL_LIVE_DELIVERY='true',C3_APPROVAL_POLICY='INDEPENDENT_ISSUER_FINANCIAL_APPROVAL_V2')
         self.now=datetime.fromisoformat('2026-12-11T08:05:00+09:00')
     def call(self,ledger=()):
-        return preview('.',self.r,self.u,self.env,self.now,ledger,{})
+        return preview('.',self.r,self.u,self.env,self.now,ledger,self.pins)
+    def test_missing_or_mutated_scope(self):
+        original=self.u.pop('price_scope')
+        with self.assertRaisesRegex(ValueError,'SESSION_SCOPE'):self.call()
+        for change in (dict(markets=['KOSPI']),dict(source='a'*64),dict(price_set='c'*64),
+                       dict(asof='20261209'),dict(full_lookback_ohlc=True),dict(verified_dates=[])):
+            self.u['price_scope']=dict(original,**change)
+            with self.assertRaisesRegex(ValueError,'SESSION_SCOPE'):self.call()
+
     def test_duplicate(self):
         for ledger in (None,[self.day]):
             with self.assertRaisesRegex(ValueError,'DUPLICATE'):self.call(ledger)

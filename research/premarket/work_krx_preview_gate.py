@@ -30,15 +30,40 @@ def verify_png(folder,item,day):
         im.verify()
     return p
 
+def price_pin(scope):
+    return sha256(json.dumps(scope,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+def bind_prices(scope,panel):
+    # Called by verified panel producers only. Retain the pin separately from the contract.
+    return dict(scope,price_set=panel,markets=['KOSPI','KOSDAQ'])
+
+def check_prices(day,ultimate,pins):
+    scope=ultimate.get('price_scope')
+    try:
+        if (not isinstance(scope,dict) or scope.get('asof')!=day or scope.get('asof_ohlc') is not True
+            or scope.get('markets')!=['KOSPI','KOSDAQ']
+            or not re.fullmatch('[0-9a-f]{64}',scope.get('price_set',''))
+            or scope['price_set']!=ultimate.get('source_sha256')
+            or pins.get((day,'MARKET','session'))!=price_pin(scope)):
+            raise ValueError
+        dates=scope['verified_dates']
+        count=scope['lookback_sessions']
+        if (type(count)!=int or count<1 or not isinstance(dates,list) or not dates or dates[-1]!=day
+            or dates!=sorted(set(dates)) or len(dates)>count or
+            scope['full_lookback_ohlc'] is not (len(dates)==count)):
+            raise ValueError
+        if scope['source']=='PINNED_KRX_ENDPOINT_DEFINITION':
+            if len(dates)!=count:raise ValueError
+        elif dates!=[day] or not re.fullmatch('[0-9a-f]{64}',scope['source']):
+            raise ValueError
+    except (ValueError,KeyError,TypeError,AttributeError):
+        raise ValueError('SESSION_SCOPE') from None
+
 def preview(folder,report,ultimate,env,now,ledger,pins):
     day=report['asof']
     if ledger is None or day in ledger or ultimate['asof']!=day or not ultimate.get('verified_panel') is True:raise ValueError('DUPLICATE_OR_BAD_DATA')
     if not ultimate.get('regular_session_certified') is True:raise ValueError('SESSION')
-    if 'price_scope' in ultimate:
-        scope=ultimate['price_scope']
-        if (scope.get('asof')!=day or scope.get('asof_ohlc') is not True or
-                day not in scope.get('verified_dates',[]) or not scope.get('source')):
-            raise ValueError('SESSION_SCOPE')
+    check_prices(day,ultimate,pins)
     if ultimate.get('corporate_actions_certified') is not True or ultimate.get('duplicate_scope_verified') is not True:raise ValueError('MARKET_SCOPE')
     if any(env.get(k) for k in ('C3_MANUAL_ASOF','C3_OPERATION_REQUEST_ID')) or env.get('C3_TEST_SEND_TELEGRAM','false')!='false':raise ValueError('OVERRIDE')
     from c3_top5_financial_selection import valid_entry

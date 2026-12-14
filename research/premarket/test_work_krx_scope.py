@@ -29,3 +29,15 @@ class Scope(unittest.TestCase):
             (p/'events').write_text(json.dumps(dict(meta,complete=True,rows=rows[:1])))
             with self.assertRaisesRegex(ValueError,'SOURCE_UNIVERSE'):
                 rights_pending(p,doc,raw)
+
+    def test_disclosure_index(self):
+        from work_krx_delta import parse
+        def state(d):return parse(d,'100000','12345678','20261212','20261214')[0]
+        self.assertEqual(state({'status':'013'}),'NO_ROWS')
+        self.assertEqual(state({'status':'020'}),'QUERY_FAILED')
+        x=dict(status='000',total_page=1,page_no=1,total_count=1,list=[
+            dict(corp_code='12345678',stock_code='100000',rcept_no='20261214000001',rcept_dt='20261214')])
+        self.assertEqual(state(x),'INDEX_ONLY')
+        self.assertEqual(state(dict(x,total_page=2)),'INCOMPLETE')
+        x['list'][0]['stock_code']='200000'
+        self.assertEqual(state(x),'CONFLICT')

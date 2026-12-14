@@ -7,7 +7,7 @@ from work_krx_dated import HOME,panel_dates,checked,DECISION,REVIEWED,reviewed,a
 from work_krx_classify import classify,delivery,geometry_key
 from work_krx_snapshot import load_snapshot,attach
 from work_krx_provenance import audit_details
-from work_krx_preview_gate import preview
+from work_krx_preview_gate import preview,bind_prices,price_pin
 from ultimate_shadow_score import PROPOSED_WEIGHTS
 
 from work_krx_scope import periodic,scope
@@ -67,10 +67,12 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None):
     result=classify(rows,scan,raw,set(d['duplicate_scope']['blocked_codes']),{},{},proof,day,pin,expiry,now.isoformat())
     if result['top'] or result['decision']!='HOLD':raise ValueError('REPLAY_CANNOT_AUTHORIZE')
     contract=delivery(result,day,pin,proof)
-    contract['price_scope']=market['price_scope']
+    prices=bind_prices(market['price_scope'],pin)
+    price_pins={(day,'MARKET','session'):price_pin(prices)}
+    contract['price_scope']=prices
     contract['rights_scope']=market['rights_scope']
     try:
-        preview(None,dict(asof=day),contract,{},now,(),{})
+        preview(None,dict(asof=day),contract,{},now,(),price_pins)
     except ValueError as e:
         if str(e) not in ('MARKET_SCOPE','SESSION','UNAPPROVED'):raise
         blocked=str(e)
