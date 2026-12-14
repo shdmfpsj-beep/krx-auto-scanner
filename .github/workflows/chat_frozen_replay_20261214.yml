@@ -1,0 +1,84 @@
+name: Isolated chat frozen replay
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: ['.github/workflows/chat_frozen_replay_20261214.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b9f33b44da8cf338cd23a33b569da715d5ed5fcb
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0b855f6a2be37afc592ad6e98bf314843e150fbe
+          path: dots-pinned
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
+      - name: Download immutable evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/replay"
+          cd "$RUNNER_TEMP/replay"
+          for id in 16614986547 16614474159 16652973229 16653395832 16706428813 16667107160 16722879987 16724199953; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+          done
+          sha256sum -c <<'EOF'
+          4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  16614986547.zip
+          fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  16614474159.zip
+          ded59a5219e754e0c36abdbf7bb3d861cc6fdead55dcca4260e7e43b8687d6ee  16652973229.zip
+          dd1302a6750d80b52648a8681b90835783019a77eada58e8316583c4d29dddcd  16653395832.zip
+          57129a50bf3e56291b974837328640206764e26e5d7f98ad82ab23b16fbad7d2  16706428813.zip
+          cc1d0babafd474760d2e325f43c2ddfae9f5b0f1fa137578f4dfcb410a990372  16667107160.zip
+          b3c6d510551ba63ce8d49e5e4b1f9557f6ad4cb1ebff588ecfb6e0db15e100ce  16722879987.zip
+          506c2f348ec4c723072c952b7a8e1a5a732189889a12e264f28fd5052eacd550  16724199953.zip
+          EOF
+          unzip -q 16614986547.zip 'krx_live_attempt/*'
+          unzip -q 16614474159.zip analysis/pool.json analysis/issuer.json analysis/public_statement_evidence.json
+          unzip -q 16652973229.zip 20261211/daily_decision.json
+          unzip -q 16653395832.zip -d intake
+          unzip -q 16706428813.zip -d delta
+          unzip -q 16667107160.zip -d issuer
+          unzip -q 16722879987.zip -d records
+          unzip -q 16724199953.zip -d baseline
+      - name: Replay without API credentials
+        run: |
+          cd "$RUNNER_TEMP/replay"
+          env -i PATH="$PATH" PYTHONPATH="$GITHUB_WORKSPACE/research/premarket:$GITHUB_WORKSPACE/pinned-nextgen/scripts:$GITHUB_WORKSPACE/dots-pinned/research/premarket" python -m work_krx_replay krx_live_attempt analysis 20261211/daily_decision.json "$RUNNER_TEMP/replay/new.json" --intake intake --delta delta --issuer issuer --monitor --records records
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          old=json.loads(Path('baseline/WORK_20261211_results.json').read_text())
+          new=json.loads(Path('new.json').read_text())
+          pool={r['code']:r for r in json.loads(Path('analysis/pool.json').read_text())['candidates']}
+          assert len(new['rows'])==31
+          for r in new['rows']:
+              c=r['code']
+              assert r.pop('native_entry_diagnostics')==(pool[c].get('diagnostic_reasons') if c in pool else None), c
+              assert r.pop('native_entry_diagnostics_source')==('NEXTGEN_POOL' if c in pool else 'NOT_PRESERVED'), c
+          assert new==old, 'BASELINE_DIFF'
+          print('PASS: actual replay matches baseline except diagnostic fields')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-frozen-replay-20261214
+          path: ${{ runner.temp }}/replay/new.json
+          if-no-files-found: warn
