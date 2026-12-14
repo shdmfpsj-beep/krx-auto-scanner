@@ -118,6 +118,8 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
             resistance=resistance(old['entry_quality'],old.get('r1'),old.get('r2'),(old['band'] or [None,None])[1]),
             price_state=x['price_state'],nextgen=x.get('nextgen_entry_status'),weekly=x['weekly_context'],
             core_pass=x['core_pass'],duplicate_clear_20d=x['duplicate_clear_20d'],market_evidence=x.get('market_evidence',{}),
+            native_entry_diagnostics=pool[c].get('diagnostic_reasons') if c in pool else None,
+            native_entry_diagnostics_source='NEXTGEN_POOL' if c in pool else 'NOT_PRESERVED',
             old_reasons=old['reasons'],reasons=x['reasons'],core=x['risk_scope'],findings=x['issuer_findings'],sector=g,
             prior_points=before['observed_points'],prior_weight=before['observed_weight'],
             components=components,points=round(sum(a for a in components.values() if a is not None),3),
