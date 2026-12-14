@@ -1,0 +1,228 @@
+{
+  "protocol": "Freeze prior to outcome: fixed cutoffs Nov 27,30 and Dec 1,2,3,4,7,8,9,10; shared valid 60-session KRX point-in-time bars. For rising completed weeks, use latest breakout 2–4 sessions before cutoff: close above prior 10-day high, first pullback touching that pivot, no pullback close below pivot or subsequent closing breakout; cutoff range below breakout range, cutoff closes in top half and within 3% of pivot. Upper=cutoff close, lower=max(pivot,cutoff low), stop=observed whole pullback low; no stop shifting, reject invalid/over 5%. Confirmed pre-existing two-sided resistance above upper only; missing R1 stays missing. Apply native technical universe liquidity, positive market RS, heat and excluded-name gates to both. The additional hypothesis is earlier flow across 3 days strictly before breakout: arithmetic mean turnover and market share both above preceding 10 days, holding the setup fixed. Assign official dated leave-one-out sector as separate subgroup, no business match or issuer safety inferred. Comparator: same cutoff NEXTGEN technical formal scope and price state ENTRY_READY/NEAR_ENTRY; native plan geometry stays untouched. Next-day open within band and known price levels; record range only separately and do not assume opening gaps fill. For alternate-only use subsequent 2 sessions if available to ascertain whether native catches up, otherwise censor; do not optimize with observations. No execution, profits, or new TOP status.\n",
+  "frozen": {
+    "counts": {
+      "pullback_shape": 28,
+      "scope_fail": 26
+    },
+    "rows": [
+      {
+        "day": "20261209",
+        "market": "stk",
+        "code": "005300",
+        "name": "롯데칠성",
+        "alt": {
+          "lo": 106600,
+          "hi": 107400,
+          "stop": 105100,
+          "pivot": 106600,
+          "breakout": "20261207",
+          "risk": 2.1415270018621975,
+          "lead": false,
+          "r1": 107800
+        },
+        "native": {
+          "ready": false,
+          "state": "WATCH",
+          "geometry": {
+            "valid": true,
+            "entry_low": 102300,
+            "entry_high": 103700,
+            "stop": 100500,
+            "risk": 0.03085824493731919,
+            "reasons": [],
+            "geometry_version": "STRUCTURE_INTERSECTION_V2",
+            "raw_stop": 100583.92857142857,
+            "raw_low": 102208.92857142857,
+            "structural_upper": 103791.07142857143,
+            "risk_cap": 105789.47368421053,
+            "structural_risk_before_cap": 0.03170861793093962,
+            "entry_ceiling_lowered_for_risk": false,
+            "lower_bound_basis": "CONFIRMED_SUPPORT_ZONE_LOWER_EDGE",
+            "upper_bound_basis": "SUPPORT_ZONE_AND_FIXED_STOP_RISK_CAP_AND_NEXT_RESISTANCE",
+            "attempted_low": 102300,
+            "attempted_high": 103700,
+            "rr1": 2.84375
+          },
+          "reasons": [],
+          "scope": true
+        }
+      },
+      {
+        "day": "20261210",
+        "market": "ksq",
+        "code": "013990",
+        "name": "아가방컴퍼니",
+        "alt": {
+          "lo": 5190,
+          "hi": 5310,
+          "stop": 5170,
+          "pivot": 5190,
+          "breakout": "20261207",
+          "risk": 2.6365348399246704,
+          "lead": false,
+          "r1": 5350
+        },
+        "native": {
+          "ready": false,
+          "state": null,
+          "geometry": null,
+          "reasons": [
+            "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+            "NO_FRESH_CONFIRMED_PATTERN"
+          ],
+          "scope": true
+        }
+      }
+    ]
+  },
+  "observed": [
+    {
+      "day": "20261209",
+      "market": "stk",
+      "code": "005300",
+      "name": "롯데칠성",
+      "alt": {
+        "lo": 106600,
+        "hi": 107400,
+        "stop": 105100,
+        "pivot": 106600,
+        "breakout": "20261207",
+        "risk": 2.1415270018621975,
+        "lead": false,
+        "r1": 107800
+      },
+      "native": {
+        "ready": false,
+        "state": "WATCH",
+        "geometry": {
+          "valid": true,
+          "entry_low": 102300,
+          "entry_high": 103700,
+          "stop": 100500,
+          "risk": 0.03085824493731919,
+          "reasons": [],
+          "geometry_version": "STRUCTURE_INTERSECTION_V2",
+          "raw_stop": 100583.92857142857,
+          "raw_low": 102208.92857142857,
+          "structural_upper": 103791.07142857143,
+          "risk_cap": 105789.47368421053,
+          "structural_risk_before_cap": 0.03170861793093962,
+          "entry_ceiling_lowered_for_risk": false,
+          "lower_bound_basis": "CONFIRMED_SUPPORT_ZONE_LOWER_EDGE",
+          "upper_bound_basis": "SUPPORT_ZONE_AND_FIXED_STOP_RISK_CAP_AND_NEXT_RESISTANCE",
+          "attempted_low": 102300,
+          "attempted_high": 103700,
+          "rr1": 2.84375
+        },
+        "reasons": [],
+        "scope": true
+      },
+      "observation": {
+        "asof": "20261210",
+        "ohlc": [
+          106400,
+          107400,
+          105500,
+          106500
+        ],
+        "alt": {
+          "open_in": false,
+          "open_above": false,
+          "range_intersection": true,
+          "points": [
+            "H"
+          ],
+          "intraday_stop": false,
+          "close_stop": false
+        },
+        "native": {
+          "open_in": false,
+          "open_above": true,
+          "range_intersection": false,
+          "points": [],
+          "intraday_stop": false,
+          "close_stop": false
+        },
+        "r1_observed": false
+      },
+      "sector_leader_research": false,
+      "subsequent_native": [
+        {
+          "offset": 1,
+          "day": "20261210",
+          "ready": false,
+          "state": "WATCH"
+        },
+        {
+          "offset": 2,
+          "day": "20261211",
+          "ready": false,
+          "state": "WATCH"
+        }
+      ],
+      "headroom_pct": 0.3724394785847407
+    },
+    {
+      "day": "20261210",
+      "market": "ksq",
+      "code": "013990",
+      "name": "아가방컴퍼니",
+      "alt": {
+        "lo": 5190,
+        "hi": 5310,
+        "stop": 5170,
+        "pivot": 5190,
+        "breakout": "20261207",
+        "risk": 2.6365348399246704,
+        "lead": false,
+        "r1": 5350
+      },
+      "native": {
+        "ready": false,
+        "state": null,
+        "geometry": null,
+        "reasons": [
+          "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+          "NO_FRESH_CONFIRMED_PATTERN"
+        ],
+        "scope": true
+      },
+      "observation": {
+        "asof": "20261211",
+        "ohlc": [
+          5230,
+          5500,
+          5160,
+          5440
+        ],
+        "alt": {
+          "open_in": true,
+          "open_above": false,
+          "range_intersection": true,
+          "points": [
+            "O"
+          ],
+          "intraday_stop": true,
+          "close_stop": false
+        },
+        "native": null,
+        "r1_observed": true
+      },
+      "sector_leader_research": false,
+      "subsequent_native": [
+        {
+          "offset": 1,
+          "day": "20261211",
+          "ready": false,
+          "state": null
+        }
+      ],
+      "headroom_pct": 0.7532956685499137
+    }
+  ],
+  "replay_scripts": {
+    "audit.py": "import json,re,zipfile,collections,statistics as S,contextlib,io,sys\nfrom pathlib import Path\nimport scanner\nfrom scanner import comparable\nfrom ultimate_weekly_context import weekly_context\nfrom c3_nextgen_engine import analyze_symbol,NG_EXCLUDED_TERMS\ndef load(p,d,patt):\n scanner.INPUT=re.compile(patt)\n return scanner.load_archives([(Path(p),d)])\nraw='../finance-audit-2135/16614986547.zip'\nsha='4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7'\nold='../exact-1204-2055/native.zip'\nshaold='f6a62695dae215531dd72f65158cc4930194907cfbaee2262d07b7d6e88ce7d0'\n_,d0,b0,_=load(old,shaold,r'krx_source/(stk|ksq)_bydd_trd_(\\d{8})\\.json\\Z')\n_,d1,b1,_=load(raw,sha,r'krx_live_attempt/(stk|ksq)_bydd_trd_(\\d{8})\\.json\\Z')\ndays=sorted(set(d0)|set(d1)); bars=b0|b1\ndata={}; tot={}\nfor path in (old,raw):\n with zipfile.ZipFile(path) as z:\n  for f in z.namelist():\n   a=re.fullmatch(r'(?:krx_source|krx_live_attempt)/(stk|ksq)_bydd_trd_(\\d{8})\\.json',f)\n   if not a:continue\n   m,d=a.groups()\n   rr=json.loads(z.read(f))['OutBlock_1']\n   assert all(r['BAS_DD']==d for r in rr)\n   data[d,m]={r['ISU_CD']:r for r in rr}\n   tot[d,m]=sum(int(r['ACC_TRDVAL']) for r in rr if r['ACC_TRDVAL'].isdigit())\nassert len(days)>60\ndef num(r,k):\n s=r[k]\n return int(s) if s.lstrip('-').isdigit() else 0\ndef series(i,m,c):\n ds=days[i-59:i+1]\n arr=[data.get((d,m),{}).get(c) for d in ds]\n if len(arr)!=60 or any(a is None for a in arr):return\n if any(b0[k]!=b1[k] for d in ds if (k:=(d,c)) in b0 and k in b1):return\n bs=[bars.get((d,c)) for d in ds]\n if any(b is None for b in bs) or not all(comparable(a,b) for a,b in zip(bs,bs[1:])):return\n return [dict(date=d,open=b.o,high=b.h,low=b.l,close=b.c,volume=num(r,'ACC_TRDVOL'),value=num(r,'ACC_TRDVAL')) for d,r,b in zip(ds,arr,bs)]\nfrom functools import lru_cache\n@lru_cache(None)\ndef bench(i,m):\n # Native normalize universe: 60 positive regular-session bars; do not apply comparability as an extra market exclusion.\n dd=days[i-59:i+1]; rs=[]\n for c in data[dd[-1],m]:\n  bs=[bars.get((d,c)) for d in dd]\n  if len(bs)==60 and all(b is not None and min(b.o,b.h,b.l,b.c)>0 and num(data.get((d,m),{}).get(c) or {'ACC_TRDVOL':'0'},'ACC_TRDVOL')>0 for d,b in zip(dd,bs)):rs.append(bs[-1].c/bs[-21].c-1)\n assert len(rs)>100\n return S.median(rs)\ndef alt(q,m):\n C=lambda x:x['close']; H=lambda x:x['high']; L=lambda x:x['low']; T=lambda x:x['value']\n for j in (57,56,55):\n  a=q[j]; tail=q[j+1:]; p=max(map(H,q[j-10:j])); z=q[-1]\n  if C(a)<=p or not (min(map(L,tail))<p<=min(map(C,tail))) or max(map(C,tail))>=C(a):continue\n  if C(z)>1.03*p or H(z)-L(z)>=H(a)-L(a) or 2*C(z)<H(z)+L(z):continue\n  lo,hi,stop=max(p,L(z)),C(z),min(map(L,tail))\n  if not 0<stop<lo<=hi:continue\n  aa=q[j-3:j]; bb=q[j-13:j-3]\n  def mv(x):return S.mean(map(T,x))\n  def ms(x):return S.mean(T(y)/tot[y['date'],m] for y in x)\n  prior=[H(q[k]) for k in range(2,j) if H(q[k])>hi and all(H(q[k])>H(q[t]) for t in (k-2,k-1,k+1,k+2)) and k+2<j]\n  return dict(lo=lo,hi=hi,stop=stop,pivot=p,breakout=a['date'],risk=100*(hi-stop)/hi,\n     lead=mv(aa)>mv(bb) and ms(aa)>ms(bb),r1=min(prior) if prior else None)\ndef native(i,m,c,name,q):\n a=analyze_symbol(q,'KOSPI' if m=='stk' else 'KOSDAQ',c,name,bench(i,m),sha)\n p=a['representative_plan'] or {}\n return dict(ready=a['formal_scope_candidate'] and p.get('state') in ('ENTRY_READY','NEAR_ENTRY'),state=p.get('state'),geometry=p.get('geometry'), reasons=a['reasons'],scope=a['opportunity_scope'])\ncuts='20261127 20261130 20261201 20261202 20261203 20261204 20261207 20261208 20261209 20261210'.split()\nif __name__==\"__main__\":\n rows=[]; counts=collections.Counter()\n for d in cuts:\n  i=days.index(d)\n  for m in ('stk','ksq'):\n   for c,r in data[d,m].items():\n    name=r['ISU_NM']\n    if any(t in name for t in NG_EXCLUDED_TERMS):continue\n    # point-in-time quick screen only; full data, identity and continuity validated for qualifiers below\n    quick=[]\n    for k in days[i-14:i+1]:\n     x=bars.get((k,c))\n     if x is None:break\n     quick.append(x)\n    if len(quick)!=15 or not any(quick[j].c>max(x.h for x in quick[j-10:j]) for j in (12,11,10)):continue\n    q=series(i,m,c)\n    if not q or any(r['volume']<=0 for r in q):continue\n    a=alt(q,m)\n    if not a:continue\n    counts['pullback_shape']+=1\n    n=native(i,m,c,name,q)\n    if not n['scope']:counts['scope_fail']+=1;continue\n    if weekly_context(days[i-59:i+1],bars,c,d)['short_weekly_trend']!='RISING':\n     counts['weekly_not_rising_or_missing']+=1;continue\n    rows.append(dict(day=d,market=m,code=c,name=name,alt=a,native=n))\n Path('frozen.json').write_text(json.dumps(dict(counts=counts,rows=rows),ensure_ascii=False,indent=2))\n print(counts,len(rows))\n",
+    "observe.py": "import json,sys,io,contextlib\nfrom pathlib import Path\nfrom audit import data,days,bars,comparable,num,series,native\nsys.path.insert(0,'../multiday-1659')\nwith contextlib.redirect_stdout(io.StringIO()):\n import compare as sector_source\nrows=json.loads(Path('frozen.json').read_text())['rows']\nfor r in rows:\n d,m,c,name=(r[k] for k in ('day','market','code','name')); i=days.index(d); a=r['alt']\n nxt=days[i+1]; bm=bars.get((nxt,c)); old=bars[d,c]\n row=data[nxt,m].get(c)\n assert row and comparable(old,bm) and num(row,'TDD_CLSPRC')-num(row,'CMPPREVDD_PRC')==old.c\n o,h,l,z=bm.o,bm.h,bm.l,bm.c\n assert 0<l<=min(o,z)<=max(o,z)<=h\n g=r['native']['geometry']\n def visit(low,high,stop):\n  return dict(open_in=low<=o<=high,open_above=o>high,range_intersection=h>=low and l<=high,\n     points=[k for k,p in zip('OHLC',(o,h,l,z)) if low<=p<=high],\n     intraday_stop=l<=stop,close_stop=z<=stop)\n r['observation']=dict(asof=nxt,ohlc=[o,h,l,z],alt=visit(a['lo'],a['hi'],a['stop']),\n   native=visit(g['entry_low'],g['entry_high'],g['stop']) if g and g['valid'] else None,\n   r1_observed=h>=a['r1'] if a['r1'] is not None else None)\n r['sector_leader_research']=sector_source.sector(d,'KOSPI' if m=='stk' else 'KOSDAQ',c)\n seen=[]\n for offset in (1,2):\n  if i+offset>=len(days):break\n  q=series(i+offset,m,c)\n  if not q:break\n  a1=native(i+offset,m,c,name,q)\n  seen.append(dict(offset=offset,day=q[-1]['date'],ready=a1['ready'],state=a1['state']))\n r['subsequent_native']=seen\n r['headroom_pct']=100*(a['r1']/a['hi']-1) if a['r1'] else None\nPath('results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\\n')\nprint(json.dumps(rows,ensure_ascii=False,indent=2))\n"
+  }
+}
