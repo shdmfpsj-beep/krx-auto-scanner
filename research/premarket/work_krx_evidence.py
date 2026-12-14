@@ -328,7 +328,10 @@ def events(folder,code,meta,day,cutoff):
             k=kind+'_'+code
             item=idx['entries'][k]
             q=item['query']
-            check(idx['day']==day and q['corp_code']==meta['corp_code'] and q['end_de']==day
+            observed=datetime.fromisoformat(item['observed'])
+            end=q['end_de']
+            check(idx['day']==day and q['corp_code']==meta['corp_code']
+                  and re.fullmatch('[0-9]{8}',end) and day<=end<=observed.astimezone(KST).strftime('%Y%m%d')
                   and q['bgn_de']==day[:4]+'0101' and q['last_reprt_at']=='N' and q['pblntf_ty']==kind
                   and item['url']=='https://opendart.fss.or.kr/api/list.json'
                   and datetime.fromisoformat(item['observed'])<=cutoff,'QUERY')
@@ -342,13 +345,13 @@ def events(folder,code,meta,day,cutoff):
             check(body['status']=='000' and int(body['total_page'])==int(body['page_no'])==1
                   and len(rows)==int(body['total_count'])==len({x['rcept_no'] for x in rows})
                   and all(x['stock_code']==code and x['corp_code']==q['corp_code']
-                    and q['bgn_de']<=x['rcept_dt']<=day and x['rcept_dt']==x['rcept_no'][:8]
+                    and q['bgn_de']<=x['rcept_dt']<=end and x['rcept_dt']==x['rcept_no'][:8] and re.fullmatch('[0-9]{14}',x['rcept_no'])
                     for x in rows),'SCOPE')
-            out['coverage'][kind]=dict(status='COMPLETE_SEARCH',count=len(rows),sha256=item['sha256'])
+            out['coverage'][kind]=dict(status='COMPLETE_SEARCH',count=len(rows),sha256=item['sha256'],through=end,observed=item['observed'])
             for x in rows:
                 title=x['report_nm'].strip()
                 record=dict(date=x['rcept_dt'],receipt=x['rcept_no'],title=title)
-                if '잠정' in title and '실적' in title:
+                if x['rcept_dt']<=day and '잠정' in title and '실적' in title:
                     out['income_notices'].append(record)
                 if re.search('거래정지|거래재개|관리종목|정리매매|상장적격성실질심사|기준가격조정|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|분할|병합|합병|감사의견',re.sub(r'\s+','',title)):
                     out['hits'].append(record)

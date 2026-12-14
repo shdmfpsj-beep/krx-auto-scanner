@@ -87,3 +87,27 @@ class PositiveNotices(unittest.TestCase):
             self.assertEqual(evaluate(row,None,{field:dict(state='RISK',source_sha256='a'*64)},'expiry')['excluded'],[field])
         self.assertFalse(event_leads([]))
         self.assertFalse(event_leads([dict(report_nm='주주명부폐쇄기간 또는 기준일 설정',rcept_no='20261214000002')]))
+
+    def test_entry_day_index(self):
+        import work_krx_intake as intake
+        from work_krx_evidence import events
+        from unittest.mock import patch
+        code='000001'
+        corp='00000001'
+        instant=datetime.fromisoformat('2026-12-14T07:59:00+09:00')
+        def response(url,q,post=False):
+            self.assertEqual(q['end_de'],'20261214')
+            rows=[dict(stock_code=code,corp_code=corp,rcept_no='2026121400000'+str(i),
+                       rcept_dt='20261214',report_nm=n) for i,n in enumerate(['정리매매 개시','잠정 실적'])]
+            return json.dumps(dict(status='000',total_page=1,page_no=1,total_count=2,list=rows)).encode()
+        with tempfile.TemporaryDirectory() as tmp,patch.object(intake,'get',response) as request,patch.object(
+                intake,'datetime') as clock,patch.dict(intake.os.environ,WORK_STANDARD_DART_KEY='offline-placeholder'):
+            clock.now.return_value=instant
+            intake.collect(Path(tmp),'20261211',{code:corp},types=('I',),entry_day='20261214')
+            def read(at):
+                return events(Path(tmp),code,dict(corp_code=corp),'20261211',at)
+            self.assertFalse(read(instant-timedelta(seconds=1))['hits'])
+            d=read(instant)
+            self.assertEqual([r['title'] for r in d['hits']],['정리매매 개시'])
+            self.assertFalse(d['income_notices'])
+            self.assertFalse(d['clearance'])

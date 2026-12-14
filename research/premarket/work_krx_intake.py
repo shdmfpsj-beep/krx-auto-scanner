@@ -13,7 +13,7 @@ def get(url,params,post=False):
         raw=resp.read(8000000)
     return raw
 
-def collect(root,day,targets,market=False,types=("A","B","I"),periodic=None):
+def collect(root,day,targets,market=False,types=("A","B","I"),periodic=None,entry_day=None):
     root.mkdir(parents=True,exist_ok=True)
     key=os.environ.get('WORK_STANDARD_DART_KEY','')
     end=datetime.now(KST).strftime('%Y%m%d')
@@ -57,7 +57,7 @@ def collect(root,day,targets,market=False,types=("A","B","I"),periodic=None):
                         (root/'index.json').write_text(json.dumps(dict(day=day,entries=index),indent=2))
                         continue
                 rec=take(k,'https://opendart.fss.or.kr/api/list.json',
-                    dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end if kind=='A' else day,
+                    dict(corp_code=corp,bgn_de=day[:4]+'0101',end_de=end if kind=='A' else min(entry_day or day,end),
                          pblntf_ty=kind,last_reprt_at='N',page_count=100,page_no=1))
                 if rec['status'] in ('010','011','012','020','HTTPError429','JSONDecodeError'):return
     if not market:return

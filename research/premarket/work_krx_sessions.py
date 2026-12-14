@@ -211,11 +211,12 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         now=datetime.now(timezone.utc)
     peers={}; pulse={}; segments={}; outside={}; businesses={}
     if intake is None and os.environ.get('WORK_STANDARD_DART_KEY'):
-        from work_krx_intake import collect
+        from work_krx_intake import collect,KST
         intake=out/'filings'
         targets={c:finance[c]['statement']['corp_code'] for c,r in rows.items()
                  if r['band'] and all(r['band']) and c not in blocked and finance[c]['statement']}
-        collect(intake,day,targets,market=False,periodic=periodic)
+        collect(intake,day,targets,market=False,periodic=periodic,
+                entry_day=datetime.fromisoformat(expiry).astimezone(KST).strftime('%Y%m%d'))
         now=datetime.now(timezone.utc)
         disclosures=intake
     if sector_input:
