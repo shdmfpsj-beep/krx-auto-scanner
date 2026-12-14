@@ -66,7 +66,7 @@ jobs:
       - name: Replay without API credentials
         run: |
           cd "$RUNNER_TEMP/replay"
-          env -i PATH="$PATH" PYTHONPATH="$GITHUB_WORKSPACE/research/premarket:$GITHUB_WORKSPACE/pinned-nextgen/scripts:$GITHUB_WORKSPACE/dots-pinned/research/premarket" python -m work_krx_replay krx_live_attempt analysis 20261211/daily_decision.json "$RUNNER_TEMP/replay/new.json" --intake intake --delta delta --issuer issuer --monitor --records records
+          env -i PATH="$PATH" PYTHONPATH="$GITHUB_WORKSPACE/pinned-nextgen/scripts:$GITHUB_WORKSPACE/dots-pinned/research/premarket:$GITHUB_WORKSPACE/research/premarket" python -m work_krx_replay krx_live_attempt analysis 20261211/daily_decision.json "$RUNNER_TEMP/replay/new.json" --intake intake --delta delta --issuer issuer --monitor --records records
           python - <<'PY'
           import json
           from pathlib import Path
