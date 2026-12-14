@@ -405,7 +405,7 @@ jobs:
           echo '4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  panel.zip' | sha256sum -c -
           echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  analysis.zip' | sha256sum -c -
           echo 'ded59a5219e754e0c36abdbf7bb3d861cc6fdead55dcca4260e7e43b8687d6ee  daily.zip' | sha256sum -c -
-          python - <<'PYROLL'
+          PYTHONPATH="$GITHUB_WORKSPACE/research/premarket:$GITHUB_WORKSPACE/pinned-nextgen/scripts" python - <<'PYROLL'
           from pathlib import Path
           from work_krx_checkpoint import DEC11_DIGEST
           from work_krx_next_preflight import preflight
