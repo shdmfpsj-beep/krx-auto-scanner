@@ -1,0 +1,236 @@
+{
+  "schema_version": "dots-research-evidence-supplement/1",
+  "asof": "20261211",
+  "consumer_contract": "DISPLAY_ONLY_NOT_LEADS_OR_RANK_INPUT",
+  "contexts": {
+    "universe": 2770,
+    "prior_provisional_financial_matches_unchanged": 110,
+    "prior_formal_filing_verified_watch_count_unchanged": 2,
+    "additional_issuer_ir_evidence_rows": 2,
+    "additional_filing_verified_watch_count": 0,
+    "additional_trade_eligible": 0,
+    "whole_market_finance_coverage_complete": false,
+    "additional_outside_exchange_filing_evidence_rows": 1
+  },
+  "rows": [
+    {
+      "code": "082740",
+      "name": "한화엔진",
+      "market": "KOSPI",
+      "asof": "20261211",
+      "fiscal_period": "2026Q3",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "point_in_time_certified": false,
+      "all_growth": null,
+      "growth_score": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "source_kind": "ISSUER_IR_NOT_DART_FILING",
+      "source": "https://www.hanwha-engine.com/attach/download/04c509d8-5e09-440f-b001-5a6c60602c9d",
+      "source_hash": "ea2f5571d71f6108d40d14f04dad4e83a0f4f1a73694dfee75e39268027a0467",
+      "source_publication_month": "2026-11",
+      "source_filing_date": null,
+      "receipt": null,
+      "unvalidated_dart_receipt_hint": "20261113000737",
+      "growth": {
+        "quarter": {
+          "reported_basis": "CFS",
+          "sales_100m_krw": 4136,
+          "prior_sales_100m_krw": 2973,
+          "operating_profit_100m_krw": 409,
+          "prior_operating_profit_100m_krw": 266,
+          "sales_yoy_pct_approx_from_rounded_values": 39.12,
+          "operating_profit_yoy_pct_approx_from_rounded_values": 53.76,
+          "operating_margin_pct_as_reported": 9.9,
+          "prior_operating_margin_pct_as_reported": 9.0,
+          "newly_consolidated_seam_sales_100m_krw": 279,
+          "like_for_like_operating_profit_yoy_pct": null,
+          "like_for_like_margin_change_pp": null
+        },
+        "nine_month_cumulative": null
+      },
+      "sector": {
+        "krx_label": "기계·장비",
+        "leading_asof": false,
+        "business": "선박엔진",
+        "business_quarter_revenue_100m_krw": 3330,
+        "business_quarter_revenue_share_pct_approx": 80.51,
+        "business_segment_operating_profit": null
+      },
+      "price_archive_id": "16614986547",
+      "price_archive_sha256": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
+      "market_observation": {
+        "close": 26400,
+        "rs5_market_pp": 0.4717549792833786,
+        "stock_5d_pct": 1.7341040462427681,
+        "turnover_5d_avg_krw": 9832140095,
+        "turnover_prev_5d_avg_krw": 17879899770,
+        "turnover_5d_change_pct": -45.01009389606886,
+        "market_share_5d_change_pp": -0.021887765537765516,
+        "market_comparable_count": 889,
+        "window": [
+          "20261130",
+          "20261201",
+          "20261202",
+          "20261203",
+          "20261204",
+          "20261207",
+          "20261208",
+          "20261209",
+          "20261210",
+          "20261211"
+        ],
+        "ready": false,
+        "state": null,
+        "geometry": null,
+        "reasons": [
+          "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+          "NO_FRESH_CONFIRMED_PATTERN"
+        ],
+        "scope": false
+      },
+      "selection_reason": "기존 후보군 밖. 회사 IR에 보고된 연결 매출·영업이익 증가와 선박엔진 매출을 확인했다. 다만 SEAM 신규 연결을 포함하며 동일 연결범위 영업이익 비교와 DART 원문은 미확인이다.",
+      "entry_reason": "12/11 기존 NEXTGEN 재현에서 상승 구조와 신규 확정 패턴이 없었다. 동종 업종은 주도 조건 미충족이며 최근 5거래일 거래대금 평균 및 시장 내 비중이 모두 감소했다."
+    },
+    {
+      "asof": "20261211",
+      "fiscal_period": "2026Q3",
+      "approved": false,
+      "research_only": true,
+      "trade_eligible": false,
+      "point_in_time_certified": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "growth_score": null,
+      "price_archive_id": "16614986547",
+      "price_archive_sha256": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
+      "code": "010140",
+      "name": "삼성중공업",
+      "market": "KOSPI",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "all_growth": null,
+      "source_kind": "ISSUER_IR_NOT_DART_FILING",
+      "receipt": null,
+      "source_filing_date": null,
+      "source_publication_date": "2026-10-30",
+      "unvalidated_dart_receipt_hint": "20261116001822",
+      "source": "https://www.samsungshi.com/Ko/Ir_data_view.aspx?no=167",
+      "source_document": "https://www.samsungshi.com/include/download.aspx?fname=%EC%82%BC%EC%84%B1%EC%A4%91%EA%B3%B5%EC%97%85+%2726.3%EB%B6%84%EA%B8%B0+%EA%B2%BD%EC%98%81%EC%8B%A4%EC%A0%81.pdf&no=167&tb=Board_ir",
+      "source_hash": "63c0f9e241ab0de39a38a6a592410baed48f4e94e7fa175c82ea61b8fe0daff0",
+      "growth": {
+        "accounting_basis": null,
+        "quarter": {
+          "sales_100m_krw": 31504,
+          "prior_sales_100m_krw": 26348,
+          "operating_profit_100m_krw": 3384,
+          "prior_operating_profit_100m_krw": 2381,
+          "sales_yoy_pct_as_reported": 19.6,
+          "operating_profit_yoy_pct_as_reported": 42.1,
+          "operating_margin_pct_as_reported": 10.7,
+          "prior_operating_margin_pct_as_reported": 9.0
+        },
+        "nine_month_cumulative": {
+          "sales_yoy_pct_as_reported": 18.8,
+          "operating_profit_yoy_pct_as_reported": 65.5
+        }
+      },
+      "sector": {
+        "krx_label": "운송장비·부품",
+        "leading_asof": false,
+        "business": "상선·해양생산설비",
+        "business_segment_profit": null
+      },
+      "market_observation": {
+        "close": 15530,
+        "rs5_market_pp": -0.28705647918305655,
+        "stock_5d_pct": 0.975292587776333,
+        "turnover_5d_avg_krw": 41465286729,
+        "turnover_prev_5d_avg_krw": 92801476456,
+        "turnover_5d_change_pct": -55.31828984567939,
+        "market_share_5d_change_pp": -0.1744018007915888,
+        "market_comparable_count": 889,
+        "window": [
+          "20261130",
+          "20261201",
+          "20261202",
+          "20261203",
+          "20261204",
+          "20261207",
+          "20261208",
+          "20261209",
+          "20261210",
+          "20261211"
+        ],
+        "ready": false,
+        "state": null,
+        "geometry": null,
+        "reasons": [
+          "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+          "NO_FRESH_CONFIRMED_PATTERN"
+        ],
+        "scope": false
+      },
+      "selection_reason": "기존 후보군 밖. 회사 IR에서 단일분기 매출·영업이익·영업이익률 개선을 확인했고 선물환 청산이익은 세전이익 설명에서 분리했다. 공시 원본과 회계 범위는 미검증.",
+      "entry_reason": "주도 업종 조건 미충족. 최근 5거래일 거래대금 평균과 시장 내 비중이 감소했으며 NEXTGEN 확정 매수구간 없음."
+    },
+    {
+      "asof": "20261211",
+      "fiscal_period": "2026Q3",
+      "approved": false,
+      "research_only": true,
+      "trade_eligible": false,
+      "point_in_time_certified": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "growth_score": null,
+      "price_archive_id": "16614986547",
+      "price_archive_sha256": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
+      "code": "183300",
+      "name": "코미코",
+      "market": "KOSDAQ",
+      "decision": "NOT_PROMOTED_GROWTH_DIVERGENCE",
+      "all_growth": false,
+      "receipt": "20261116002203",
+      "receipt_namespace": "KRX_KIND",
+      "source_kind": "EXCHANGE_FILING_AS_FILED",
+      "source_filing_date": "2026-11-16",
+      "source": "https://kind.krx.co.kr/external/2026/11/16/000909/20261116002203/11013.htm",
+      "source_hash": "f9ad99fb19e50740add8a2f553fe9ae64fcbae03e1e3beef4b1d388b7c3e630c",
+      "growth": {
+        "accounting_basis": "CFS",
+        "quarter": {
+          "sales_krw": 186234634053,
+          "prior_sales_krw": 159055801053,
+          "operating_profit_krw": 24670862761,
+          "prior_operating_profit_krw": 25847209984,
+          "sales_yoy_pct": 17.0876,
+          "operating_profit_yoy_pct": -4.5512,
+          "operating_margin_pct": 13.2472,
+          "prior_operating_margin_pct": 16.2504
+        },
+        "nine_month_cumulative": {
+          "sales_yoy_pct": 18.0073,
+          "operating_profit_yoy_pct": -17.3005
+        }
+      },
+      "sector": {
+        "krx_label": null,
+        "leading_asof": null,
+        "business": "반도체 부품 세정·코팅·부품",
+        "business_ytd_revenue_share_pct": 97.1
+      },
+      "selection_reason": "기존 후보군 밖. 공식 연결 분기보고서상 매출은 증가했으나 단일분기와 누적 영업이익 모두 감소. 우량 성장주 관찰군으로 승격하지 않음.",
+      "entry_reason": "이번 확인은 재무 원문 범위. 매수 타점 미검증."
+    }
+  ],
+  "previous_revision": "cbe1f607e91db4ce224dfa6edecdf2d38a935141"
+}
