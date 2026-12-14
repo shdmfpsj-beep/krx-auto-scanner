@@ -64,24 +64,24 @@ jobs:
         id: mode
         run: python research/premarket/work_krx_run_mode.py
       - name: Install unchanged runtime
-        if: github.event.head_commit.message != 'WORK include observed entry morning notices in candidate risk checks'
+        if: github.event.head_commit.message != 'WORK recover Dec 11 anchor beyond the recent workflow page'
         run: |
           python -m pip install --disable-pip-version-check pandas==2.2.3 exchange-calendars==4.13.2 Pillow==11.3.0
           sudo apt-get update -qq && sudo apt-get install -y fonts-nanum >/dev/null
       - name: Run source regression tests and verify pinned production
-        if: github.event.head_commit.message != 'WORK include observed entry morning notices in candidate risk checks' 
+        if: github.event.head_commit.message != 'WORK recover Dec 11 anchor beyond the recent workflow page' 
         run: |
           test "$(git -C pinned-nextgen rev-parse HEAD)" = d61f0912dba95361e2ab8a04149a0114b6c8c1d9
           python -m unittest -v test_official_raw_resume test_recover_official_panel test_restore_krx_checkpoints test_nextgen_resume_source test_work_krx_checkpoint test_work_krx_financial_resume test_work_krx_proof_audit test_work_krx_operating_preparation test_work_krx_result_card test_work_krx_mobile_png
       - name: Verify archived successful execution without KRX or DART requests
-        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK include observed entry morning notices in candidate risk checks' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK recover Dec 11 anchor beyond the recent workflow page' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python research/premarket/work_krx_proof_audit.py --out evidence/audit/proof_audit.json
           python research/premarket/work_krx_next_preflight.py --out evidence/audit/next_preflight.json
       - name: Upload archived execution audit
-        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK include observed entry morning notices in candidate risk checks' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
+        if: "steps.mode.outputs.live == 'false' && github.event.head_commit.message != 'WORK recover Dec 11 anchor beyond the recent workflow page' && github.event.head_commit.message != 'Work: resume verified 20261211 no-send'"
         uses: actions/upload-artifact@v4
         with:
           name: c3-work-proof-audit-${{ github.run_attempt }}
@@ -134,7 +134,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python research/premarket/work_krx_ultimate_link.py
       - uses: actions/checkout@v4
-        if: "github.event.head_commit.message == 'WORK include observed entry morning notices in candidate risk checks' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
+        if: "github.event.head_commit.message == 'WORK recover Dec 11 anchor beyond the recent workflow page' || (github.event_name == 'push' && github.event.head_commit.message == 'Work: resume verified 20261211 no-send') || github.event_name == 'push' && (github.event.head_commit.message == 'Work: release review 20261210 no-send' || github.event.head_commit.message == 'Work: daily bridge 20261210 no-send' || github.event.head_commit.message == 'Work: verify date-driven sessions no-send') || steps.mode.outputs.live == 'true'"
         with:
           ref: 0b855f6a2be37afc592ad6e98bf314843e150fbe
           path: dots-pinned
@@ -389,7 +389,7 @@ jobs:
           retention-days: 14
 
       - name: Verify the stored session and reclassify without network provider requests
-        if: github.event.head_commit.message == 'WORK include observed entry morning notices in candidate risk checks'
+        if: github.event.head_commit.message == 'WORK recover Dec 11 anchor beyond the recent workflow page'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -405,7 +405,15 @@ jobs:
           echo '4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  panel.zip' | sha256sum -c -
           echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  analysis.zip' | sha256sum -c -
           echo 'ded59a5219e754e0c36abdbf7bb3d861cc6fdead55dcca4260e7e43b8687d6ee  daily.zip' | sha256sum -c -
-          unzip -q panel.zip 'krx_live_attempt/*'
+          python - <<'PYROLL'
+          from pathlib import Path
+          from work_krx_checkpoint import DEC11_DIGEST
+          from work_krx_next_preflight import preflight
+          check=preflight(Path("panel.zip"),DEC11_DIGEST[7:],"krx_live_attempt/","20261211","20261214")
+          assert check['reusable_slots']==118 and len(check['missing'])==2 and check['actual_krx_requests']==0
+          print("DEC11_ROLLOVER",check)
+          PYROLL
+          unzip -q panel.zip 'krx_live_attempt/*' 
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16653395832/zip > intake.zip
           echo 'dd1302a6750d80b52648a8681b90835783019a77eada58e8316583c4d29dddcd  intake.zip' | sha256sum -c -
           unzip -q intake.zip -d intake
@@ -432,7 +440,7 @@ jobs:
           assert all(x['core']['states']['delisting_risk']!='CLEAR' for x in rows)
           PYCODE
       - uses: actions/upload-artifact@v4
-        if: github.event.head_commit.message == 'WORK include observed entry morning notices in candidate risk checks'
+        if: github.event.head_commit.message == 'WORK recover Dec 11 anchor beyond the recent workflow page'
         with:
           name: work-dated-no-send
           path: WORK_20261211_results.json

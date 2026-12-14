@@ -26,6 +26,10 @@ ANCHOR_RUN=48733916118
 ANCHOR_ARTIFACT=16496083532
 ANCHOR_DIGEST='sha256:af487699da521d40f6aa5ff6e7cc94bacdafe4aa7ef5a1451cd5321462888f50'
 
+DEC11_RUN=48969931306
+DEC11_ARTIFACT=16614986547
+DEC11_DIGEST='sha256:4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7'
+
 def run_matches(r, cutoff, current_id):
     try:
         return (r['path']==WORKFLOW and r['head_branch']==BRANCH
@@ -50,6 +54,8 @@ def work_pins(client, asof, cutoff, materialize, current_id, attempt):
     # Scan up to 20 recent runs; the verified initial anchor also gives a
     # bounded recovery route when the first successful checkpoint ages out.
     rows=rows[:20]
+    if asof=='20261214' and not any(r.get('id')==DEC11_RUN for r in rows):
+        rows.append(client.call(f'actions/runs/{DEC11_RUN}'))
     if not any(r.get('id')==ANCHOR_RUN for r in rows) and '20261210' in expected_sessions(asof)[-6:]:
         rows.append(client.call(f'actions/runs/{ANCHOR_RUN}'))
     result=[]
@@ -71,6 +77,8 @@ def work_pins(client, asof, cutoff, materialize, current_id, attempt):
                 raise ValueError('WORK_ARTIFACT_RUN_MISMATCH')
             if not datetime.fromisoformat(item['created_at'])<=cutoff<datetime.fromisoformat(item['expires_at']):
                 continue
+            if item['id']==DEC11_ARTIFACT and (r['id']!=DEC11_RUN or item['digest']!=DEC11_DIGEST):
+                raise ValueError('DEC11_ARTIFACT_DIGEST_MISMATCH')
             if item['id']==ANCHOR_ARTIFACT and item['digest']!=ANCHOR_DIGEST:
                 raise ValueError('ANCHOR_ARTIFACT_DIGEST_MISMATCH')
             path=materialize(item)
