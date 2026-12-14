@@ -1,0 +1,56 @@
+name: Chat ULTIMATE independent growth preview
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - .github/workflows/chat_independent_growth_preview.yml
+      - research/premarket/chat_dots_leads_20261211.json
+      - research/premarket/chat_independent_growth_intake.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - name: Prepare verified market universe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16614986547/zip > raw.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16728334657/zip > replay.zip
+          echo '4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7  raw.zip' | sha256sum -c
+          echo 'dcaa1b8d3b4f42c1b3fadea9770f7b5377427993b447692f763bb18aa1081bfb  replay.zip' | sha256sum -c
+          python - <<'PY'
+          import json,zipfile
+          with zipfile.ZipFile('raw.zip') as z:
+              names=[n for n in z.namelist() if n.endswith('bydd_trd_20261211.json')]
+              assert len(names)==2,names
+              codes=sorted({r['ISU_CD'] for n in names for r in json.loads(z.read(n))['OutBlock_1']})
+              assert len(codes)==2770,len(codes)
+          with zipfile.ZipFile('replay.zip') as z:
+              old=json.loads(z.read('new.json'))
+          json.dump(codes,open('universe.json','w'))
+          json.dump([r['code'] for r in old['rows']],open('existing.json','w'))
+          PY
+      - name: Generate independent research preview
+        run: |
+          python research/premarket/chat_independent_growth_intake.py --universe universe.json --existing existing.json --leads research/premarket/chat_dots_leads_20261211.json --asof 20261211 --output independent.json
+          python - <<'PY'
+          import json
+          a=json.load(open('independent.json'))
+          assert {r['code'] for r in a['rows']}=={'099320','035510'}
+          assert all(not r['approved'] and r['entry'] is None and r['stop'] is None for r in a['rows'])
+          print(json.dumps(a,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: independent-growth-preview
+          path: independent.json
