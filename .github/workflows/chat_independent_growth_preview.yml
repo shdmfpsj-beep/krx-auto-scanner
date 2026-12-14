@@ -46,7 +46,7 @@ jobs:
           python - <<'PY'
           import json
           a=json.load(open('independent.json'))
-          assert {r['code'] for r in a['rows']}=={'099320','035510'}
+          assert {r['code'] for r in a['rows']}=={'099320','035510','083650'}
           assert all(not r['approved'] and r['entry'] is None and r['stop'] is None for r in a['rows'])
           print(json.dumps(a,ensure_ascii=False))
           PY
