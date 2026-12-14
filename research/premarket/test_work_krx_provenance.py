@@ -34,11 +34,14 @@ class Evidence(unittest.TestCase):
                 stop=9600,close=10000,r1=11000,r2=None,reasons=[],signal_date=day,
                 work_finance=f,rights_pending=c=='000001')
             rows.append(row)
-            risks[c]=dict(core={k:dict(state='CLEAR') for k in CORE},geometry_sha256=geometry_key(row,day,pin,expiry))
+            risks[c]=dict(core={k:dict(state='CLEAR',source_sha256='f'*64) for k in CORE},geometry_sha256=geometry_key(row,day,pin,expiry))
             listing[c]='CLEAR'
             scan[c]=dict(asof=day,market='KOSPI',metrics={'atr14':200},overheated=False,pharmaceutical_biotech_excluded=False)
             raw[c]=('KOSPI',10000)
-        proof=dict(regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True)
+        for candidate in rows:
+            candidate['batch_findings']={k:dict(state='CLEAR',source='e'*64) for k in (
+                'management','halt','delisted','liquidation','rights')}
+        proof=dict(regular_session_certified=True,duplicate_scope_verified=True)
         with patch('work_krx_classify.excluded_business',return_value=False):
             def run():return classify(rows,scan,raw,set(),listing,risks,proof,day,pin,expiry,'2026-12-13T10:00:00+09:00')
             d=run()
@@ -47,7 +50,8 @@ class Evidence(unittest.TestCase):
             rows[1]['work_finance']['capital_krw']=101
             self.assertEqual(run()['top'],[])
             rows[1]['work_finance']['capital_krw']=None
-            proof['corporate_actions_certified']=False
+            self.assertEqual(run()['decision'],'RESEARCH_TOP')
+            del rows[1]['batch_findings']['rights']
             self.assertEqual(run()['decision'],'HOLD')
             self.assertEqual(run()['top'],[])
 

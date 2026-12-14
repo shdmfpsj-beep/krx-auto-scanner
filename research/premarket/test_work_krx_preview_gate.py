@@ -53,7 +53,7 @@ class Checks(unittest.TestCase):
         self.env['GITHUB_RUN_ATTEMPT']='2'
         with self.assertRaisesRegex(ValueError,'NOT_AUTHORIZED'):self.call()
     def test_market_scope_required(self):
-        for field in ('corporate_actions_certified','duplicate_scope_verified'):
+        for field in ('duplicate_scope_verified',):
             self.u[field]=False
-            with self.assertRaisesRegex(ValueError,'MARKET_SCOPE'):self.call()
+            with self.assertRaisesRegex(ValueError,'DUPLICATE_SCOPE'):self.call()
             self.u[field]=True

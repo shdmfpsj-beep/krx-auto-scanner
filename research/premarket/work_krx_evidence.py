@@ -195,6 +195,11 @@ def market_documents(folder,day,pin,raw,cutoff,*,ohlc=None,dates=None,expiry=Non
     """Read independent, hash-pinned normalized KRX source exports. No fallback to WORK's own OHLC."""
     result={'session':False,'rights':False,'unresolved':[],'sources':{}}
     for category in ('session','rights'):
+        # Sparse list mode never requires legacy per-ticker negatives or revision files.
+        if category=='rights' and (folder/'manifest.json').is_file():
+            try:
+                if 'lists' in json.loads((folder/'manifest.json').read_bytes()):continue
+            except (ValueError,OSError,TypeError):pass
         try:
             info=json.loads((folder/'manifest.json').read_bytes())
             if category=='session' and 'official_api_definition' in info:

@@ -6,6 +6,7 @@ from work_krx_chart_only import encode,photo_parts,sha256,Image,PngImagePlugin
 from c3_all_candidate_report import image_identity
 from work_krx_diagnostics import transport
 import test_work_krx_preview_gate as gate
+from work_krx_minimum import REQUIRED,risk_hash
 
 class Chart(unittest.TestCase):
     def setUp(self):
@@ -23,6 +24,9 @@ class Chart(unittest.TestCase):
         self.pins.update(t.pins)
         common=dict(name='검증',code=code,entry_low=9800,entry_high=10000,stop_ref=9600,risk_pct=4,r1_ref=10500,r2_ref=None,entry_valid_until=t.r['entry_valid_until'],asof_close=10000)
         u=dict(common,core_pass=True,duplicate_clear_20d=True,evidence=e,**{'class':'TOP_A'})
+        u['minimum']=dict(states=dict.fromkeys(REQUIRED,'CLEAR'),references=dict.fromkeys(REQUIRED,'f'*64),
+                          unresolved=[],excluded=[])
+        self.pins[t.day,code,'minimum']=risk_hash(u,t.day,t.u['source_sha256'])
         t.u.update(top=[u],decision='TOP',trade_approved=True)
         r=dict(common,rank=1,top5=True,financial_eligibility='PASS',composite_score=77,status='ENTRY_READY',geometry_validated=True,image='1_000001_all_candidate.png')
         meta=PngImagePlugin.PngInfo()
@@ -62,14 +66,15 @@ class Chart(unittest.TestCase):
             self.assertEqual(transport(row),result)
 
     def test_work_adapter_in_memory_only(self):
-        from work_krx_sessions import delivery
+        from work_krx_classify import delivery
         t=self.t
         x=t.u['top'][0]
         row=dict(x,close=x['asof_close'],band=[x['entry_low'],x['entry_high']],
             stop=x['stop_ref'],r1=x['r1_ref'],r2=x['r2_ref'],bucket='TOP A',
-            market_evidence=x['evidence'],weekly_context={},research_score={},entry_quality={})
+            risk_scope=x['minimum'],market_evidence=x['evidence'],weekly_context={},research_score={},entry_quality={})
         contract=delivery(dict(top=[row],decision='RESEARCH_TOP'),t.day,'b'*64,dict(regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True))
         contract["price_scope"]=t.u["price_scope"]
+        self.pins[t.day,x['code'],'minimum']=risk_hash(contract['top'][0],t.day,contract['source_sha256'])
         t.u=contract
         with self.assertRaisesRegex(ValueError,'NOT_APPROVED'):self.call()
         # Separate synthetic approved fixture; never change the original research object.

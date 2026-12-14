@@ -1,7 +1,7 @@
 """WORK scoring fork of DOTS 0b855f6 classify. No legacy financial approval or reranking."""
 from collections import Counter, defaultdict
 from math import isfinite
-from work_krx_provenance import remaining_core
+from work_krx_minimum import evaluate
 from ultimate_daily_work import (timestamp, KST, evidence_valid, OFFICIAL_DART, valid_prices, excluded_business, geometry_key,
                                  CORE, READY, NO_SEND)
 from ultimate_shadow_score import score, with_finance
@@ -10,7 +10,6 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
     """One row per issuer through common gates; cap only final display."""
     result=[];seen=set()
     market_verified=(proof.get('regular_session_certified') is True and
-                     proof.get('corporate_actions_certified') is True and
                      proof.get('duplicate_scope_verified') is True)
     decided=timestamp(decision_time)
     evidence_cutoff=evidence_cutoff or decided
@@ -54,6 +53,11 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         veto=[]
         if code in blocked:
             veto.append('DUPLICATE_WITHIN_20_SESSIONS')
+        from work_krx_minimum import excluded_product
+        product=excluded_product(code,r['name'],asof,technical['market'],evidence_cutoff)
+        if product:
+            veto.append('PHARMA_BIO_OFFICIAL_PRODUCT')
+            r.setdefault('issuer_findings',{})['excluded_product']=product
         if technical.get('pharmaceutical_biotech_excluded') is not False or excluded_business(code,asof):
             veto.append('PHARMA_BIO_OR_SCREEN_UNVERIFIED')
         if technical.get('overheated') is not False:
@@ -64,26 +68,26 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
             veto.append('EXISTING_CORE_RISK_VETO')
         elif 'HARD_FINANCIAL_OR_LISTING_RISK' in r['reasons']:
             veto.append('EXISTING_CORE_RISK_VETO')
-        for field in ('regular_session_certified','corporate_actions_certified','duplicate_scope_verified'):
+        for field in ('regular_session_certified','duplicate_scope_verified'):
             if proof.get(field) is not True:
                 technical_reasons.append('MISSING_'+field.upper())
         if not active:
             technical_reasons.append('EXPIRED_SIGNAL')
         hold=[]
-        if listing.get(code)!='CLEAR':
-            hold.append('DATED_KRX_LISTING_RESTRICTIONS_UNVERIFIED')
-        if r.get('snapshot_conflict'):hold.append('OFFICIAL_EVENT_REQUIRES_RECONCILIATION')
-        if r.get('rights_pending'):hold.append('CORPORATE_ACTION_UNRESOLVED')
         packet=risk.get(code)
-        bound=(packet and packet['geometry_sha256']==geometry_key(original,asof,raw_sha,expiry))
-        if bound:
-            observations=packet['core']
-            veto.extend('OFFICIAL_'+k.upper() for k,e in observations.items() if e['state']=='RISK')
-            hold.extend(k.upper()+'_UNVERIFIED' for k in sorted(CORE-observations.keys()))
-        else:
-            hold.append('WORK_CORE_ISSUER_RISK_EVIDENCE_UNVERIFIED')
+        bound=bool(packet and packet.get('geometry_sha256')==r['geometry_sha256'])
+        observations=packet['core'] if bound else {}
         findings=r.get('issuer_findings',{})
-        r['risk_scope']=remaining_core(observations if bound else {},findings)
+        r['panel_hash']=raw_sha
+        checks=r['risk_scope']=evaluate(r,listing.get(code),observations,expiry)
+        r['market_pending']=[k for k in checks['unresolved'] if k not in (
+            'audit_opinion','going_concern','capital_impairment','insolvency')]
+        veto.extend('OFFICIAL_'+k.upper() for k in checks['excluded'])
+        hold.extend(k.upper()+'_UNVERIFIED' for k in checks['unresolved'])
+        actionable_review=bool('REVIEW' in checks['states'].values() or findings.get('packet_error')
+            or findings.get('audit',{}).get('opinion')=='CONFLICT_REVIEW'
+            or findings.get('periodic_check',{}).get('state')=='ANNUAL_VERSION_REVIEW')
+        if r.get('snapshot_conflict'):hold.append('OFFICIAL_EVENT_REQUIRES_RECONCILIATION')
         if findings.get('periodic_check',{}).get('state')=='ANNUAL_VERSION_REVIEW':
             hold.append('ANNUAL_VERSION_REVIEW')
         if findings.get('audit',{}).get('opinion')=='CONFLICT_REVIEW':
@@ -103,8 +107,8 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
             hold.append('CAPITAL_REVIEW')
         if 'INVALID_RECORD' in str(local):
             hold.append('INCONSISTENT_EVIDENCE')
-        r['core_pass']=bool(bound and set(observations)==CORE and
-            all(e['state']=='CLEAR' for e in observations.values()) and not hold)
+        actionable_review=actionable_review or bool(set(hold)-{k.upper()+'_UNVERIFIED' for k in checks['unresolved']})
+        r['core_pass']=not hold and not veto
         r['duplicate_clear_20d']=proof.get('duplicate_scope_verified') is True and code not in blocked
         r['work_finance']['clearance']='CORE_CLEAR' if r['core_pass'] else (
             'CORE_RISK' if any(x.startswith('OFFICIAL_') for x in veto) else 'CORE_REVIEW')
@@ -120,7 +124,7 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         r['veto_reasons']=veto
         if veto:
             bucket='EXCLUDED'
-        elif hold and (r.get('origin')=='NEXTGEN' or geometry_ok):
+        elif hold and (state in READY or actionable_review):
             bucket='REVIEW'
         elif not technical_reasons and not hold:
             bucket='TOP A' if state=='ENTRY_READY' else 'TOP B'
@@ -189,7 +193,7 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         decision='HOLD'
     elif top:
         decision='RESEARCH_TOP'
-    elif counts.get('REVIEW'):
+    elif any(r['bucket']=='REVIEW' and r['price_state'] in READY for r in result):
         decision='HOLD'
     else:
         decision='CASH'
@@ -206,11 +210,11 @@ def delivery(result,day,pin,proof):
     for r in result['top']:
         top.append(dict(core_pass=r.get('core_pass') is True,
             duplicate_clear_20d=r.get('duplicate_clear_20d') is True,
-            evidence=r.get('market_evidence',{}),code=r['code'],name=r['name'],asof_close=r['close'],
+            minimum=r.get('risk_scope'),evidence=r.get('market_evidence',{}),code=r['code'],name=r['name'],asof_close=r['close'],
             entry_low=r['band'][0],entry_high=r['band'][1],stop_ref=r['stop'],
             r1_ref=r['r1'],r2_ref=r['r2'],risk_pct=r['risk_pct'],
             entry_valid_until=r['entry_valid_until'],weekly_context=r['weekly_context'],research_score=r['research_score'],entry_quality=r['entry_quality'],**{'class':r['bucket'].replace(' ','_')}))
     return dict(asof=day,source_sha256=pin,decision=result['decision'],top=top,
-        verified_panel=True,corporate_actions_certified=proof.get('corporate_actions_certified') is True,
+        verified_panel=True,rights_policy='CANDIDATE_ONLY',
         duplicate_scope_verified=proof.get('duplicate_scope_verified') is True,regular_session_certified=proof['regular_session_certified'],
         delivery_authorized=False,**NO_SEND)

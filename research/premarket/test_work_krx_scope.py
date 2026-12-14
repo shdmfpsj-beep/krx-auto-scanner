@@ -10,7 +10,7 @@ class Scope(unittest.TestCase):
         d=describe({},['20260915'],'2026-12-14T15:30:00+09:00',
               {'kind_sources':{'issue':{'range':['20260613','20261213'],'sha256':'a'*64}}})
         self.assertFalse(d['rights_scope']['listing_covers_entry_date'])
-        self.assertEqual(d['rights_scope']['state'],'INCOMPLETE')
+        self.assertEqual(d['rights_scope']['policy'],'CANDIDATE_ONLY')
         self.assertFalse(d.get('rights'))
 
     def test_local_bad_market_does_not_poison_universe(self):

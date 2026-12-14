@@ -52,7 +52,7 @@ class Light(unittest.TestCase):
         rows=[dict(stock_code='123456',corp_code='12345678',rcept_no=n+'000001',
               rcept_dt=n,report_nm=name) for n,name in [('20260310','사업보고서 (2025.12)'),
               ('20261110','분기보고서 (2026.09)')]]
-        client.get.return_value=dict(total_page=1,list=rows)
+        client.get.return_value=dict(status='000',page_no=1,total_count=len(rows),total_page=1,list=rows)
         self.assertEqual(report(client,'123456','20261211','12345678')[1],'11014')
         with self.assertRaises(ValueError):report(client,'123456','20261109','12345678')
         rows[-1]['report_nm']='[첨부정정]분기보고서 (2026.09)'
@@ -114,9 +114,12 @@ class Light(unittest.TestCase):
             signal_date=day,route='TEST',r1=11000,r2=None,reasons=[],work_finance=f)
         scan=dict(asof=day,market='KOSPI',metrics={'atr14':200},overheated=False,
                   pharmaceutical_biotech_excluded=False)
-        proof=dict(regular_session_certified=True,corporate_actions_certified=True,duplicate_scope_verified=True)
+        for candidate in [row]:
+            candidate['batch_findings']={k:dict(state='CLEAR',source='e'*64) for k in (
+                'management','halt','delisted','liquidation','rights')}
+        proof=dict(regular_session_certified=True,duplicate_scope_verified=True)
         key=geometry_key(row,day,'b'*64,expiry)
-        risk={code:dict(geometry_sha256=key,core={k:dict(state='CLEAR') for k in CORE})}
+        risk={code:dict(geometry_sha256=key,core={k:dict(state='CLEAR',source_sha256='f'*64) for k in CORE})}
         def run():
             with patch('work_krx_classify.excluded_business',return_value=False):
                 return classify([row],{code:scan},{code:('KOSPI',10000)},set(),{code:'CLEAR'},risk,proof,

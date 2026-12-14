@@ -1,0 +1,76 @@
+import unittest,tempfile,json
+from pathlib import Path
+from datetime import datetime
+from work_krx_minimum import *
+
+class Minimum(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.p=Path(t.name)
+        self.day='20261211'
+        self.end='2026-12-14T15:30:00+09:00'
+        self.now=datetime.fromisoformat('2026-12-14T08:10:00+09:00')
+        self.pin='b'*64
+
+    def load(self,**changes):
+        doc=dict(field='rights',markets=['KOSPI','KOSDAQ'],complete=True,status='SUCCESS',
+                 total=1,rows=[dict(code='100000',market='KOSPI')],observed_at=self.now.isoformat(),
+                 through=self.end,basis='EFFECTIVE_PRICE_EVENTS',categories=sorted(EVENTS),corrections_included=True)
+        doc['from']='20260915'
+        doc.update(changes)
+        body=json.dumps(doc).encode()
+        key=sha256(body).hexdigest()
+        (self.p/key).write_bytes(body)
+        ref=dict(sha256=key,url='https://data.krx.co.kr/fixture')
+        (self.p/'manifest.json').write_text(json.dumps(dict(asof=self.day,price_set=self.pin,lists={doc['field']:ref})))
+        return batch(self.p,self.day,self.pin,'20260915',self.end,self.now)
+
+    def test_sparse_list(self):
+        lists=self.load()
+        self.assertEqual(select(lists,'100000','KOSPI')['rights']['state'],'REVIEW')
+        self.assertEqual(select(lists,'200000','KOSDAQ')['rights']['state'],'CLEAR')
+        self.assertEqual(select(self.load(field='management',basis='ACTIVE_OR_SCHEDULED_RESTRICTIONS'),
+                                '100000','KOSPI')['management']['state'],'RISK')
+        for args in [dict(rows=[],total=0),dict(complete=False),dict(total=2),dict(categories=['split']),
+                     dict(through='2026-12-13T15:30:00+09:00'),dict(corrections_included=False)]:
+            self.assertEqual(select(self.load(**args),'200000','KOSDAQ'),{})
+
+    def test_reuse_and_conflict(self):
+        row=dict(batch_findings={k:dict(state='CLEAR',source='a'*64) for k in RESTRICTIONS+('rights',)},
+                 issuer_findings=dict(periodic_check=dict(state='MATCHED_IN_PERIODIC_INDEX',annual='A',
+                    interim='Q',index_sha256='b'*64),audit=dict(receipt='A',source_sha256='a'*64,
+                    basis='ANNUAL_ORIGINAL_TABLE_EXTRACT',opinion='UNQUALIFIED_RECORDED',
+                    going_concern='NO_UNCERTAINTY_IN_TABLE'),capital=dict(interim=dict(receipt='Q',
+                    state='NO_DEFICIT_IN_STATEMENT'))))
+        self.assertEqual(evaluate(row,None,{},self.end)['unresolved'],['insolvency'])
+        core={'insolvency':dict(state='CLEAR',source_sha256='b'*64)}
+        checks=evaluate(row,None,core,self.end)
+        self.assertFalse(checks['unresolved'])
+        top=dict(code='200000',minimum=checks)
+        pins={(self.day,'200000','minimum'):risk_hash(top,self.day,self.pin)}
+        self.assertTrue(verified_top(top,self.day,self.pin,pins))
+        top['entry_low']=10000
+        self.assertFalse(verified_top(top,self.day,self.pin,pins))
+        row['issuer_findings']['continuity']=[dict(day=self.day,flags=['BASE_PRICE_BREAK'])]
+        self.assertIn('rights',evaluate(row,None,core,self.end)['unresolved'])
+        core['audit_opinion']=dict(state='RISK',source_sha256='c'*64)
+        self.assertIn('audit_opinion',evaluate(row,None,core,self.end)['excluded'])
+
+    def test_watch_cash_vs_pending_entry(self):
+        from work_krx_classify import classify
+        from work_krx_light import assess
+        c='100000'
+        proof=dict(regular_session_certified=True,duplicate_scope_verified=True)
+        scan={c:dict(asof=self.day,market='KOSPI',metrics=dict(atr14=100),overheated=False,
+                     pharmaceutical_biotech_excluded=False)}
+        row=dict(code=c,name='fixture',origin='NEXTGEN',reasons=[],close=10000,band=None,
+                 work_finance=assess(c,None,None,self.day,None))
+        def run():
+            return classify([row],scan,{c:('KOSPI',10000)},set(),{},{},proof,self.day,self.pin,self.end,self.now.isoformat())
+        self.assertEqual(run()['decision'],'CASH')
+        row.update(band=[9900,10000],stop=9600,r1=11000)
+        self.assertEqual(run()['decision'],'HOLD')
+        self.assertEqual(run()['review'][0]['risk_scope']['states']['rights'],'UNKNOWN')
+        row['batch_findings']=select(self.load(field='management',basis='ACTIVE_OR_SCHEDULED_RESTRICTIONS'),'100000','KOSPI')
+        self.assertEqual(run()['disposition_counts'],{'EXCLUDED':1})

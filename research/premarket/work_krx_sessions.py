@@ -14,6 +14,7 @@ from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify,delivery
 from work_krx_dated import reviewed,apply_peer,attach_halt
+from work_krx_minimum import batch,select,risk_hash
 from work_krx_scope import periodic as check_periodic,describe
 from work_krx_snapshot import attach,load_snapshot
 from work_krx_provenance import reuse_annual,market_scan,issuer_findings,notice_findings
@@ -186,6 +187,8 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     elif saved and 'session' not in read(official/'manifest.json') and 'official_api_definition' not in read(official/'manifest.json'):
         independent.update(price_scope=saved['price_scope'],session=saved['session'])
         independent['sources']['session']=saved['sources']['session']
+    lists=batch(official,day,pin,days[0],expiry,min(now,datetime.fromisoformat(expiry)))
+    independent['list_coverage']={k:v.get('source',v.get('error')) for k,v in lists.items()}
     describe(independent,days,expiry,supplemental)
     from work_krx_preview_gate import bind_prices,price_pin
     prices=bind_prices(independent.get('price_scope') or price_scope(independent,day,days),pin)
@@ -195,8 +198,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     write(out/'continuity_review.json',dict(asof=day,source_sha256=pin,**scan_result))
     proof=dict(duplicate_scope_verified=history_proof['verified'] and
                (attested is None or attested==scope) and duplicate_scope_verified(scope,days,blocked,day),
-        regular_session_certified=prices['asof_ohlc'],
-        corporate_actions_certified=independent.get('rights') is True)
+        regular_session_certified=prices['asof_ohlc'])
     write(out/'market_check.json',independent or {'status':'NO_INDEPENDENT_EXPORT','price_scope':prices})
     periodic={}
     finance=cohort(analysis,by,rows,day,now)
@@ -275,26 +277,13 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
                 row['sector_evidence']=True
         if c in invalid:findings['packet_error']=invalid[c]
         packet=risk.get(c,{})
-        row['market_pending']=['halt','management','delisting','rights']
+        row['batch_findings']=select(lists,c,raw[c][0])
         if packet and packet.get('geometry_sha256')==row['geometry_sha256']:
             from work_krx_preview_gate import market_state
             evidence=packet.get('market_evidence',{})
-            row['market_pending']=market_state(c,day,evidence,market_pins or {})
-            if not row['market_pending']:
-                row['market_evidence']=evidence
-        if row.get('market_evidence') and listing.get(c) is None:
-            # Reuse the four reviewed market receipts only when the severe-trading
-            # restriction category is covered by the same independently pinned halt record.
-            if row['market_evidence']['halt'].get('covers_severe_trading_restriction') is True:
-                listing[c]='CLEAR'
-        if listing.get(c)=='CLEAR' and not row.get('market_evidence'):
-            listing[c]='MISSING_CATEGORY_RECEIPTS'
-        if findings['asof_flags']:
-            receipt=row.get('market_evidence',{}).get('rights',{})
-            if (not independent.get('rights') or
-                    receipt.get('price_set')!=pin or
-                    sorted(receipt.get('resolved_flags',[]))!=sorted(findings['asof_flags'])):
-                row['rights_pending']=True
+            pending=market_state(c,day,evidence,market_pins or {})
+            row['market_evidence']={k:v for k,v in evidence.items() if k not in pending and k in (
+                'halt','management','delisting','liquidation','rights')}
     result=classify(list(rows.values()),allrows,raw,blocked,listing,risk,proof,day,pin,expiry,now.isoformat())
     weekly=weekly_from_native(view,days,rows,day)
     confirmed={v['code']:v for v in first['candidates']}
@@ -313,6 +302,9 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         for item in result[bucket]:
             require(item.get('entry_quality') is not None,'MISSING_CONTEXT')
     contract=delivery(result,day,pin,proof)
+    pins_out=[dict(code='MARKET',field='session',sha256=independent['session_pin'])] if prices['asof_ohlc'] else []
+    pins_out.extend(dict(code=t['code'],field='minimum',sha256=risk_hash(t,day,pin)) for t in contract['top'])
+    write(out/'preflight_pins.json',dict(asof=day,trade_approved=False,rows=pins_out))
     contract["rights_scope"]=result["rights_scope"]=independent["rights_scope"]
     contract["price_scope"]=result["price_scope"]=prices
     require(not contract['trade_approved'] and not contract['live_delivery'],'DELIVERY')

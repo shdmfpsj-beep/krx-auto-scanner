@@ -22,20 +22,14 @@ def scope(day,pin,days,raw,expiry,cutoff,saved,folder=None,manifest=None,snapsho
     return describe(result,days,expiry,snapshot)
 
 def describe(result,days,expiry,snapshot=None):
-    ok=result.get('rights') is True
     item=(snapshot or {}).get('kind_sources',{}).get('issue',{})
-    details=dict(required_from=days[0],required_through=expiry,
-                 state='VERIFIED' if ok else 'INCOMPLETE',
-                 rights_source=result.get('sources',{}).get('rights') or 'NO_RIGHTS_MANIFEST',
+    details=dict(policy='CANDIDATE_ONLY',first_price_date=days[0],entry_expiry=expiry,
                  pending_codes=result.get('unresolved',[]))
     if item:
         details['kind_listing_range']=item['range']
         details['kind_sha256']=item['sha256']
         details['listing_covers_entry_date']=item['range'][1]>=datetime.fromisoformat(expiry).astimezone(KST).strftime('%Y%m%d')
         details['kind_basis']='LISTING_DATE_ONLY'
-    if not ok:
-        details['missing_proof']=['EFFECTIVE_EVENTS_INCLUDING_EX_RIGHTS_AND_DIVIDENDS',
-                                  'PRICE_ADJUSTMENT_DATES','REVISION_COVERAGE_THROUGH_ENTRY']
     result['rights_scope']=details
     return result
 
