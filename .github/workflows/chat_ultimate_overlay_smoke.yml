@@ -1,0 +1,44 @@
+name: Chat ULTIMATE overlay smoke test
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - research/premarket/chat_integrated_overlay.py
+      - .github/workflows/chat_ultimate_overlay_smoke.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - name: Test offline overlay contract
+        run: |
+          PYTHONPATH=research/premarket python - <<'PY'
+          import json
+          from chat_integrated_overlay import score
+          old={'contract':{'asof':'20261211','trade_approved':False,'delivery_authorized':False},'rows':[{'code':'000001','name':'synthetic','after':'WATCH','components':{},'points':0,'price_state':'WATCH','sector':{'business_basis':'KIND_BUSINESS_REVIEWED','peer_only':{'coverage':'COMPLETE_5_10_20','windows':{k:{'leading':True} for k in ('5','10','20')}}}}]}
+          growth={'asof':'20261211','rows':[{'code':'000001','research_only':True,'score':25}]}
+          out=score(old,{'candidates':[]},growth,'20261211')
+          assert out['rows'][0]['points']==45
+          assert out['rows'][0]['decision']=='WATCH'
+          assert out['rows'][0]['new_components']['structure'] is None
+          assert not out['trade_approved']
+          try:
+              score(old,{'candidates':[]},growth,'20261212')
+          except ValueError:
+              pass
+          else:
+              raise AssertionError('date mismatch accepted')
+          with open('smoke.json','w') as f: json.dump({'scope':'SYNTHETIC_SMOKE_ONLY','result':out},f)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-ultimate-overlay-smoke
+          path: smoke.json
