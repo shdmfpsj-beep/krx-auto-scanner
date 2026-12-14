@@ -79,7 +79,7 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
         attach(x,snapshot,day,pin,now)
         attach_halt(x,day,pin,raw[c][0],now)
         x['sector_peer_quality']=apply_peer(x,raw[c][0],peers)
-        link(x,expiry,now,kind)
+        link(x,expiry,now,kind,first=days[0],day=day)
         if issuer_index and c in records and delta:
             corp=records[c]['audit']['corp_code']
             dlt=disclosure_delta(delta,c,corp,now)

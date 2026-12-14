@@ -34,3 +34,28 @@ class Kind(unittest.TestCase):
         r=resistance(q,13020,None,11730)
         self.assertEqual(r['before_target'],{'10':[],'20':[['주봉',12960],['R1',13020]]})
         self.assertFalse(resistance(q,13020,None,11520))
+
+    def test_listing_window(self):
+        from work_krx_minimum import evaluate
+        def check(dt,observed):
+            r=dict(code='473980',issuer_findings={},batch_findings={'rights':dict(state='CLEAR',source='a'*64)})
+            ref=dict(sha256='d'*64,observed_at=observed,range=['20260915','20261215'],
+                     events={'473980':[dict(date=dt,reason='주식분할',quantity=10)]})
+            link(r,self.end,self.now,{'issue':ref},first='20260915',day='20261211')
+            return evaluate(r,None,{},self.end)['states']['rights']
+        self.assertEqual(check('20261214',self.now.isoformat()),'REVIEW')
+        self.assertEqual(check('20261215',self.now.isoformat()),'CLEAR')
+        self.assertEqual(check('20261214',self.end),'CLEAR')
+
+    def test_partial_input(self):
+        import tempfile,json
+        from pathlib import Path
+        from work_krx_kind import from_official
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)
+            (p/'manifest.json').write_text(json.dumps(dict(asof='20261211',price_set='b'*64,
+                kind={'management':{},'issue':{}})))
+            records=from_official(p,['473980'],'20261211','b'*64)
+            result=current('473980',self.end,self.now,records)
+            self.assertEqual(result['halt']['state'],'CLEAR')
+            self.assertNotIn('management',result)

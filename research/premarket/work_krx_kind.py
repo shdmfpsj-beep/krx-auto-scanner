@@ -39,6 +39,25 @@ def reconcile(folder,refs,universe):
     result={}
     for field,ref in refs.items():
         try:
+            if field=='issue':
+                # Native KIND range is by listing date, not announcement or ex-date.
+                blob=(folder/'issue.xls').read_bytes()
+                if (ref['url']!='https://kind.krx.co.kr/'+SOURCES[field][0]
+                    or sha256(blob).hexdigest()!=ref['sha256']
+                    or datetime.fromisoformat(ref['observed_at']).tzinfo is None):
+                    raise ValueError('ISSUE_SOURCE')
+                start,end=ref['range']
+                for d in (start,end):datetime.strptime(d,'%Y%m%d')
+                data=table(blob,field,ref['rows'])
+                events={}
+                for code in set(data)&set(universe):
+                    for item in data[code]:
+                        dt=datetime.strptime(item['상장(예정)일'],'%Y-%m-%d').strftime('%Y%m%d')
+                        if not start<=dt<=end:raise ValueError('ISSUE_RANGE')
+                        events.setdefault(code,[]).append(dict(date=dt,reason=item['발행사유'],
+                            quantity=int(item['발행주식수'].replace(',',''))))
+                result[field]=dict(ref,events=events)
+                continue
             data=parse((folder/(field+'.xls')).read_bytes(),field,ref)
             if field=='companies':
                 products={}
@@ -64,7 +83,7 @@ def load():
 def current(code,expiry,cutoff,records=None):
     out={}
     for field,ref in (load() if records is None else records).items():
-        if field=='companies' or 'error' in ref or code not in ref['universe']:continue
+        if field in ('companies','issue') or 'error' in ref or code not in ref['universe']:continue
         end=datetime.fromisoformat(expiry)
         if (not datetime.fromisoformat(ref['observed_at'])<=cutoff<end
             or cutoff.astimezone(KST).strftime('%Y%m%d')!=ref['date']
@@ -81,7 +100,22 @@ def excluded_product(code,name,day,market,cutoff,source=None):
         and datetime.fromisoformat(ref['observed_at'])<=cutoff):
         return dict(rule=found[2],sha256=ref['sha256'],observed_at=ref['observed_at'])
 
-def link(row,expiry,cutoff,records=None):
+def listing_window(row,expiry,cutoff,records,first,day):
+    """Only flag observable events. Non-membership never certifies price continuity."""
+    f=row['issuer_findings']
+    end=datetime.fromisoformat(expiry).astimezone(KST).strftime('%Y%m%d')
+    ref=(records or {}).get('issue',{})
+    events=list(f.get('snapshot',{}).get('share_events',[]))
+    if 'events' in ref and datetime.fromisoformat(ref['observed_at'])<=cutoff:
+        f['listing_source']={k:ref[k] for k in ('sha256','observed_at','range')}
+        events+=ref['events'].get(row['code'],[])
+    affected=sorted({(e['date'],e['reason'],e['quantity']) for e in events if first<=e['date']<=end})
+    if affected:
+        f['listing_window']=[dict(date=d,reason=r,quantity=n,window='HISTORY' if d<=day else 'ENTRY')
+                             for d,r,n in affected]
+
+def link(row,expiry,cutoff,records=None,*,first=None,day=None):
+    if first and day:listing_window(row,expiry,cutoff,records,first,day)
     items=current(row['code'],expiry,cutoff,records)
     if records and 'companies' in records:
         row['kind_company_source']=records['companies']
@@ -102,7 +136,7 @@ def from_official(folder,codes,day,pin):
     if doc.get('asof')!=day or doc.get('price_set')!=pin:raise ValueError('KIND_PRICE_SCOPE')
     refs=doc.get('kind',{})
     if not isinstance(refs,dict) or not refs:return None
-    return reconcile(folder,{k:v for k,v in refs.items() if k in ('management','halt','review','companies')},codes)
+    return {**load(),**reconcile(folder,{k:v for k,v in refs.items() if k in ('management','halt','review','companies','issue')},codes)}
 
 def bridge(folder,index,code,corp,day,pin,cutoff,delta):
     from work_krx_snapshot import dart_rows

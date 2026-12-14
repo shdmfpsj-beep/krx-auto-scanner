@@ -280,7 +280,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         if c in invalid:findings['packet_error']=invalid[c]
         packet=risk.get(c,{})
         row['batch_findings']=select(lists,c,raw[c][0])
-        link(row,expiry,now,kind)
+        link(row,expiry,now,kind,first=days[0],day=day)
         if packet and packet.get('geometry_sha256')==row['geometry_sha256']:
             from work_krx_preview_gate import market_state
             evidence=packet.get('market_evidence',{})

@@ -113,10 +113,18 @@ def evaluate(row,listing,core,expiry):
     if any(v.get('state')=='NOTICE_REVIEW' for v in f.get('targeted_events',{}).values()):
         add('insolvency','REVIEW','INSOLVENCY_NOTICE')
     flags=f.get('asof_flags') or f.get('continuity')
-    if flags or any(x.get('in_price_window') for x in f.get('snapshot',{}).get('share_events',[])):
+    dated=True
+    if any(e['window']=='ENTRY' for e in f.get('listing_window',[])):
+        try:
+            known=row['market_evidence']['rights']['known_at']
+            dated=datetime.fromisoformat(known)>=datetime.fromisoformat(f['listing_source']['observed_at'])
+        except (KeyError,ValueError,TypeError):
+            dated=False
+    if flags or f.get("listing_window") or any(x.get('in_price_window') for x in f.get('snapshot',{}).get('share_events',[])):
         receipt=row.get('market_evidence',{}).get('rights',{})
         if not (receipt.get('price_set')==row.get('panel_hash') and row.get('panel_hash')
-                and receipt.get('history_reconciled') is True and receipt.get('effective_through')==expiry):
+                and receipt.get('history_reconciled') is True and receipt.get('effective_through')==expiry
+                and dated):
             add('rights','REVIEW','CHECK_HISTORICAL_ADJUSTMENT')
     return dict(states=states,references=refs,unresolved=[k for k,v in states.items() if v in ('UNKNOWN','REVIEW')],
                 excluded=[k for k,v in states.items() if v=='RISK'])
