@@ -1,0 +1,52 @@
+name: Chat ULTIMATE frozen market overlay
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - .github/workflows/chat_ultimate_market_overlay.yml
+      - research/premarket/chat_growth_evidence.py
+      - research/premarket/chat_integrated_overlay.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - name: Download and verify frozen inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16728334657/zip > replay.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16614474159/zip > evidence.zip
+          echo 'dcaa1b8d3b4f42c1b3fadea9770f7b5377427993b447692f763bb18aa1081bfb  replay.zip' | sha256sum -c
+          echo 'fd4efab06b412088dc4010bc91674d2315cd48091104c121265e6fdb396b25be  evidence.zip' | sha256sum -c
+          unzip -p replay.zip new.json > replay.json
+          unzip -p evidence.zip analysis/pool.json > pool.json
+          unzip -p evidence.zip analysis/public_statement_evidence.json > evidence.json
+      - name: Run actual frozen market overlay
+        run: |
+          python research/premarket/chat_growth_evidence.py --evidence evidence.json --asof 20261211 --output growth.json
+          python research/premarket/chat_integrated_overlay.py --replay replay.json --pool pool.json --growth growth.json --asof 20261211 --output overlay.json
+          python - <<'PY'
+          import json,collections
+          a=json.load(open('replay.json')); b=json.load(open('overlay.json'))
+          assert len(b['rows'])==31
+          assert {r['code']:r['after'] for r in a['rows']}=={r['code']:r['decision'] for r in b['rows']}
+          assert not b['trade_approved'] and not b['used_to_select_candidates']
+          print('coverage', {k:sum(r['new_components'][k] is not None for r in b['rows']) for k in b['weights']})
+          print('decisions',collections.Counter(r['decision'] for r in b['rows']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-ultimate-frozen-market-overlay
+          path: |
+            growth.json
+            overlay.json
