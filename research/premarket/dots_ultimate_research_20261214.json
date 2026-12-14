@@ -1,0 +1,421 @@
+{
+  "schema": "DOTS_ULTIMATE_20261214_RESEARCH_HANDOFF_V1",
+  "asof": "20261214",
+  "status": "HOLD_SOURCE_CERTIFICATION_AND_SELECTION",
+  "trade_approved": false,
+  "telegram_sends": 0,
+  "orders_enabled": false,
+  "engine": "C3_NEXTGEN_2.0",
+  "engine_sha256": "1810dee15361b86becf22074624c966b1a3354a3832cabb8f172a1d5896a3eb4",
+  "data_sources": {
+    "official": {
+      "id": 16824722634,
+      "sha256": "e75139b8b24325893aa5eebcce6ab2a10ceabc39ce6d5b7fb78113b986238a4a"
+    },
+    "historical": {
+      "id": 16614986547,
+      "sha256": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7"
+    },
+    "metadata_crosscheck": {
+      "id": 16824153701,
+      "sha256": "5c06cf24a77f0779a935f058c0fd313441692c5ca146acadffe295d6030bde1a"
+    },
+    "separate_c3_run_id": 49422529881
+  },
+  "counts": {
+    "universe": 2771,
+    "positive_complete_series": 2521,
+    "research_continuity_pass": 2168,
+    "technical_scope": 5,
+    "biotech_excluded": 1,
+    "verified_buyable": null,
+    "new_growth_watch": 1
+  },
+  "boundaries": [
+    "20261214 KRX official daily OHLC date and file integrity verified; regular session scope remains uncertified",
+    "Share count/reference cross-check uses same-origin KRX cache and cannot certify rights",
+    "No dated sector or complete finance coverage, no trade-eligible or duplicate clearance claims",
+    "Do not merge into 20261211 mobile artifacts or promote to TOP",
+    "Technical bounds are reference only; do not chase"
+  ],
+  "rows": [
+    {
+      "code": "097950",
+      "name": "CJ제일제당",
+      "market": "KOSPI",
+      "asof": "20261214",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "price_archive_id": "16824722634",
+      "outside_dec11_pool": false,
+      "issuer_finance": {
+        "issuer_url": "https://www.cj.co.kr/kr/newsroom/pressreleases/news-detail/1847",
+        "published": "2026-11-10",
+        "receipt_reference": "20261116000720",
+        "metric_scope": "CJ대한통운 포함 연결 기준, 비교기준 재작성 확인 필요",
+        "business": "식품·바이오 소재·물류 연결",
+        "period": "2026Q3",
+        "evidence_type": "ISSUER_IR_NOT_REGULATORY_FILING_VALIDATION",
+        "original_sha256": "d21511394377c58a53f925b087246bbee7dbb3f38f1b4ba5618001f094f26638",
+        "filing_reference_verified": false
+      },
+      "sector_leading": null,
+      "duplicate_20_sessions": null,
+      "close": 189100.0,
+      "selection_reason": "기존 후보와 동일. 거래대금 감소, 종가 상단 초과. 실적 비교 범위 주의.",
+      "engine_price_state": "NEAR_ENTRY",
+      "unapproved_chart_reference": {
+        "entry_research": [
+          184700,
+          187700
+        ],
+        "stop_research": 181100,
+        "r1": 193900,
+        "r2": null,
+        "risk_pct": 3.516249334043687,
+        "pattern": "P2"
+      },
+      "market_features": {
+        "rs20pp": 2.299382659240412,
+        "turnover5_growth_pct": -28.52342231533207,
+        "panel_turnover_share_change_pp": -0.009412367324857538
+      },
+      "exclusion_source": null
+    },
+    {
+      "code": "005300",
+      "name": "롯데칠성",
+      "market": "KOSPI",
+      "asof": "20261214",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "price_archive_id": "16824722634",
+      "outside_dec11_pool": false,
+      "issuer_finance": null,
+      "sector_leading": null,
+      "duplicate_20_sessions": null,
+      "close": 107300.0,
+      "selection_reason": "기존 후보와 동일. 거래대금 감소, 종가 상단 초과. 신규 공식 실적 원문 미대조.",
+      "engine_price_state": "WATCH",
+      "unapproved_chart_reference": {
+        "entry_research": [
+          102300,
+          103700
+        ],
+        "stop_research": 100800,
+        "r1": 112800,
+        "r2": null,
+        "risk_pct": 2.796528447444552,
+        "pattern": "P3"
+      },
+      "market_features": {
+        "rs20pp": 0.2593978026731669,
+        "turnover5_growth_pct": -48.2696186597768,
+        "panel_turnover_share_change_pp": -0.006131781089652431
+      },
+      "exclusion_source": null
+    },
+    {
+      "code": "0126Z0",
+      "name": "삼성에피스홀딩스",
+      "market": "KOSPI",
+      "asof": "20261214",
+      "decision": "EXCLUDED_BIOTECH",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "price_archive_id": "16824722634",
+      "outside_dec11_pool": false,
+      "issuer_finance": null,
+      "sector_leading": null,
+      "duplicate_20_sessions": null,
+      "close": 386000.0,
+      "selection_reason": "공식 회사 소개상 바이오 투자 지주회사로 제외. 기술 스캔에 나타났으나 매매계획 미제공.",
+      "engine_price_state": "WATCH",
+      "unapproved_chart_reference": null,
+      "market_features": {
+        "rs20pp": 5.460325274235345,
+        "turnover5_growth_pct": -28.46204127432935,
+        "panel_turnover_share_change_pp": -0.016286392554651342
+      },
+      "exclusion_source": "https://www.samsungepisholdings.com/newsroom/newsroomView.do?idx=499"
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "market": "KOSPI",
+      "asof": "20261214",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "price_archive_id": "16824722634",
+      "outside_dec11_pool": false,
+      "issuer_finance": {
+        "issuer_url": "https://www.glovis.net/upload/files/2026/10/3bbe2553-58de-4ebf-a388-2ef048ef93ed.pdf#page=3",
+        "published": "2026-10-30",
+        "receipt_reference": "20261116000562",
+        "sales_yoy_pct": 23.1,
+        "operating_profit_yoy_pct": 8.1,
+        "operating_margin_pct": 6.3,
+        "prior_operating_margin_pct": 7.1,
+        "business": "물류·해운·유통",
+        "period": "2026Q3",
+        "evidence_type": "ISSUER_IR_NOT_REGULATORY_FILING_VALIDATION",
+        "original_sha256": "6ee038006cc1c02da1a4d76b0d014c0dfb7dbb4c7ea1d5bcc0f4666b9530d351",
+        "filing_reference_verified": false
+      },
+      "sector_leading": null,
+      "duplicate_20_sessions": null,
+      "close": 214500.0,
+      "selection_reason": "기존 후보와 동일. 외형·이익 증가, 거래대금 상승. 전년 대비 마진 하락 및 종가 상단 초과.",
+      "engine_price_state": "NEAR_ENTRY",
+      "unapproved_chart_reference": {
+        "entry_research": [
+          210000,
+          214000
+        ],
+        "stop_research": 205000,
+        "r1": 223500,
+        "r2": null,
+        "risk_pct": 4.205607476635514,
+        "pattern": "P3"
+      },
+      "market_features": {
+        "rs20pp": 0.8086188693732455,
+        "turnover5_growth_pct": 57.99751778078692,
+        "panel_turnover_share_change_pp": 0.18626600381763195
+      },
+      "exclusion_source": null
+    },
+    {
+      "code": "035900",
+      "name": "JYP Ent.",
+      "market": "KOSDAQ",
+      "asof": "20261214",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "price_archive_id": "16824722634",
+      "outside_dec11_pool": true,
+      "issuer_finance": {
+        "issuer_url": "https://www.jype.com/ko/board/ir-data/sgr8cwc8",
+        "published": "2026-11-11",
+        "receipt_reference": "20261113001566",
+        "sales_yoy_pct": 15.0,
+        "operating_profit_yoy_pct": 17.6,
+        "operating_margin_pct": 17.94,
+        "margin_change_pp_approx": 0.4,
+        "business": "음반·공연 등 엔터테인먼트",
+        "period": "2026Q3",
+        "evidence_type": "ISSUER_IR_NOT_REGULATORY_FILING_VALIDATION",
+        "original_sha256": "a6614219d7d6ed8dfe2a7d10c2d5d4cac5dcffbee22d711f5e7391bfe9c693e9",
+        "filing_reference_verified": false
+      },
+      "sector_leading": null,
+      "duplicate_20_sessions": null,
+      "close": 48850.0,
+      "selection_reason": "기존 31종목 밖 신규 연구 WATCH. 분기 매출·영업이익 증가, 20일 상대강도 양수. 거래대금 감소, 종가가 연구 구간 상단보다 1,850원 높음.",
+      "engine_price_state": "WATCH",
+      "unapproved_chart_reference": {
+        "entry_research": [
+          45850,
+          47000
+        ],
+        "stop_research": 44650,
+        "r1": 52400,
+        "r2": null,
+        "risk_pct": 5.0,
+        "pattern": "P4"
+      },
+      "market_features": {
+        "rs20pp": 6.718091511137847,
+        "turnover5_growth_pct": -50.12619190025865,
+        "panel_turnover_share_change_pp": -0.19067171176563533
+      },
+      "exclusion_source": null
+    }
+  ],
+  "fixed_observations": [
+    {
+      "code": "473980",
+      "name": "노머스",
+      "reference_only": false,
+      "band": [
+        11520,
+        11730
+      ],
+      "stop": 11150,
+      "ohlc": [
+        11660,
+        13200,
+        11660,
+        12990
+      ],
+      "open_above_band": false,
+      "points_in_band": [
+        "open",
+        "low"
+      ],
+      "range_only_overlap": false,
+      "pass_band_miss": false,
+      "intraday_stop": false,
+      "close_stop": false,
+      "level_hits": {
+        "r1": true,
+        "r2": null,
+        "weekly": true
+      },
+      "fill": null,
+      "sequence": null,
+      "session_certified": false
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "reference_only": false,
+      "band": [
+        37300,
+        38100
+      ],
+      "stop": 36200,
+      "ohlc": [
+        39400,
+        39600,
+        38950,
+        39600
+      ],
+      "open_above_band": true,
+      "points_in_band": [],
+      "range_only_overlap": false,
+      "pass_band_miss": true,
+      "intraday_stop": false,
+      "close_stop": false,
+      "level_hits": {
+        "r1": false,
+        "r2": false,
+        "weekly": false
+      },
+      "fill": null,
+      "sequence": null,
+      "session_certified": false
+    },
+    {
+      "code": "011210",
+      "name": "현대위아",
+      "reference_only": false,
+      "band": [
+        48950,
+        50600
+      ],
+      "stop": 48100,
+      "ohlc": [
+        51700,
+        51900,
+        50900,
+        51800
+      ],
+      "open_above_band": true,
+      "points_in_band": [],
+      "range_only_overlap": false,
+      "pass_band_miss": true,
+      "intraday_stop": false,
+      "close_stop": false,
+      "level_hits": {
+        "r1": true,
+        "r2": false,
+        "weekly": null
+      },
+      "fill": null,
+      "sequence": null,
+      "session_certified": false
+    },
+    {
+      "code": "039130",
+      "name": "하나투어",
+      "reference_only": false,
+      "band": [
+        29200,
+        30100
+      ],
+      "stop": 28600,
+      "ohlc": [
+        31800,
+        32450,
+        31450,
+        31700
+      ],
+      "open_above_band": true,
+      "points_in_band": [],
+      "range_only_overlap": false,
+      "pass_band_miss": true,
+      "intraday_stop": false,
+      "close_stop": false,
+      "level_hits": {
+        "r1": true,
+        "r2": false,
+        "weekly": null
+      },
+      "fill": null,
+      "sequence": null,
+      "session_certified": false
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "reference_only": true,
+      "band": [
+        210000,
+        214000
+      ],
+      "stop": 205000,
+      "ohlc": [
+        216500,
+        221000,
+        211500,
+        214500
+      ],
+      "open_above_band": true,
+      "points_in_band": [
+        "low"
+      ],
+      "range_only_overlap": false,
+      "pass_band_miss": false,
+      "intraday_stop": false,
+      "close_stop": false,
+      "level_hits": {
+        "r1": null,
+        "r2": null,
+        "weekly": null
+      },
+      "fill": null,
+      "sequence": null,
+      "session_certified": false
+    }
+  ]
+}
