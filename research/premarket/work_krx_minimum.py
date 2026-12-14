@@ -68,6 +68,18 @@ def select(lists,code,market):
         out[field]=dict(state=state if m==market else 'REVIEW',source=doc['source'])
     return out
 
+def event_leads(documents):
+    """Positive leads only. A title cannot establish a live restriction or grant clearance."""
+    checks={'liquidation':'정리매매','delisting_risk':'상장폐지|상장적격성실질심사',
+            'insolvency':'회생절차|부도발생|파산신청|파산선고',
+            'rights':'권리락|배당락|주식분할|주식병합|감자결정|유상증자결정|무상증자결정|합병결정|분할결정|기준가격조정|주식소각결정'}
+    leads={}
+    for item in documents:
+        title=re.sub(r'\s+','',item['report_nm'])
+        for field,pattern in checks.items():
+            if re.search(pattern,title):leads.setdefault(field,[]).append(item['rcept_no'])
+    return leads
+
 def evaluate(row,listing,core,expiry):
     f=row.get('issuer_findings',{})
     states={k:'UNKNOWN' for k in REQUIRED}
@@ -104,6 +116,8 @@ def evaluate(row,listing,core,expiry):
             if recent['state']=='NO_DEFICIT_IN_STATEMENT':add('capital_impairment','CLEAR',chain['index_sha256'])
             if recent['state']=='BELOW_CAPITAL_REVIEW':
                 add('capital_impairment','RISK' if recent['owners_equity_krw']<=0 else 'REVIEW',chain['index_sha256'])
+    for field,receipts in f.get('new_notice_leads',{}).items():
+        if receipts:add(field,'REVIEW','DART:'+','.join(sorted(set(receipts))))
     if f.get('pending_delisting_review'):add('delisting_risk','REVIEW','KIND_INVESTIGATION')
     if f.get('insolvency_window',{}).get('scope')=='NOTICE_REVIEW':add('insolvency','REVIEW','DART_NOTICE')
     if row.get('rights_pending'):add('rights','REVIEW','UNRESOLVED_EVENT')
@@ -160,7 +174,7 @@ def disclosure_delta(folder,code,corp,cutoff):
         raw=(folder/(name+'.json')).read_bytes()
         if sha256(raw).hexdigest()!=entry['sha256']:raise ValueError('DELTA_HASH')
         status,items=parse(json.loads(raw),code,corp,q['bgn_de'],q['end_de'])
-        out[field]=dict(status=status,observed=entry['observed'],start=q['bgn_de'],documents=items)
+        out[field]=dict(status=status,observed=entry['observed'],start=q['bgn_de'],end=q['end_de'],documents=items)
     return out
 
 from work_krx_kind import excluded_product

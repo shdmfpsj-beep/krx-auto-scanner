@@ -168,6 +168,9 @@ def issuer_findings(row,issuer,scan,day):
     coverage=event.get('coverage',{})
     result=dict(audit=audit_details(issuer,f,day),capital=f.get('period_equity',{}),
                 continuity=scan['history'].get(c,[]),asof_flags=scan['latest'].get(c,[]))
+    from work_krx_minimum import event_leads
+    result['new_notice_leads']=event_leads(
+        dict(report_nm=x['title'],rcept_no=x['receipt']) for x in hits if x.get('date')==day)
     for k,key,pattern in [('insolvency','B','회생|파산|부도'),('delisting','I','상장폐지'),
             ('management','I','관리종목'),('halt','I','거래정지|거래재개'),
             ('rights','I','분할|병합|증자|소각|감자|권리락|배당락|기준일')]:

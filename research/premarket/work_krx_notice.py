@@ -71,3 +71,27 @@ if __name__=='__main__':
         print('DOCUMENT',n,d['status'])
         (out/(n+'.json')).write_text(json.dumps(dict(d,code=x['code'],receipt=n),ensure_ascii=False))
         if d['status'] in ('010','011','012','020','HTTPError'):break
+
+def meeting_records(folder,findings,code,corp,cutoff):
+    """Classify the specific record-date purpose only, including in post-expiry research."""
+    results=[]
+    for n in findings.get('rights',{}).get('receipts',[]):
+        if not re.fullmatch('[0-9]{14}',n):continue
+        path=folder/(n+'.json')
+        if not path.is_file():continue
+        try:
+            from datetime import datetime
+            body=json.loads(path.read_bytes())
+            cells=body['cells']
+            if (body['status']!='BODY' or body['code']!=code or body['corp_code']!=corp or body['receipt']!=n
+                or not re.fullmatch('[a-f0-9]{64}',body['xml_sha256'])
+                or datetime.fromisoformat(body['observed'])>cutoff
+                or re.sub(r'\s+','',cells[2])!='주주명부폐쇄기간또는기준일설정'):continue
+            record=cells[cells.index('1. 기준일')+1]
+            purpose=re.sub(r'\s+','',cells[cells.index('3. 설정사유')+1])
+            if not re.fullmatch(r'[0-9년제기차()FY.]*?(?:정기|임시)주주총회(?:개최를위한)?권리주주확정',purpose):continue
+            if datetime.fromisoformat(record).strftime('%Y%m%d')<n[:8]:continue
+            results.append(dict(receipt=n,source_sha256=body['xml_sha256'],observed=body['observed'],
+                                record_date=record,finding='MEETING_RECORD_ONLY'))
+        except (ValueError,KeyError,TypeError,IndexError,OSError):continue
+    return results

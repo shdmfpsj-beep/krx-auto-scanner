@@ -13,7 +13,7 @@ from ultimate_shadow_score import PROPOSED_WEIGHTS
 from work_krx_scope import periodic,scope
 from work_krx_light import cohort
 from work_krx_kind import link,bridge,resistance,from_official
-from work_krx_minimum import batch,select,risk_hash,disclosure_delta
+from work_krx_minimum import batch,select,risk_hash,disclosure_delta,event_leads
 
 def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta=None,issuer=None,monitor=False):
     d=checked(decision,DECISION)
@@ -83,6 +83,9 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
         if issuer_index and c in records and delta:
             corp=records[c]['audit']['corp_code']
             dlt=disclosure_delta(delta,c,corp,now)
+            x['issuer_findings']['new_notice_leads']=event_leads(
+                doc for category in ('B','I') for doc in dlt.get(category,{}).get('documents',[])
+                if day<doc['rcept_dt']<=now.strftime('%Y%m%d'))
             x['issuer_findings']['insolvency_window']=bridge(issuer,issuer_index,c,corp,day,pin,now,dlt)
         rows.append(x)
     result=classify(rows,scan,raw,set(d['duplicate_scope']['blocked_codes']),{},{},proof,day,pin,expiry,now.isoformat())
@@ -127,6 +130,7 @@ if __name__=='__main__':
     import sys
     import argparse
     cli=argparse.ArgumentParser()
+    cli.add_argument('--records',type=Path)
     cli.add_argument('--issuer',type=Path)
     cli.add_argument('--monitor',action='store_true')
     cli.add_argument('--delta',type=Path)
@@ -135,6 +139,16 @@ if __name__=='__main__':
     args=cli.parse_args(sys.argv[5:])
     opts=dict(official=Path(args.official[0]),manifest=args.official[1]) if args.official else {}
     obj=replay(*map(Path,sys.argv[1:4]),intake=args.intake,delta=args.delta,issuer=args.issuer,monitor=args.monitor,**opts)
+    if args.records:
+        from work_krx_notice import meeting_records
+        # Post-expiry appendix only. No feedback into the 10:22 replay or score.
+        later={}
+        for row in obj['rows']:
+            f=row['findings']
+            notes=meeting_records(args.records,f,row['code'],f.get('audit',{}).get('corp_code'),
+                                  datetime.fromisoformat('2026-12-14T15:41:00+09:00'))
+            if notes:later[row['code']]=notes
+        obj['post_expiry_meeting_notices']=later
     Path(sys.argv[4]).write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
     print(obj['contract'],obj['after'],obj['preflight_block'])
     print(Counter(x['components']['sector'] for x in obj['rows']))

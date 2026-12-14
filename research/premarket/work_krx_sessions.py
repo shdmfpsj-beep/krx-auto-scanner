@@ -258,6 +258,10 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         elif findings['audit']['basis']=='ANNUAL_ORIGINAL_TABLE_EXTRACT' and 'event_review' in row:
             row['event_review']['audit_basis']='ORIGINAL_TABLE'
         findings['notices']=notice_findings(c,day,row.get('event_review',{}).get('hits',[]),notice_folder,scan_result)
+        if notice_folder and meta and meta.get('corp_code'):
+            from work_krx_notice import meeting_records
+            findings['notices'].extend(meeting_records(notice_folder,findings,c,meta['corp_code'],
+                                                      min(now,datetime.fromisoformat(expiry))))
         row['issuer_findings']=findings
         check_periodic(row,intake,day,min(now,datetime.fromisoformat(expiry)))
         row['geometry_sha256']=geometry_key(row,day,pin,expiry)

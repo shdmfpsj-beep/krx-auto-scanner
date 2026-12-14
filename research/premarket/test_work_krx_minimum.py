@@ -74,3 +74,16 @@ class Minimum(unittest.TestCase):
         self.assertEqual(run()['review'][0]['risk_scope']['states']['rights'],'UNKNOWN')
         row['batch_findings']=select(self.load(field='management',basis='ACTIVE_OR_SCHEDULED_RESTRICTIONS'),'100000','KOSPI')
         self.assertEqual(run()['disposition_counts'],{'EXCLUDED':1})
+
+class PositiveNotices(unittest.TestCase):
+    def test_titles_cannot_clear_or_exclude(self):
+        for field,title in [('insolvency','회생절차 개시신청'),('liquidation','정리매매'),
+            ('delisting_risk','상장적격성 실질심사'),('rights','권리락')]:
+            leads=event_leads([dict(report_nm=title,rcept_no='20261214000001')])
+            row=dict(issuer_findings=dict(new_notice_leads=leads))
+            checks=evaluate(row,None,{field:dict(state='CLEAR',source_sha256='a'*64)},'expiry')
+            self.assertEqual(checks['states'][field],'REVIEW')
+            self.assertFalse(checks['excluded'])
+            self.assertEqual(evaluate(row,None,{field:dict(state='RISK',source_sha256='a'*64)},'expiry')['excluded'],[field])
+        self.assertFalse(event_leads([]))
+        self.assertFalse(event_leads([dict(report_nm='주주명부폐쇄기간 또는 기준일 설정',rcept_no='20261214000002')]))

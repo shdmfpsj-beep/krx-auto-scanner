@@ -350,7 +350,7 @@ def events(folder,code,meta,day,cutoff):
                 record=dict(date=x['rcept_dt'],receipt=x['rcept_no'],title=title)
                 if '잠정' in title and '실적' in title:
                     out['income_notices'].append(record)
-                if re.search('거래정지|거래재개|관리종목|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|분할|병합|합병|감사의견',re.sub(r'\s+','',title)):
+                if re.search('거래정지|거래재개|관리종목|정리매매|상장적격성실질심사|기준가격조정|상장폐지|회생절차|부도|파산|자본잠식|주식소각|권리락|배당락|유상증자|무상증자|감자결정|기준일|분할|병합|합병|감사의견',re.sub(r'\s+','',title)):
                     out['hits'].append(record)
         except (AttributeError,KeyError,TypeError,ValueError,OSError):
             out['coverage'][kind]='UNVERIFIED'
