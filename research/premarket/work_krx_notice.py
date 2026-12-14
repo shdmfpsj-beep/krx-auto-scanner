@@ -16,6 +16,44 @@ def extract(raw,receipt):
     cells=[unescape(x).strip() for x in re.split(r'<[^>]*>',s) if x.strip()]
     return dict(status='BODY',xml_sha256=hashlib.sha256(b).hexdigest(),cells=cells[:250])
 
+
+def missing_records(folder,report,out):
+    """Read only missing record-date notices within the frozen price sample."""
+    from work_krx_intake import get,KST
+    from datetime import datetime
+    if hashlib.sha256((folder/'index.json').read_bytes()).hexdigest()!='a601d17742d220aafc7d84f04e3b8548e53f85149e697db52d39e66d91583132':
+        raise ValueError('INDEX')
+    index=json.loads((folder/'index.json').read_bytes())['entries']
+    key=os.environ.get('WORK_STANDARD_DART_KEY')
+    if not key:raise ValueError('NO_DART_KEY')
+    out.mkdir(exist_ok=True)
+    for row in json.loads(report.read_bytes())['rows']:
+        if not row['subsequent_monitoring']:continue
+        code=row['code']
+        f=row['findings']
+        corp=f['audit']['corp_code']
+        item=index['I_'+code]
+        raw=(folder/('I_'+code+'.json')).read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=item['sha256'] or item['query']['corp_code']!=corp:
+            raise ValueError('ISSUER_INDEX')
+        for entry in json.loads(raw)['list']:
+            n=entry['rcept_no']
+            if (not re.fullmatch('[0-9]{14}',n) or n[:8]!=entry['rcept_dt'] or
+                not '20260915'<=n[:8]<='20261211' or entry['stock_code']!=code or entry['corp_code']!=corp
+                or n not in f['rights']['receipts'] or any(r['receipt']==n for r in f['notices'])
+                or re.sub(r'\s+','',entry['report_nm'])!='주주명부폐쇄기간또는기준일설정'):continue
+            dest=out/(n+'.json')
+            if dest.exists():continue
+            try:
+                b=get('https://opendart.fss.or.kr/api/document.xml',dict(crtfc_key=key,rcept_no=n))
+                d=extract(b,n)
+                if key in json.dumps(d,ensure_ascii=False):raise ValueError()
+            except Exception as exc:d=dict(status=type(exc).__name__)
+            dest.write_text(json.dumps(dict(d,code=code,corp_code=corp,receipt=n,
+                observed=datetime.now(KST).isoformat()),ensure_ascii=False))
+            print('RECORD_DATE',n,d['status'])
+            if d['status'] in ('010','011','012','020','HTTPError'):return
+
 if __name__=='__main__':
     key=os.environ.get('WORK_STANDARD_DART_KEY')
     out=Path('notices');out.mkdir(exist_ok=True)
