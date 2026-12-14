@@ -54,7 +54,7 @@ def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decisi
         if code in blocked:
             veto.append('DUPLICATE_WITHIN_20_SESSIONS')
         from work_krx_minimum import excluded_product
-        product=excluded_product(code,r['name'],asof,technical['market'],evidence_cutoff)
+        product=excluded_product(code,r['name'],asof,technical['market'],evidence_cutoff,r.pop('kind_company_source',None))
         if product:
             veto.append('PHARMA_BIO_OFFICIAL_PRODUCT')
             r.setdefault('issuer_findings',{})['excluded_product']=product

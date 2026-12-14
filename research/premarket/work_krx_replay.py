@@ -12,14 +12,17 @@ from ultimate_shadow_score import PROPOSED_WEIGHTS
 
 from work_krx_scope import periodic,scope
 from work_krx_light import cohort
+from work_krx_kind import link,bridge,resistance,from_official
 from work_krx_minimum import batch,select,risk_hash,disclosure_delta
 
-def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta=None):
+def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta=None,issuer=None,monitor=False):
     d=checked(decision,DECISION)
     day,pin,expiry=d['asof'],d['source_sha256'],d['archive_expiry']
     days=panel_dates(panel,pin,day)
     t=checked(HOME/f'work_krx_dated_{day}.json',REVIEWED[day])
     now=datetime.fromisoformat('2026-12-14T03:32:00+09:00')
+    if monitor:now=datetime.fromisoformat('2026-12-14T10:22:00+09:00')
+    issuer_index=checked(issuer/'index.json','d5711e18577161454506461eef599b4fdf88f7f08376b382f54ebe2afb4871c9') if issuer else None
     saved,peers=reviewed(day,pin,days,now)
 
     native=checked(analysis/'pool.json','f987a186000d2f0132c3849adacbd62a6a5461c7c9d103d0485934c7fe2320a7')
@@ -51,6 +54,7 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
     scan={}
     rows=[]
     prior={x['code']:x for x in d['candidate_disposition']}
+    kind=from_official(official,prior,day,pin)
     for c,old in prior.items():
         x=dict(old,batch_findings=select(lists,c,raw[c][0]))
         if c in pool:
@@ -75,6 +79,11 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
         attach(x,snapshot,day,pin,now)
         attach_halt(x,day,pin,raw[c][0],now)
         x['sector_peer_quality']=apply_peer(x,raw[c][0],peers)
+        link(x,expiry,now,kind)
+        if issuer_index and c in records and delta:
+            corp=records[c]['audit']['corp_code']
+            dlt=disclosure_delta(delta,c,corp,now)
+            x['issuer_findings']['insolvency_window']=bridge(issuer,issuer_index,c,corp,day,pin,now,dlt)
         rows.append(x)
     result=classify(rows,scan,raw,set(d['duplicate_scope']['blocked_codes']),{},{},proof,day,pin,expiry,now.isoformat())
     if any(r.get('trade_approved') or r.get('live_delivery') for r in rows):raise ValueError('REPLAY_CANNOT_AUTHORIZE')
@@ -103,6 +112,7 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
         subsequent=disclosure_delta(delta,c,x['issuer_findings'].get('audit',{}).get('corp_code'),
                                     datetime.fromisoformat('2026-12-14T09:53:00+09:00')) if delta else {}
         out.append(dict(subsequent_monitoring=subsequent,code=c,name=x['name'],before=old['bucket'],after=x['bucket'],
+            resistance=resistance(old['entry_quality'],old.get('r1'),old.get('r2'),(old['band'] or [None,None])[1]),
             price_state=x['price_state'],nextgen=x.get('nextgen_entry_status'),weekly=x['weekly_context'],
             core_pass=x['core_pass'],duplicate_clear_20d=x['duplicate_clear_20d'],market_evidence=x.get('market_evidence',{}),
             old_reasons=old['reasons'],reasons=x['reasons'],core=x['risk_scope'],findings=x['issuer_findings'],sector=g,
@@ -110,19 +120,21 @@ def replay(panel,analysis,decision,intake=None,official=None,manifest=None,delta
             components=components,points=round(sum(a for a in components.values() if a is not None),3),
             weight=before['observed_weight']+(PROPOSED_WEIGHTS['sector'] if pts is not None else 0),
             sector_rank_input=x['score_input']['sector'],ranked=x['ranking_applied'],finance_basis=x['work_finance']['ranking_basis']))
-    return dict(contract=contract,preflight_block=blocked,before=d['disposition_counts'],
+    return dict(checked_at=now.isoformat(),mode='INTRADAY_MONITOR' if monitor else 'ORIGINAL_REPLAY',contract=contract,preflight_block=blocked,before=d['disposition_counts'],
                 after=result['disposition_counts'],rows=out)
 
 if __name__=='__main__':
     import sys
     import argparse
     cli=argparse.ArgumentParser()
+    cli.add_argument('--issuer',type=Path)
+    cli.add_argument('--monitor',action='store_true')
     cli.add_argument('--delta',type=Path)
     cli.add_argument('--intake',type=Path)
     cli.add_argument('--official',nargs=2)
     args=cli.parse_args(sys.argv[5:])
     opts=dict(official=Path(args.official[0]),manifest=args.official[1]) if args.official else {}
-    obj=replay(*map(Path,sys.argv[1:4]),intake=args.intake,delta=args.delta,**opts)
+    obj=replay(*map(Path,sys.argv[1:4]),intake=args.intake,delta=args.delta,issuer=args.issuer,monitor=args.monitor,**opts)
     Path(sys.argv[4]).write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
     print(obj['contract'],obj['after'],obj['preflight_block'])
     print(Counter(x['components']['sector'] for x in obj['rows']))

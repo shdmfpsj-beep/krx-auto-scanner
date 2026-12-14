@@ -14,6 +14,7 @@ from ultimate_work_preview import PriceReadView
 from ultimate_first_pullback import scan_research
 from work_krx_classify import classify,delivery
 from work_krx_dated import reviewed,apply_peer,attach_halt
+from work_krx_kind import from_official,link
 from work_krx_minimum import batch,select,risk_hash
 from work_krx_scope import periodic as check_periodic,describe
 from work_krx_snapshot import attach,load_snapshot
@@ -187,6 +188,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
     elif saved and 'session' not in read(official/'manifest.json') and 'official_api_definition' not in read(official/'manifest.json'):
         independent.update(price_scope=saved['price_scope'],session=saved['session'])
         independent['sources']['session']=saved['sources']['session']
+    kind=from_official(official,rows,day,pin)
     lists=batch(official,day,pin,days[0],expiry,min(now,datetime.fromisoformat(expiry)))
     independent['list_coverage']={k:v.get('source',v.get('error')) for k,v in lists.items()}
     describe(independent,days,expiry,supplemental)
@@ -278,6 +280,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         if c in invalid:findings['packet_error']=invalid[c]
         packet=risk.get(c,{})
         row['batch_findings']=select(lists,c,raw[c][0])
+        link(row,expiry,now,kind)
         if packet and packet.get('geometry_sha256')==row['geometry_sha256']:
             from work_krx_preview_gate import market_state
             evidence=packet.get('market_evidence',{})
@@ -325,7 +328,7 @@ def run(day,panel,analysis,out,*,repo=REPO,listing_input=None,risk_input=None,se
         lo,hi=x['band'] or (None,None)
         require(c not in blocked and (not x['band'] or 0<x['risk_pct']<=5),'UNSAFE_PLAN')
         p=dict(code=c,name=x['name'],close=x['close'],bars=allrows[c]['bars'],entry_low=lo,
-            entry_high=hi,weekly_context=x['weekly_context'],research_score=x['research_score'],stop_ref=x['stop'],risk_pct=x['risk_pct'],r1_ref=x['r1'],r2_ref=x['r2'],entry_valid_until=expiry)
+            entry_high=hi,entry_quality=x['entry_quality'],weekly_context=x['weekly_context'],research_score=x['research_score'],stop_ref=x['stop'],risk_pct=x['risk_pct'],r1_ref=x['r1'],r2_ref=x['r2'],entry_valid_until=expiry)
         name=c+'_ULTIMATE_'+status+'.png'
         (charts/name).write_bytes(encode(day,status,p,now))
         files.append(dict(image=name,code=c,name=x['name'],sha256=digest(checked_bytes(charts,day,status,p,now)),expired=not result['signal_active']))

@@ -104,6 +104,8 @@ def evaluate(row,listing,core,expiry):
             if recent['state']=='NO_DEFICIT_IN_STATEMENT':add('capital_impairment','CLEAR',chain['index_sha256'])
             if recent['state']=='BELOW_CAPITAL_REVIEW':
                 add('capital_impairment','RISK' if recent['owners_equity_krw']<=0 else 'REVIEW',chain['index_sha256'])
+    if f.get('pending_delisting_review'):add('delisting_risk','REVIEW','KIND_INVESTIGATION')
+    if f.get('insolvency_window',{}).get('scope')=='NOTICE_REVIEW':add('insolvency','REVIEW','DART_NOTICE')
     if row.get('rights_pending'):add('rights','REVIEW','UNRESOLVED_EVENT')
     if f.get('halt_signal_day',{}).get('halt')=='Y':add('halt','REVIEW','SIGNAL_HALT')
     if f.get('snapshot',{}).get('management')=='LISTED':add('management','REVIEW','MANAGEMENT_SNAPSHOT')
@@ -153,15 +155,4 @@ def disclosure_delta(folder,code,corp,cutoff):
         out[field]=dict(status=status,observed=entry['observed'],start=q['bgn_de'],documents=items)
     return out
 
-# Reviewed public company directory observations, never retroactive positive ranking.
-# Supporting issuer deck https://kind.krx.co.kr/external/dst/irReference/18503/%ED%94%84%EB%A1%9C%ED%8B%B0%EB%82%98_IR_KOR_2605_v_F%EA%B3%B5%EC%8B%9C.pdf
-PRODUCTS={('468530','프로티나','KOSDAQ'):'단백질간 상호작용 바이오마커 개발 및 분석서비스'}
-def excluded_product(code,name,day,market,cutoff):
-    value=PRODUCTS.get((code,name,market))
-    if not value or day<'20261211':return
-    from work_krx_snapshot import load_snapshot
-    src=load_snapshot('20261211')['kind_sources']['companies']
-    if (src['sha256']=='70c3d6f84d767336d039fbb4f8baa6111d965b700c5af61efc0f69e85b0f5ec6'
-            and datetime.fromisoformat(src['observed_at'])<=cutoff
-            and re.search('바이오마커|바이오의약품|신약개발|항체치료제',value)):
-        return dict(product=value,**src)
+from work_krx_kind import excluded_product

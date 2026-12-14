@@ -92,7 +92,13 @@ def render(asof,status,p,now):
         t(x0+22,y0+42,val,36,col,True)
     reason={'REVIEW':'핵심 위험 확인 대기','TOP_A':'매수구간 내','TOP_B':'구간 도달 시 검토','WATCH':'지지 구간 관찰'}[status]
     t(45,1300,'주봉 '+trend+'    ·    '+score,30,INK,True)
-    t(45,1365,note+'    ·    '+reason,28,MUTED,True)
+    from work_krx_kind import resistance
+    space=resistance(p.get('entry_quality') or {},p.get('r1_ref'),p.get('r2_ref'),p.get('entry_high'))
+    if space:
+        t(45,1350,note+'   ·   '+reason,26,MUTED,True)
+        t(45,1392,f"상단 → 첫 저항  {space['basis']}  {space['nearest']:,}원   +{space['upside_pct']:.2f}%",27,INK,True)
+    else:
+        t(45,1365,note+'    ·    '+reason,28,MUTED,True)
     return im
 
 def encode(day,status,p,clock):
