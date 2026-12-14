@@ -1,0 +1,100 @@
+{
+  "schema_version": "dots-research-evidence-supplement/1",
+  "asof": "20261211",
+  "consumer_contract": "DISPLAY_ONLY_NOT_LEADS_OR_RANK_INPUT",
+  "contexts": {
+    "universe": 2770,
+    "prior_provisional_financial_matches_unchanged": 110,
+    "prior_formal_filing_verified_watch_count_unchanged": 2,
+    "additional_issuer_ir_evidence_rows": 1,
+    "additional_filing_verified_watch_count": 0,
+    "additional_trade_eligible": 0,
+    "whole_market_finance_coverage_complete": false
+  },
+  "rows": [
+    {
+      "code": "082740",
+      "name": "한화엔진",
+      "market": "KOSPI",
+      "asof": "20261211",
+      "fiscal_period": "2026Q3",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "research_only": true,
+      "approved": false,
+      "trade_eligible": false,
+      "point_in_time_certified": false,
+      "all_growth": null,
+      "growth_score": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "source_kind": "ISSUER_IR_NOT_DART_FILING",
+      "source": "https://www.hanwha-engine.com/attach/download/04c509d8-5e09-440f-b001-5a6c60602c9d",
+      "source_hash": "ea2f5571d71f6108d40d14f04dad4e83a0f4f1a73694dfee75e39268027a0467",
+      "source_publication_month": "2026-11",
+      "source_filing_date": null,
+      "receipt": null,
+      "unvalidated_dart_receipt_hint": "20261113000737",
+      "growth": {
+        "quarter": {
+          "reported_basis": "CFS",
+          "sales_100m_krw": 4136,
+          "prior_sales_100m_krw": 2973,
+          "operating_profit_100m_krw": 409,
+          "prior_operating_profit_100m_krw": 266,
+          "sales_yoy_pct_approx_from_rounded_values": 39.12,
+          "operating_profit_yoy_pct_approx_from_rounded_values": 53.76,
+          "operating_margin_pct_as_reported": 9.9,
+          "prior_operating_margin_pct_as_reported": 9.0,
+          "newly_consolidated_seam_sales_100m_krw": 279,
+          "like_for_like_operating_profit_yoy_pct": null,
+          "like_for_like_margin_change_pp": null
+        },
+        "nine_month_cumulative": null
+      },
+      "sector": {
+        "krx_label": "기계·장비",
+        "leading_asof": false,
+        "business": "선박엔진",
+        "business_quarter_revenue_100m_krw": 3330,
+        "business_quarter_revenue_share_pct_approx": 80.51,
+        "business_segment_operating_profit": null
+      },
+      "price_archive_id": "16614986547",
+      "price_archive_sha256": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
+      "market_observation": {
+        "close": 26400,
+        "rs5_market_pp": 0.4717549792833786,
+        "stock_5d_pct": 1.7341040462427681,
+        "turnover_5d_avg_krw": 9832140095,
+        "turnover_prev_5d_avg_krw": 17879899770,
+        "turnover_5d_change_pct": -45.01009389606886,
+        "market_share_5d_change_pp": -0.021887765537765516,
+        "market_comparable_count": 889,
+        "window": [
+          "20261130",
+          "20261201",
+          "20261202",
+          "20261203",
+          "20261204",
+          "20261207",
+          "20261208",
+          "20261209",
+          "20261210",
+          "20261211"
+        ],
+        "ready": false,
+        "state": null,
+        "geometry": null,
+        "reasons": [
+          "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+          "NO_FRESH_CONFIRMED_PATTERN"
+        ],
+        "scope": false
+      },
+      "selection_reason": "기존 후보군 밖. 회사 IR에 보고된 연결 매출·영업이익 증가와 선박엔진 매출을 확인했다. 다만 SEAM 신규 연결을 포함하며 동일 연결범위 영업이익 비교와 DART 원문은 미확인이다.",
+      "entry_reason": "12/11 기존 NEXTGEN 재현에서 상승 구조와 신규 확정 패턴이 없었다. 동종 업종은 주도 조건 미충족이며 최근 5거래일 거래대금 평균 및 시장 내 비중이 모두 감소했다."
+    }
+  ]
+}
