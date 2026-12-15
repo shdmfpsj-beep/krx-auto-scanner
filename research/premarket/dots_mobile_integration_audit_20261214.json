@@ -1,0 +1,56 @@
+{
+  "schema": "dots_mobile_integration_audit_v1",
+  "asof": "20261214",
+  "checked_kst": "2026-12-15T15:55:00+09:00",
+  "chat_head": "81ffa316aef9349066a6e8cf74d74b0f52b646ec",
+  "chat_run": 49480753492,
+  "chat_artifact": 16851507628,
+  "chat_artifact_sha256": "a3ddedf91db8ed3b800283954736c62979a131837cb181ad39eabc706f78ee24",
+  "minimum_research_source_commit": "b03a91db0bdffc82ec5505c8df1708f3c9dcdd74",
+  "counts": {
+    "rows": 48,
+    "png": 46,
+    "review": 29,
+    "watch": 17,
+    "excluded": 2,
+    "cards_with_displayed_price_geometry": 16,
+    "valid_research_reference_bands": 5,
+    "wrongly_shown_too_far_above": 11,
+    "growth_score_coverage": 0,
+    "sector_score_coverage": 0,
+    "full_evidence": 0
+  },
+  "wrongly_shown_too_far_above": [
+    "030190",
+    "003030",
+    "003780",
+    "039130",
+    "002320",
+    "403870",
+    "473980",
+    "108490",
+    "086670",
+    "122870",
+    "293490"
+  ],
+  "verified_usable_research_reference_codes": [
+    "097950",
+    "013580",
+    "005300",
+    "086280",
+    "035900"
+  ],
+  "findings": [
+    "Renderer uses a true raw-plan flag to show geometry without guarding TOO_FAR_ABOVE.",
+    "Chat input JYP uses issuer IR; newest DOTS v5 uses filed same-quarter DART. Chat input keeps old unresolved share-count change for 013580.",
+    "All displayed growth components are null because the renderer passes an empty growth list; showing filings next to charts is not scoring."
+  ],
+  "integration_acceptance": [
+    "Use same-date/hash-checked DOTS v5 or later, matched by code, market, date and close.",
+    "Use validated DOTS reference geometry only; retain explicit NOT_APPROVED/no-chase/PASS. Regression: 11 TOO_FAR_ABOVE rows show no entry band, stop or projected resistance as a plan.",
+    "Retain finance-source provenance and only score when the current adapter supports the evidence; absent score is null, never zero as a substitute.",
+    "Keep 46 research charts and 2 exclusions, separate research WATCH/REVIEW from real approval; no Telegram or orders."
+  ],
+  "trade_approved": false,
+  "regular_session_certified": false
+}
