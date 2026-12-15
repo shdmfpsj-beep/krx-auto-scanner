@@ -50,6 +50,15 @@ for r,x,y in zip(a['rows'],rows,s['rows']):
  axes[1].bar(range(60),[b['volume'] for b in bars]);axes[2].set_title('Weekly (partial boundary weeks)')
  fig.tight_layout();p=Path('charts')/(r['code']+'.png');fig.savefig(p,dpi=110);plt.close(fig)
  parts.append('<article><h2>'+html.escape(r['name'])+'</h2><img src="data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode()+'"><pre>'+html.escape(json.dumps(x,ensure_ascii=False,indent=2))+'</pre></article>')
+# Preserve independent research leads without inventing price geometry or charts.
+seen={x['code'] for x in rows}
+for q in gd.get('independent_replay',{}).get('rows',[]):
+ c=q['code']
+ if c in seen: continue
+ assert q['approved'] is False and q.get('reference') is None
+ x=dict(code=c,name=q['name'],decision='RESEARCH_WATCH_UNVERIFIED',approved=False,finance=q.get('finance'),growth_evidence=gb.get(c),reference=None,targets=None,valid_until=None,duplicate_clear_20d=None,sector_leading=None,reasons=q.get('engine_reasons',[]),components=dict(structure=None,growth=gb.get(c,{}).get('score'),sector=None,turnover=None,relative_strength=None),chart_status='NOT_AVAILABLE_IN_CANDIDATE_ARTIFACT')
+ rows.append(x);seen.add(c)
+ parts.append('<article><h2>'+html.escape(q['name'])+' — independent research WATCH</h2><p>No confirmed entry or chart in this artifact. No trade approval.</p><pre>'+html.escape(json.dumps(x,ensure_ascii=False,indent=2))+'</pre></article>')
 Path('mobile.html').write_text(''.join(parts))
 Path('mobile.json').write_text(json.dumps(dict(asof=a['asof'],trade_approved=False,weights=W,rows=rows),ensure_ascii=False,indent=2))
 print(collections.Counter(x['decision'] for x in rows),len(list(Path('charts').glob('*.png'))))
