@@ -40,7 +40,7 @@ for k,n,b in series:
  try:
   a=analyze_symbol(b,k[0],k[1],n,bench[k[0]],'MIXED_OFFICIAL_EOD_UNCERTIFIED_20261214')
   if a['formal_scope_candidate'] or a['structure_watch_candidate'] or a['legacy_policy_candidate']:
-   rows.append(dict(code=k[1],name=n,market=k[0],metrics=a['metrics'],plan=a['representative_plan'],reasons=a['reasons'],formal=a['formal_scope_candidate'],watch=a['structure_watch_candidate'],legacy=a['legacy_policy_candidate'],overheated=a['overheated'],decision='RESEARCH_WATCH_UNVERIFIED',approved=False))
+   rows.append(dict(code=k[1],name=n,market=k[0],metrics=a['metrics'],bars=b,plan=a['representative_plan'],reasons=a['reasons'],formal=a['formal_scope_candidate'],watch=a['structure_watch_candidate'],legacy=a['legacy_policy_candidate'],overheated=a['overheated'],decision='RESEARCH_WATCH_UNVERIFIED',approved=False))
  except Exception as e:errors.append(dict(code=k[1],error=type(e).__name__,message=str(e)[:200]))
 out=dict(asof=day,source_scope='MIXED_OFFICIAL_EOD_SESSION_UNCERTIFIED',trade_approved=False,universe=len(universe),reused_files=118,new_files=2,series=len(series),skips=dict(skips),errors=errors,rows=rows)
 Path('rollover.json').write_text(json.dumps(out,ensure_ascii=False,indent=2,allow_nan=False))
