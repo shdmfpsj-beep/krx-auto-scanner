@@ -11,7 +11,7 @@ d=json.loads(Path('research/premarket/chat_dots_20261214_v4.json').read_text())
 assert a['asof']==d['asof']=='20261214' and not a['trade_approved'] and not d['trade_approved']
 by={x['code']:x for x in d['rows']}
 old=[];pool=[];rows=[]
-gd=json.loads(Path('research/premarket/chat_dots_growth_20261214_v3.json').read_text())
+gd=json.loads(Path('research/premarket/chat_dots_growth_20261214_v4.json').read_text())
 assert gd['asof']==a['asof'] and gd['research_only'] and not gd['trade_approved']
 growth=[q for q in gd['rows'] if q.get('score') is not None and q.get('research_only') is True and q.get('approved') is False]
 gb={q['code']:q for q in growth}
@@ -25,9 +25,20 @@ for r in a['rows']:
  # No substitute growth score: existing cumulative evidence adapter requires original payload.
  rows.append(dict(code=c,name=r['name'],decision=decision,finance=f or None,growth_evidence=gb.get(c),sector=q.get('business'),sector_leading=None,duplicate_clear_20d=None,approved=False,price_state=p.get('state'),reference=g if p.get('valid') and not excluded else None,targets=t if p.get('valid') and not excluded else None,reasons=r['reasons']+q.get('engine_reasons',[]),valid_until=None))
 s=score(dict(contract=dict(asof=a['asof'],trade_approved=False,delivery_authorized=False),rows=old),dict(asof=a['asof'],candidates=pool),dict(asof=a['asof'],rows=growth),a['asof'])
+from work_krx_minimum import evaluate
+def attach_existing_gate(x):
+    # No current-date clearance packet or complete delivery history supplied.
+    # Existing evaluator must preserve UNKNOWN rather than inherit older clearance.
+    x['risk_scope']=evaluate({},None,{},None)
+    x['core_pass']=not x['risk_scope']['unresolved'] and not x['risk_scope']['excluded']
+    x['duplicate_clear_20d']=None
+    x['operational_decision']='EXCLUDED' if x['decision']=='EXCLUDED' else 'REVIEW'
+    x['operational_reasons']=['MISSING_REGULAR_SESSION_CERTIFICATION','MISSING_VERIFIED_20D_DELIVERY_HISTORY']+[k.upper()+'_UNVERIFIED' for k in x['risk_scope']['unresolved']]
+    x['approved']=False
 Path('charts').mkdir(exist_ok=True)
 parts=['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;max-width:720px;margin:auto;padding:12px}article{border:1px solid #aaa;border-radius:10px;padding:12px;margin:12px 0}img{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>강현AI PRO ULTIMATE</h1><p>2026-12-14 연구용 / TOP 0 / 정규장 인증 미완료 / 추격 금지 / 미도달 PASS / 매수 승인 없음</p>']
 for r,x,y in zip(a['rows'],rows,s['rows']):
+ attach_existing_gate(x)
  x['components']=y['new_components'];x['evidence_weight']=y['weight'];x['partial_points']=y['points']
  if x['decision']=='EXCLUDED':continue
  bars=r['bars'];assert len(bars)==60 and bars[-1]['date']==a['asof']
@@ -57,6 +68,7 @@ for q in gd.get('independent_replay',{}).get('rows',[]):
  if c in seen: continue
  assert q['approved'] is False and q.get('reference') is None
  x=dict(code=c,name=q['name'],decision='RESEARCH_WATCH_UNVERIFIED',approved=False,finance=q.get('finance'),growth_evidence=gb.get(c),reference=None,targets=None,valid_until=None,duplicate_clear_20d=None,sector_leading=None,reasons=q.get('engine_reasons',[]),components=dict(structure=None,growth=gb.get(c,{}).get('score'),sector=None,turnover=None,relative_strength=None),chart_status='NOT_AVAILABLE_IN_CANDIDATE_ARTIFACT')
+ attach_existing_gate(x)
  rows.append(x);seen.add(c)
  parts.append('<article><h2>'+html.escape(q['name'])+' — independent research WATCH</h2><p>No confirmed entry or chart in this artifact. No trade approval.</p><pre>'+html.escape(json.dumps(x,ensure_ascii=False,indent=2))+'</pre></article>')
 Path('mobile.html').write_text(''.join(parts))
