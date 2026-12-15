@@ -11,7 +11,7 @@ d=json.loads(Path('research/premarket/chat_dots_20261214_v4.json').read_text())
 assert a['asof']==d['asof']=='20261214' and not a['trade_approved'] and not d['trade_approved']
 by={x['code']:x for x in d['rows']}
 old=[];pool=[];rows=[]
-gd=json.loads(Path('research/premarket/chat_dots_growth_20261214_v2.json').read_text())
+gd=json.loads(Path('research/premarket/chat_dots_growth_20261214_v3.json').read_text())
 assert gd['asof']==a['asof'] and gd['research_only'] and not gd['trade_approved']
 growth=[q for q in gd['rows'] if q.get('score') is not None and q.get('research_only') is True and q.get('approved') is False]
 gb={q['code']:q for q in growth}
@@ -60,5 +60,5 @@ for q in gd.get('independent_replay',{}).get('rows',[]):
  rows.append(x);seen.add(c)
  parts.append('<article><h2>'+html.escape(q['name'])+' — independent research WATCH</h2><p>No confirmed entry or chart in this artifact. No trade approval.</p><pre>'+html.escape(json.dumps(x,ensure_ascii=False,indent=2))+'</pre></article>')
 Path('mobile.html').write_text(''.join(parts))
-Path('mobile.json').write_text(json.dumps(dict(asof=a['asof'],trade_approved=False,weights=W,rows=rows),ensure_ascii=False,indent=2))
+Path('mobile.json').write_text(json.dumps(dict(asof=a['asof'],trade_approved=False,regular_session_certified=False,sector_diagnostics=gd.get('sector_coverage'),weights=W,rows=rows),ensure_ascii=False,indent=2))
 print(collections.Counter(x['decision'] for x in rows),len(list(Path('charts').glob('*.png'))))
