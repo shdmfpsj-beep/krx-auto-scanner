@@ -1,0 +1,32 @@
+name: Chat new session mobile research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/chat_new_mobile.yml, research/premarket/chat_new_mobile.py, research/premarket/chat_dots_20261214_v4.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/premarket
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install matplotlib==3.10.7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/16839840188/zip > rollover.zip
+      - run: python research/premarket/chat_new_mobile.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultimate-new-session-mobile-research
+          path: |
+            mobile.html
+            mobile.json
+            charts/
