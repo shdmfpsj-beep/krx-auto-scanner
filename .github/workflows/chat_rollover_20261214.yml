@@ -1,0 +1,37 @@
+name: Chat ULTIMATE new session research rollover
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/chat_rollover_20261214.yml, research/premarket/chat_rollover_20261214.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rollover:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout: /scripts/*.py
+          sparse-checkout-cone-mode: false
+      - name: Download existing source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16614986547/zip > old.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16824722634/zip > new.zip
+      - name: Run existing NEXTGEN on new session research panel
+        run: PYTHONPATH=pinned-nextgen/scripts python research/premarket/chat_rollover_20261214.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: new-session-research-rollover
+          path: rollover.json
