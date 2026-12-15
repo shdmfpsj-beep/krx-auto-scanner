@@ -10,7 +10,12 @@ a=json.loads(zipfile.ZipFile(z).read('rollover.json'))
 d=json.loads(Path('research/premarket/chat_dots_20261214_v4.json').read_text())
 assert a['asof']==d['asof']=='20261214' and not a['trade_approved'] and not d['trade_approved']
 by={x['code']:x for x in d['rows']}
-old=[];pool=[];growth=[];rows=[]
+old=[];pool=[];rows=[]
+gd=json.loads(Path('research/premarket/chat_dots_growth_20261214_v2.json').read_text())
+assert gd['asof']==a['asof'] and gd['research_only'] and not gd['trade_approved']
+growth=[q for q in gd['rows'] if q.get('score') is not None and q.get('research_only') is True and q.get('approved') is False]
+gb={q['code']:q for q in growth}
+assert len(gb)==len(growth)
 for r in a['rows']:
  c=r['code'];q=by.get(c,{});p=r['plan'] or {};g=p.get('geometry') or {};t=p.get('targets') or {};f=q.get('finance') or {}
  excluded=c in ('0126Z0','053030')
@@ -18,7 +23,7 @@ for r in a['rows']:
  old.append(dict(code=c,name=r['name'],after=decision,price_state=p.get('state'),components={},points=0,sector=dict(business_basis=None,peer_only=dict(coverage=None))))
  pool.append(dict(code=c,bars=r['bars'],geometry_validated=p.get('valid') is True and g.get('valid') is True,entry_low=g.get('entry_low'),entry_high=g.get('entry_high'),stop_ref=g.get('stop'),r1_ref=t.get('r1'),rs20pp=100*r['metrics']['rs']))
  # No substitute growth score: existing cumulative evidence adapter requires original payload.
- rows.append(dict(code=c,name=r['name'],decision=decision,finance=f or None,sector=q.get('business'),sector_leading=None,duplicate_clear_20d=None,approved=False,price_state=p.get('state'),reference=g if p.get('valid') and not excluded else None,targets=t if p.get('valid') and not excluded else None,reasons=r['reasons']+q.get('engine_reasons',[]),valid_until=None))
+ rows.append(dict(code=c,name=r['name'],decision=decision,finance=f or None,growth_evidence=gb.get(c),sector=q.get('business'),sector_leading=None,duplicate_clear_20d=None,approved=False,price_state=p.get('state'),reference=g if p.get('valid') and not excluded else None,targets=t if p.get('valid') and not excluded else None,reasons=r['reasons']+q.get('engine_reasons',[]),valid_until=None))
 s=score(dict(contract=dict(asof=a['asof'],trade_approved=False,delivery_authorized=False),rows=old),dict(asof=a['asof'],candidates=pool),dict(asof=a['asof'],rows=growth),a['asof'])
 Path('charts').mkdir(exist_ok=True)
 parts=['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;max-width:720px;margin:auto;padding:12px}article{border:1px solid #aaa;border-radius:10px;padding:12px;margin:12px 0}img{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>강현AI PRO ULTIMATE</h1><p>2026-12-14 연구용 / TOP 0 / 정규장 인증 미완료 / 추격 금지 / 미도달 PASS / 매수 승인 없음</p>']
