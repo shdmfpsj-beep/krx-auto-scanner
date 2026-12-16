@@ -1,0 +1,32 @@
+name: Chat actual candidate classification
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: ['.github/workflows/chat_actual_classify.yml','research/premarket/chat_actual_classify.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/premarket
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas==2.2.3 numpy==2.2.6 requests==2.32.5 pillow==11.3.0 matplotlib==3.10.7
+      - name: Reuse frozen source and classify actual candidates
+        working-directory: research/premarket
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16946586066/zip > run.zip
+          python chat_actual_classify.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: actual-classification-research
+          path: research/premarket/actual_classification.json
