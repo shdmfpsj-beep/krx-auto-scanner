@@ -1,0 +1,31 @@
+name: Chat December 15 offline research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/chat_dec15_research.yml, research/premarket/compare_nextgen_ultimate_20261215.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/premarket
+      - name: Reuse frozen source and run comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: research/premarket
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16946586066/zip > run.zip
+          cp dots_nextgen_rollover_20261215.json rollover_handoff.json
+          cp dots_growth_overlay_20261215_v1.json growth_overlay.json
+          python compare_nextgen_ultimate_20261215.py > comparison.json
+          python -c "import json; d=json.load(open('comparison.json')); assert not d['trade_approved'] and not d['delivery_authorized']; print(d['counts'])"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: december15-ultimate-research
+          path: research/premarket/comparison.json
+          if-no-files-found: error
