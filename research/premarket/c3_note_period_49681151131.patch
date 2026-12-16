@@ -1,0 +1,54 @@
+diff --git a/scripts/c3_dart_normalization.py b/scripts/c3_dart_normalization.py
+--- a/scripts/c3_dart_normalization.py
++++ b/scripts/c3_dart_normalization.py
+@@ -191,6 +191,10 @@
+     if not header:return None
+     col=next(i for i,c in enumerate(header) if re.search('기말|당기말',compact(c)))
+     if '전기말' in compact(header[col]):return None
++    # A shared note heading may name both periods. Prefer the nearest
++    # explicit period marker in this table's local caption.
++    periods=re.findall(r'\((당기|당|전기|전)\)',compact(table['metadata']))
++    if periods and periods[-1] in ('전기','전'):return None
+     if '당기말' not in compact(header[col]) and not re.search(r'\(당\)|당기',compact(table['metadata']+' '+table['context'])):return None
+     entries=[];total=None
+     for row in table['rows'][table['rows'].index(header)+1:]:
+diff --git a/period_regression.py b/tests/test_c3_dart_note_period_regression.py
+new file mode 100644
+index 0000000..077e718
+--- /dev/null
++++ b/tests/test_c3_dart_note_period_regression.py
+@@ -0,0 +1,34 @@
++import unittest
++from decimal import Decimal
++from c3_dart_normalization import financing_debt
++
++def table(caption, header='기말'):
++    return dict(
++        context='당기 및 전기 중 재무활동 현금흐름에서 생기는 부채의 변동 내역',
++        metadata=caption+' (단위: 천원)',
++        scale=1000,
++        rows=[['구분','기초','현금흐름',header],
++              ['단기차입금','100','20','120'],
++              ['리스부채','10','-','10'],
++              ['합계','110','20','130']],
++    )
++
++class PeriodCheck(unittest.TestCase):
++    def test_comp_current(self):
++        self.assertEqual(financing_debt(table('(당기)'))['value'], Decimal(120000))
++    def test_comp_previous(self):
++        self.assertIsNone(financing_debt(table('(전기)')))
++    def test_previous_short_label(self):
++        self.assertIsNone(financing_debt(table('(전)')))
++    def test_latest_local_period(self):
++        self.assertIsNone(financing_debt(table('(당기) (전기)')))
++        self.assertEqual(financing_debt(table('(전기) (당기)'))['value'], Decimal(120000))
++    def test_explicit_prior_column(self):
++        self.assertIsNone(financing_debt(table('(당기)', '전기말')))
++    def test_arithmetic_still_fails_closed(self):
++        t=table('(당기)')
++        t['rows'][1][-1]='125'
++        self.assertIsNone(financing_debt(t))
++
++if __name__=='__main__':
++    unittest.main()
