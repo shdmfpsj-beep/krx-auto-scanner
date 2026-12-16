@@ -1,0 +1,37 @@
+name: Chat classifier contract research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - '.github/workflows/chat_classifier_contract.yml'
+      - 'research/premarket/work_classify_contract.py'
+      - 'research/premarket/work_fixed_score_adapter.py'
+      - 'research/premarket/work_krx_classify.py'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and fixed weight smoke test
+        working-directory: research/premarket
+        run: |
+          python - <<'PY'
+          import json
+          from work_krx_classify import classify
+          from work_fixed_score_adapter import with_finance, WEIGHTS
+          assert WEIGHTS == dict(structure=35,growth=25,sector=20,turnover=15,relative_strength=5)
+          prior={'components':dict(WEIGHTS)}
+          assert with_finance(prior,{'weight':5})['observed_points']==100
+          assert with_finance(prior,{'weight':0})['observed_weight']==75
+          d=classify([],{}, {},set(),{}, {},{'regular_session_certified':False,'duplicate_scope_verified':False},'20261215','a'*64,'2026-12-16T15:30:00+09:00','2026-12-16T18:21:00+09:00')
+          assert d['decision']=='HOLD' and not d['top'] and not d['signal_active']
+          with open('classifier_contract.json','w') as f:
+              json.dump({'import_ok':True,'weights':WEIGHTS,'empty_input_smoke_test':d,'actual_candidate_replay':False,'trade_approved':False},f)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classifier-contract-research
+          path: research/premarket/classifier_contract.json
