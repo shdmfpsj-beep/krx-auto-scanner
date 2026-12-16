@@ -1,0 +1,659 @@
+{
+  "asof": "20261215",
+  "status": "SAME_SOURCE_EXISTING_ULTIMATE_SCORE_REPLAY_RESEARCH_ONLY",
+  "source_run": 49681151131,
+  "source_artifact": 16946586066,
+  "source_sha256": "a7bff41a4a46b7c6bfdf4440881331fafa25e95362cb2d1d6ff8ce8a981ed9d7",
+  "score_implementation_commit": "791ad54e9261fc274cf993a74ef86cf3f9a9a350",
+  "weights": {
+    "structure": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "nextgen_market_scope": {
+    "markets": {
+      "KOSPI": 934,
+      "KOSDAQ": 1837
+    },
+    "sessions": 60,
+    "valid_data_symbols": 2522,
+    "technical_states": {
+      "NEAR_ENTRY": 4,
+      "WATCH": 13
+    },
+    "research_near_entry_unblocked": 3,
+    "approved": 0
+  },
+  "counts": {
+    "technical_rows": 17,
+    "outside_growth_watches": 2,
+    "research_band": 3,
+    "growth_score": 13,
+    "sector_score": 0,
+    "trade_approved": 0,
+    "rank_shifts": 7,
+    "research_disposition": {
+      "DUPLICATE_20D": 2,
+      "REVIEW_NO_CHASE_ABOVE_BAND": 3,
+      "RESEARCH_WATCH_NO_ENTRY_PLAN": 9,
+      "REVIEW_SOURCE_FINANCIAL_ERROR": 1,
+      "EXCLUDED_FINANCIAL_RISK_SOURCE": 2
+    }
+  },
+  "caveats": [
+    "No dated industry roster or regular-session certification",
+    "ULTIMATE here is a scoring and independent-WATCH overlay on the frozen NEXTGEN universe, not a separate whole-market technical replay",
+    "Original operational run ERROR is preserved; no runtime replay or promotion"
+  ],
+  "original_operating_status": "ERROR",
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "sector_asof_verified": false,
+  "regular_session_certified": false,
+  "rows": [
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "decision": "DUPLICATE_20D",
+      "old_components": {
+        "nextgen_raw_score": 67.26
+      },
+      "old_points": 67.26,
+      "new_components": {
+        "structure": 20.649737302977233,
+        "growth": 15.180297,
+        "sector": null,
+        "turnover": 11.403710058121348,
+        "relative_strength": 1.8384768198894563
+      },
+      "evidence": [
+        "structure",
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 80,
+      "points": 49.072,
+      "old_rank": null,
+      "new_rank": null,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "NEAR_ENTRY",
+      "close": 28800,
+      "financial_verdict": null,
+      "status": "DUPLICATE_20D",
+      "research_reference_band": null,
+      "rank_eligible": false
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "decision": "REVIEW_NO_CHASE_ABOVE_BAND",
+      "old_components": {
+        "nextgen_raw_score": 66.19
+      },
+      "old_points": 66.19,
+      "new_components": {
+        "structure": 21.233644859813083,
+        "growth": 8.670726,
+        "sector": null,
+        "turnover": 15,
+        "relative_strength": 2.0382215904603984
+      },
+      "evidence": [
+        "structure",
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 80,
+      "points": 46.943,
+      "old_rank": 1,
+      "new_rank": 1,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "NEAR_ENTRY",
+      "close": 216000,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "REVIEW_NO_CHASE_ABOVE_BAND",
+      "research_reference_band": {
+        "low": 210000,
+        "high": 214000,
+        "stop": 205000,
+        "risk_pct": 4.205607476635514,
+        "r1": 223500,
+        "r2": null
+      },
+      "rank_eligible": true
+    },
+    {
+      "code": "035900",
+      "name": "JYP Ent.",
+      "decision": "REVIEW_NO_CHASE_ABOVE_BAND",
+      "old_components": {
+        "nextgen_raw_score": 64.81
+      },
+      "old_points": 64.81,
+      "new_components": {
+        "structure": 26,
+        "growth": 8.213644,
+        "sector": null,
+        "turnover": 8,
+        "relative_strength": 2.1742340346991518
+      },
+      "evidence": [
+        "structure",
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 80,
+      "points": 44.388,
+      "old_rank": 3,
+      "new_rank": 2,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "NEAR_ENTRY",
+      "close": 47600,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "REVIEW_NO_CHASE_ABOVE_BAND",
+      "research_reference_band": {
+        "low": 45850,
+        "high": 47000,
+        "stop": 44650,
+        "risk_pct": 5,
+        "r1": 52400,
+        "r2": null
+      },
+      "rank_eligible": true
+    },
+    {
+      "code": "011210",
+      "name": "현대위아",
+      "decision": "REVIEW_NO_CHASE_ABOVE_BAND",
+      "old_components": {
+        "nextgen_raw_score": 65.37
+      },
+      "old_points": 65.37,
+      "new_components": {
+        "structure": 18.337278106508876,
+        "growth": 4.500437,
+        "sector": null,
+        "turnover": 15,
+        "relative_strength": 1.0846560846560882
+      },
+      "evidence": [
+        "structure",
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 80,
+      "points": 38.922,
+      "old_rank": 2,
+      "new_rank": 4,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "NEAR_ENTRY",
+      "close": 51300,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "REVIEW_NO_CHASE_ABOVE_BAND",
+      "research_reference_band": {
+        "low": 48950,
+        "high": 50700,
+        "stop": 48250,
+        "risk_pct": 4.832347140039448,
+        "r1": 51800,
+        "r2": 53200
+      },
+      "rank_eligible": true
+    },
+    {
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "decision": "DUPLICATE_20D",
+      "old_components": {
+        "nextgen_raw_score": 68.84
+      },
+      "old_points": 68.84,
+      "new_components": {
+        "structure": 11.91304347826087,
+        "growth": 16.460639,
+        "sector": null,
+        "turnover": 8,
+        "relative_strength": 2.7684167684167704
+      },
+      "evidence": [
+        "structure",
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 80,
+      "points": 39.142,
+      "old_rank": null,
+      "new_rank": null,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 141600,
+      "financial_verdict": null,
+      "status": "DUPLICATE_20D",
+      "research_reference_band": null,
+      "rank_eligible": false
+    },
+    {
+      "code": "122870",
+      "name": "와이지엔터테인먼트",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 63.06
+      },
+      "old_points": 63.06,
+      "new_components": {
+        "structure": 16.91949152542373,
+        "growth": 9.591991,
+        "sector": null,
+        "turnover": 11.158719380445334,
+        "relative_strength": 1.3555981676787066
+      },
+      "evidence": [
+        "structure",
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 80,
+      "points": 39.026,
+      "old_rank": 4,
+      "new_rank": 3,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 48750,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "403870",
+      "name": "HPSP",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 72.06
+      },
+      "old_points": 72.06,
+      "new_components": {
+        "structure": null,
+        "growth": null,
+        "sector": null,
+        "turnover": 8,
+        "relative_strength": 4.32539682539682
+      },
+      "evidence": [
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 20,
+      "points": 12.325,
+      "old_rank": 3,
+      "new_rank": 3,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 41400,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "473980",
+      "name": "노머스",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 72.52
+      },
+      "old_points": 72.52,
+      "new_components": {
+        "structure": null,
+        "growth": 5,
+        "sector": null,
+        "turnover": 6.091371174,
+        "relative_strength": 5
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 16.091,
+      "old_rank": 1,
+      "new_rank": 4,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 13010,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "086670",
+      "name": "비엠티",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 56.86
+      },
+      "old_points": 56.86,
+      "new_components": {
+        "structure": null,
+        "growth": 21.708419,
+        "sector": null,
+        "turnover": 4.447626257,
+        "relative_strength": 1.608005521048994
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 27.764,
+      "old_rank": 5,
+      "new_rank": 2,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 17640,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "140430",
+      "name": "카티스",
+      "decision": "REVIEW_SOURCE_FINANCIAL_ERROR",
+      "old_components": {
+        "nextgen_raw_score": 52.86
+      },
+      "old_points": 52.86,
+      "new_components": {
+        "structure": null,
+        "growth": null,
+        "sector": null,
+        "turnover": 8,
+        "relative_strength": 0.9592550931133648
+      },
+      "evidence": [
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 20,
+      "points": 8.959,
+      "old_rank": null,
+      "new_rank": null,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 2750,
+      "financial_verdict": "ERROR",
+      "status": "REVIEW_SOURCE_FINANCIAL_ERROR",
+      "research_reference_band": null,
+      "rank_eligible": false
+    },
+    {
+      "code": "010170",
+      "name": "대한광통신",
+      "decision": "EXCLUDED_FINANCIAL_RISK_SOURCE",
+      "old_components": {
+        "nextgen_raw_score": 70.5
+      },
+      "old_points": 70.5,
+      "new_components": {
+        "structure": null,
+        "growth": 12,
+        "sector": null,
+        "turnover": 15,
+        "relative_strength": 5
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 32,
+      "old_rank": null,
+      "new_rank": null,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 15670,
+      "financial_verdict": "REJECTED_FINANCIAL_RISK",
+      "status": "EXCLUDED_FINANCIAL_RISK_SOURCE",
+      "research_reference_band": null,
+      "rank_eligible": false
+    },
+    {
+      "code": "039490",
+      "name": "키움증권",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 85.16
+      },
+      "old_points": 85.16,
+      "new_components": {
+        "structure": null,
+        "growth": null,
+        "sector": null,
+        "turnover": 12.518887840493633,
+        "relative_strength": 5
+      },
+      "evidence": [
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 20,
+      "points": 17.519,
+      "old_rank": 1,
+      "new_rank": 1,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 224000,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 73.9
+      },
+      "old_points": 73.9,
+      "new_components": {
+        "structure": null,
+        "growth": null,
+        "sector": null,
+        "turnover": 11.936753369490216,
+        "relative_strength": 4.491195202593746
+      },
+      "evidence": [
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 20,
+      "points": 16.428,
+      "old_rank": 2,
+      "new_rank": 2,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 139000,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 72.08
+      },
+      "old_points": 72.08,
+      "new_components": {
+        "structure": null,
+        "growth": 3.399512,
+        "sector": null,
+        "turnover": 8,
+        "relative_strength": 4.135338345864659
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 15.535,
+      "old_rank": 2,
+      "new_rank": 5,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 5880,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "079160",
+      "name": "CJ CGV",
+      "decision": "EXCLUDED_FINANCIAL_RISK_SOURCE",
+      "old_components": {
+        "nextgen_raw_score": 74.28
+      },
+      "old_points": 74.28,
+      "new_components": {
+        "structure": null,
+        "growth": 19.128904,
+        "sector": null,
+        "turnover": 15,
+        "relative_strength": 3.6152706223484765
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 37.744,
+      "old_rank": null,
+      "new_rank": null,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 5470,
+      "financial_verdict": "REJECTED_FINANCIAL_RISK",
+      "status": "EXCLUDED_FINANCIAL_RISK_SOURCE",
+      "research_reference_band": null,
+      "rank_eligible": false
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 62.25
+      },
+      "old_points": 62.25,
+      "new_components": {
+        "structure": null,
+        "growth": 5.885628,
+        "sector": null,
+        "turnover": 8,
+        "relative_strength": 3.0012014509831153
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 16.887,
+      "old_rank": 3,
+      "new_rank": 3,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 2505,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "decision": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "old_components": {
+        "nextgen_raw_score": 61.4
+      },
+      "old_points": 61.4,
+      "new_components": {
+        "structure": null,
+        "growth": 21.980273,
+        "sector": null,
+        "turnover": 5.8106969,
+        "relative_strength": 0.3035505198566768
+      },
+      "evidence": [
+        "growth",
+        "turnover",
+        "relative_strength"
+      ],
+      "weight": 45,
+      "points": 28.095,
+      "old_rank": 4,
+      "new_rank": 1,
+      "operating_entry_band": null,
+      "trade_approved": false,
+      "technical_state": "WATCH",
+      "close": 62500,
+      "financial_verdict": "REVIEW_REQUIRED",
+      "status": "RESEARCH_WATCH_NO_ENTRY_PLAN",
+      "research_reference_band": null,
+      "rank_eligible": true
+    }
+  ],
+  "outside_pool": [
+    {
+      "code": "007340",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "growth_score": 21.869678,
+      "entry": null,
+      "stop": null,
+      "approved": false
+    },
+    {
+      "code": "122640",
+      "decision": "RESEARCH_WATCH_UNVERIFIED",
+      "growth_score": 25,
+      "entry": null,
+      "stop": null,
+      "approved": false
+    }
+  ]
+}
