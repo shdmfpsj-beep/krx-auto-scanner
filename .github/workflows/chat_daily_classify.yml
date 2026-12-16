@@ -1,0 +1,56 @@
+name: Chat dated candidate classification
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Trading date YYYYMMDD
+        required: true
+        type: string
+      artifact:
+        description: Existing source artifact ID
+        required: true
+        type: string
+      sha256:
+        description: Source archive SHA256
+        required: true
+        type: string
+      growth:
+        description: Dated growth JSON filename in research/premarket
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  research:
+    if: github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/premarket
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas==2.2.3 numpy==2.2.6 requests==2.32.5 pillow==11.3.0 matplotlib==3.10.7
+      - name: Classify dated existing source without delivery
+        working-directory: research/premarket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ inputs.day }}
+          ARTIFACT: ${{ inputs.artifact }}
+          PIN: ${{ inputs.sha256 }}
+          GROWTH: ${{ inputs.growth }}
+        run: |
+          set -euo pipefail
+          [[ "$DAY" =~ ^[0-9]{8}$ && "$ARTIFACT" =~ ^[0-9]+$ && "$PIN" =~ ^[a-f0-9]{64}$ && "$GROWTH" =~ ^[a-zA-Z0-9_-]+\.json$ ]]
+          test -f "$GROWTH"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT}/zip" > run.zip
+          python chat_daily_classify.py --day "$DAY" --artifact "$ARTIFACT" --sha256 "$PIN" --growth "$GROWTH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dated-classification-research
+          path: research/premarket/actual_classification.json
+          if-no-files-found: error
