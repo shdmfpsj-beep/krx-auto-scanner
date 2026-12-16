@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install existing scanner dependencies
-        run: python -m pip install pandas==2.2.3 numpy==2.2.6 requests==2.32.5
+        run: python -m pip install pandas==2.2.3 numpy==2.2.6 requests==2.32.5 pillow==11.3.0 matplotlib==3.10.7
       - name: Import and fixed weight smoke test
         working-directory: research/premarket
         run: |
