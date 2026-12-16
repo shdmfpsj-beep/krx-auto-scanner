@@ -1,0 +1,955 @@
+{
+  "asof": "20261215",
+  "source_artifact": 16946586066,
+  "source_sha256": "a7bff41a4a46b7c6bfdf4440881331fafa25e95362cb2d1d6ff8ce8a981ed9d7",
+  "weekly_code_sha256": "0282e28130f8e7cf2406ba6235b91491849749501e1540270c43d9286c8f45bb",
+  "growth_overlay_commit": "840aca5a46d9ece7b48a8a623b18a70a239d9252",
+  "timing_audit_commit": "07e81d978cc50de1baa4a3d22d03965e6f07d911",
+  "rows": [
+    {
+      "code": "002900",
+      "name": "TYM",
+      "score": 21.641555,
+      "financial_receipt": "20261113000170",
+      "close": 6840,
+      "rs_market_20d_pp": -7.453564564364001,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -43.241790942397465,
+      "turnover_price_precursor_diagnostic": "ALREADY_EXPANDED_BEFORE_SNAPSHOT",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "NO_STRUCTURE",
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 6814.0,
+        "ma20": 7075.0,
+        "ma60": 6546.333333333333,
+        "close_over_ma20": false,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": [
+          {
+            "price": 7550,
+            "observed_on": "20261120",
+            "known_on": "20261204"
+          }
+        ]
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 6670,
+        "ma5_week": 7006.0,
+        "ma10_week": 6466.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 0.6381,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "RISING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 5350,
+            "observed_on": "20261106",
+            "known_on": "20261120"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 7550,
+            "observed_on": "20261120",
+            "known_on": "20261204"
+          }
+        ],
+        "source_window_high": 7550,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 0.5389,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "A_WEEKLY_TREND_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000170",
+      "business": "트랙터·콤바인·이앙기 등 농기계",
+      "nextgen_observed_pattern": null,
+      "carry_forward_entry": false
+    },
+    {
+      "code": "005430",
+      "name": "한국공항",
+      "score": 12.46197,
+      "financial_receipt": "20261116001151",
+      "close": 98400,
+      "rs_market_20d_pp": -10.556054706998097,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -33.1574637368505,
+      "turnover_price_precursor_diagnostic": "ILLIQUID",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "NO_STRUCTURE",
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 97120.0,
+        "ma20": 103870.0,
+        "ma60": 94925.0,
+        "close_over_ma20": false,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": [
+          {
+            "price": 112900,
+            "observed_on": "20261120",
+            "known_on": "20261204"
+          }
+        ]
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 95300,
+        "ma5_week": 104700.0,
+        "ma10_week": 96420.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 2.0858,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "MIXED",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 82000,
+            "observed_on": "20261106",
+            "known_on": "20261120"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 112900,
+            "observed_on": "20261120",
+            "known_on": "20261204"
+          }
+        ],
+        "source_window_high": 112900,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 1.2827,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "WEEKLY_TREND_NOT_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001151",
+      "business": "항공기 지상조업 및 항공화물 하역",
+      "nextgen_observed_pattern": null,
+      "carry_forward_entry": false
+    },
+    {
+      "code": "007340",
+      "name": "DN오토모티브",
+      "score": 21.869678,
+      "financial_receipt": "20261116000242",
+      "close": 44150,
+      "rs_market_20d_pp": 24.030784030784027,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -34.71066158121652,
+      "turnover_price_precursor_diagnostic": "ALREADY_EXPANDED_BEFORE_SNAPSHOT",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "NO_STRUCTURE",
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 43330.0,
+        "ma20": 40225.0,
+        "ma60": 41795.0,
+        "close_over_ma20": true,
+        "ma20_over_ma60": false,
+        "confirmed_pivots_above": []
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 41500,
+        "ma5_week": 38870.0,
+        "ma10_week": 40290.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": -3.808,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "MIXED",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": false,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 35350,
+            "observed_on": "20261016",
+            "known_on": "20261030"
+          },
+          {
+            "price": 32400,
+            "observed_on": "20261120",
+            "known_on": "20261204"
+          }
+        ],
+        "confirmed_weekly_resistances": [],
+        "source_window_high": 52900,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 0.9082,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "WEEKLY_TREND_NOT_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000242",
+      "business": "자동차 방진·배터리, 공작기계",
+      "nextgen_observed_pattern": null,
+      "carry_forward_entry": false
+    },
+    {
+      "code": "012030",
+      "name": "DB",
+      "score": 14.619509,
+      "financial_receipt": "20261116001407",
+      "close": 2145,
+      "rs_market_20d_pp": -10.125373821025995,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -58.68110553791038,
+      "turnover_price_precursor_diagnostic": "ALREADY_EXPANDED_BEFORE_SNAPSHOT",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "NO_STRUCTURE",
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 2311.0,
+        "ma20": 2418.25,
+        "ma60": 2237.9166666666665,
+        "close_over_ma20": false,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": [
+          {
+            "price": 2640,
+            "observed_on": "20261030",
+            "known_on": "20261113"
+          }
+        ]
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 2160,
+        "ma5_week": 2353.0,
+        "ma10_week": 2310.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 4.5391,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "MIXED",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 2020,
+            "observed_on": "20261106",
+            "known_on": "20261120"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 2640,
+            "observed_on": "20261030",
+            "known_on": "20261113"
+          }
+        ],
+        "source_window_high": 2880,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 6.51,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "WEEKLY_TREND_NOT_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001407",
+      "business": "IT 시스템 구축·운영, 화학·철강 무역 및 브랜드 사업",
+      "nextgen_observed_pattern": null,
+      "carry_forward_entry": false
+    },
+    {
+      "code": "030190",
+      "name": "NICE평가정보",
+      "score": 12.820935,
+      "financial_receipt": "20261113001008",
+      "close": 17780,
+      "rs_market_20d_pp": 5.961850094691434,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": 148.28015668161666,
+      "turnover_price_precursor_diagnostic": "ILLIQUID",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "NO_STRUCTURE",
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 17772.0,
+        "ma20": 17192.0,
+        "ma60": 16941.0,
+        "close_over_ma20": true,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": [
+          {
+            "price": 18500,
+            "observed_on": "20261113",
+            "known_on": "20261127"
+          }
+        ]
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 17530,
+        "ma5_week": 17178.0,
+        "ma10_week": 17166.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 1.5079,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "RISING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 16000,
+            "observed_on": "20261127",
+            "known_on": "20261211"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 18500,
+            "observed_on": "20261113",
+            "known_on": "20261127"
+          }
+        ],
+        "source_window_high": 18500,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 1.9999,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "A_WEEKLY_TREND_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001008",
+      "business": "개인·기업 신용정보 서비스",
+      "nextgen_observed_pattern": null,
+      "carry_forward_entry": false
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "score": 18.788008,
+      "financial_receipt": "20261113000604",
+      "close": 30650,
+      "rs_market_20d_pp": -2.274503462958477,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": 58.38741853693654,
+      "turnover_price_precursor_diagnostic": "ILLIQUID",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "INVALID_PLAN",
+      "nextgen_reasons": [
+        "NO_CONFIRMED_R1",
+        "RECOVERY_PENDING"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 31040.0,
+        "ma20": 29967.5,
+        "ma60": 27897.5,
+        "close_over_ma20": true,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": []
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 30800,
+        "ma5_week": 28800.0,
+        "ma10_week": 27400.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 0.4215,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "RISING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 20850,
+            "observed_on": "20261106",
+            "known_on": "20261120"
+          }
+        ],
+        "confirmed_weekly_resistances": [],
+        "source_window_high": 31250,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 0.4674,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "A_WEEKLY_TREND_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000604",
+      "business": "FPGA·아날로그 비메모리 반도체 유통 및 기술지원",
+      "nextgen_observed_pattern": "P3",
+      "carry_forward_entry": false
+    },
+    {
+      "code": "122640",
+      "name": "예스티",
+      "score": 25,
+      "financial_receipt": "20261111000039",
+      "close": 24750,
+      "rs_market_20d_pp": -2.5756214435459723,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -57.06951670467608,
+      "turnover_price_precursor_diagnostic": "ALREADY_EXPANDED_BEFORE_SNAPSHOT",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "NO_STRUCTURE",
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 23840.0,
+        "ma20": 24405.0,
+        "ma60": 26603.0,
+        "close_over_ma20": true,
+        "ma20_over_ma60": false,
+        "confirmed_pivots_above": [
+          {
+            "price": 34900,
+            "observed_on": "20261008",
+            "known_on": "20261023"
+          }
+        ]
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 22750,
+        "ma5_week": 24290.0,
+        "ma10_week": 25125.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": -5.9341,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "FALLING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 17200,
+            "observed_on": "20261113",
+            "known_on": "20261127"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 34900,
+            "observed_on": "20261008",
+            "known_on": "20261023"
+          }
+        ],
+        "source_window_high": 34900,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 0.7382,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "WEEKLY_TREND_NOT_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261111000039",
+      "business": "반도체·디스플레이 열처리 및 환경제어 장비",
+      "nextgen_observed_pattern": null,
+      "carry_forward_entry": false
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "score": 18.127225,
+      "financial_receipt": "20261116001860",
+      "close": 78100,
+      "rs_market_20d_pp": -3.9900975680792206,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -4.9936497371984245,
+      "turnover_price_precursor_diagnostic": "ALREADY_EXPANDED_BEFORE_SNAPSHOT",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "STALE_ABOVE_BAND",
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": {
+        "state": "TOO_FAR_ABOVE",
+        "low": 72000,
+        "high": 73400,
+        "stop": 69800,
+        "risk_pct": 4.904632152588556,
+        "r1": 79400,
+        "r2": 83200,
+        "current_entry_valid": false,
+        "display_as_buy_plan": false
+      },
+      "trade_approved": false,
+      "daily": {
+        "ma5": 77820.0,
+        "ma20": 78095.0,
+        "ma60": 70646.66666666667,
+        "close_over_ma20": true,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": []
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 78700,
+        "ma5_week": 77220.0,
+        "ma10_week": 72710.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 5.6064,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "RISING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 60300,
+            "observed_on": "20261106",
+            "known_on": "20261120"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 73200,
+            "observed_on": "20261016",
+            "known_on": "20261030"
+          }
+        ],
+        "source_window_high": 84400,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 0.654,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "A_WEEKLY_TREND_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001860",
+      "business": "화장품 용기·펌프 제조",
+      "nextgen_observed_pattern": "P2",
+      "carry_forward_entry": false
+    },
+    {
+      "code": "280360",
+      "name": "롯데웰푸드",
+      "score": 13.818409,
+      "financial_receipt": "20261112000468",
+      "close": 147900,
+      "rs_market_20d_pp": 6.2505245900353446,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -21.682681986348218,
+      "turnover_price_precursor_diagnostic": "ALREADY_EXPANDED_BEFORE_SNAPSHOT",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "INVALID_PLAN",
+      "nextgen_reasons": [
+        "NO_CONFIRMED_R1",
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": null,
+      "trade_approved": false,
+      "daily": {
+        "ma5": 148040.0,
+        "ma20": 137405.0,
+        "ma60": 127553.33333333333,
+        "close_over_ma20": true,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": []
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 150900,
+        "ma5_week": 137060.0,
+        "ma10_week": 129360.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 3.2485,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "RISING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [
+          {
+            "price": 114000,
+            "observed_on": "20261016",
+            "known_on": "20261030"
+          }
+        ],
+        "confirmed_weekly_resistances": [
+          {
+            "price": 146900,
+            "observed_on": "20261120",
+            "known_on": "20261204"
+          }
+        ],
+        "source_window_high": 155000,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 0.9099,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "A_WEEKLY_TREND_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261112000468",
+      "business": "건과·빙과·기타 가공식품",
+      "nextgen_observed_pattern": "P2",
+      "carry_forward_entry": false
+    },
+    {
+      "code": "298050",
+      "name": "HS효성첨단소재",
+      "score": 13.631543,
+      "financial_receipt": "20261113001399",
+      "close": 180600,
+      "rs_market_20d_pp": 10.917554082111058,
+      "sector_score": null,
+      "sector_RS_5_10_20": null,
+      "turnover_5d_vs_prior_pct": -17.53876653079812,
+      "turnover_price_precursor_diagnostic": "ILLIQUID",
+      "turnover_price_precursor_research_evidence": null,
+      "regular_session_turnover_lead_verified": false,
+      "state": "STALE_ABOVE_BAND",
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "old_geometry_reference": {
+        "state": "TOO_FAR_ABOVE",
+        "low": 158200,
+        "high": 162800,
+        "stop": 154700,
+        "risk_pct": 4.975429975429976,
+        "r1": 183900,
+        "r2": null,
+        "current_entry_valid": false,
+        "display_as_buy_plan": false
+      },
+      "trade_approved": false,
+      "daily": {
+        "ma5": 181060.0,
+        "ma20": 169825.0,
+        "ma60": 159731.66666666666,
+        "close_over_ma20": true,
+        "ma20_over_ma60": true,
+        "confirmed_pivots_above": []
+      },
+      "weekly": {
+        "schema": "ULTIMATE_WEEKLY_CONTEXT_V1",
+        "basis": "EXACT_PAIRED_DAILY_ORIGINALS_COMPLETED_WEEKS_ONLY",
+        "asof": "20261215",
+        "asof_week_excluded": true,
+        "source_completed_weeks": 12,
+        "usable_contiguous_weeks": 12,
+        "last_completed_week": "20261211",
+        "last_completed_close": 178500,
+        "ma5_week": 167540.0,
+        "ma10_week": 158310.0,
+        "ma20_week": null,
+        "ma10_2w_change_pct": 1.9251,
+        "ma20_2w_change_pct": null,
+        "short_weekly_trend": "RISING",
+        "long_weekly_trend": "UNKNOWN",
+        "confirmed_higher_low": null,
+        "confirmed_higher_high": null,
+        "confirmed_weekly_supports": [],
+        "confirmed_weekly_resistances": [],
+        "source_window_high": 185800,
+        "52_week_high": null,
+        "traded_value_per_session_vs_previous_4w_median": 1.5349,
+        "weekly_score_added": 0,
+        "weekly_filter_applied": false
+      },
+      "entry_quality": {
+        "trend_type": "A_WEEKLY_TREND_ALIGNED",
+        "state": "NO_CONFIRMED_ENTRY_BAND",
+        "nearer_weekly_resistance": null,
+        "r1_reward_risk": null,
+        "r2_reward_risk": null,
+        "weekly_reward_risk": null,
+        "r1_upside_pct": null,
+        "r2_upside_pct": null,
+        "upper_band_to_nearest_resistance_pct": null,
+        "upper_band_planned_stop_pct": null,
+        "info_only": true,
+        "rr_below_two_is_automatic_veto": false
+      },
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001399",
+      "business": "타이어코드·산업용 원사 등 산업자재",
+      "nextgen_observed_pattern": "P4",
+      "carry_forward_entry": false
+    }
+  ],
+  "counts": {
+    "weekly_trends": {
+      "RISING": 6,
+      "MIXED": 3,
+      "FALLING": 1
+    },
+    "entry_plans": 0,
+    "asof_week_excluded": 10
+  },
+  "recheck_policy": {
+    "target_asof": "20261216",
+    "earliest_use_kst": "2026-12-17T08:00:00+09:00",
+    "official_new_source_required": true,
+    "accepted_original_required": true,
+    "sector_exact_dated_membership_required": true,
+    "carry_forward_expired_or_invalid_plan": false,
+    "planned_stop_cap_pct": 5,
+    "minimum_r1_rule": "EXISTING_NEXTGEN",
+    "chase_allowed": false,
+    "delivery_authorized": false
+  },
+  "trade_approved": false,
+  "research_only": true,
+  "sector_verified": false,
+  "regular_session_certified": false
+}
