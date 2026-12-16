@@ -21,11 +21,21 @@ jobs:
         run: |
           gh api repos/${{ github.repository }}/actions/artifacts/16946586066/zip > run.zip
           cp dots_nextgen_rollover_20261215.json rollover_handoff.json
-          cp dots_growth_overlay_20261215_v1.json growth_overlay.json
+          cp dots_growth_overlay_20261215_v4.json growth_overlay.json
           python compare_nextgen_ultimate_20261215.py > comparison.json
           python -c "import json; d=json.load(open('comparison.json')); assert not d['trade_approved'] and not d['delivery_authorized']; print(d['counts'])"
+      - name: Preserve classic charts and append ULTIMATE evidence
+        working-directory: research/premarket
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python -m pip install pillow
+          python chat_dec15_output.py
       - uses: actions/upload-artifact@v4
         with:
           name: december15-ultimate-research
-          path: research/premarket/comparison.json
+          path: |
+            research/premarket/comparison.json
+            research/premarket/mobile.html
+            research/premarket/final_charts/
           if-no-files-found: error
