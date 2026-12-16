@@ -2,9 +2,9 @@
 from collections import Counter, defaultdict
 from math import isfinite
 from work_krx_minimum import evaluate
-from ultimate_daily_work import (timestamp, KST, evidence_valid, OFFICIAL_DART, valid_prices, excluded_business, geometry_key,
+from work_classify_contract import (timestamp, KST, evidence_valid, OFFICIAL_DART, valid_prices, excluded_business, geometry_key,
                                  CORE, READY, NO_SEND)
-from ultimate_shadow_score import score, with_finance
+from work_fixed_score_adapter import score, with_finance
 
 def classify(rows,scan,raw,blocked,listing,risk,proof,asof,raw_sha,expiry,decision_time,*,evidence_cutoff=None):
     """One row per issuer through common gates; cap only final display."""
