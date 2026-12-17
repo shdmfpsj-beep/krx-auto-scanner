@@ -1,4 +1,4 @@
-name: Chat Dec16 preliminary classification
+name: Chat Dec16 integrated classification
 on:
   push:
     branches: [work/chat-ultimate-handoff-20261214]
@@ -25,10 +25,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/${{ github.repository }}/actions/artifacts/17061928885/zip > run.zip
-          echo '{"asof":"20261216","source_artifact":17061928885,"source_sha256":"8d434cb5aacc4dbc786b7dde86552e3fd63b73bc5d8993a1946924f08954f748","rows":[],"status":"DOTS_PENDING"}' > pending_growth.json
-          python chat_daily_classify.py --day 20261216 --artifact 17061928885 --sha256 8d434cb5aacc4dbc786b7dde86552e3fd63b73bc5d8993a1946924f08954f748 --growth pending_growth.json
+          python chat_daily_classify.py --day 20261216 --artifact 17061928885 --sha256 8d434cb5aacc4dbc786b7dde86552e3fd63b73bc5d8993a1946924f08954f748 --growth dots_growth_overlay_20261216.json
       - uses: actions/upload-artifact@v4
         with:
-          name: dec16-preliminary-classification
+          name: dec16-integrated-classification
           path: research/premarket/actual_classification.json
           if-no-files-found: error
