@@ -1,0 +1,57 @@
+name: Chat Dec16 mobile research output
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: ['.github/workflows/chat_dec16_mobile.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/premarket
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas==2.2.3 numpy==2.2.6 matplotlib==3.10.7 pillow==11.3.0
+      - name: Reuse pinned archives and render
+        working-directory: research/premarket
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17061928885/zip" > raw.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17064690346/zip" > classified.zip
+          echo '8d434cb5aacc4dbc786b7dde86552e3fd63b73bc5d8993a1946924f08954f748  raw.zip' | sha256sum -c -
+          echo '4a4c218473bc7a15c2040cbebf1672a297a9261a99a2cebfa5f85a38015ba57f  classified.zip' | sha256sum -c -
+          python chat_daily_mobile.py raw.zip classified.zip mobile_output
+          python - <<'PY'
+          import json,zipfile,re
+          from pathlib import Path
+          p=Path('mobile_output')
+          a=json.loads((p/'audit.json').read_text())
+          assert a['rows']==36 and a['original_png']==21 and a['independent_png']==15 and not a['missing'] and not a['trade_approved']
+          with zipfile.ZipFile('raw.zip') as z:
+              for n in z.namelist():
+                  m=re.search(r'_(\d{6})_all_candidate\.png$',n)
+                  if m: assert (p/'charts'/f'{m.group(1)}.png').read_bytes()==z.read(n)
+          with zipfile.ZipFile('classified.zip') as z:
+              d=json.loads(z.read('actual_classification.json'))
+          assert not d['trade_approved'] and not d['delivery_authorized'] and d['decision']=='HOLD'
+          assert {f.stem for f in (p/'charts').glob('*.png')}=={r['code'] for r in d['candidate_disposition']}
+          h=p/'mobile.html'
+          s=h.read_text()
+          assert s.count('data:image/png;base64,')==36
+          h.write_text(s.replace('</h1>','</h1><p>Historical signal_active: '+str(d['signal_active'])+'; trade_approved: false; delivery_authorized: false. Not a live signal.</p>',1))
+          print('Verified 36 charts; 21 originals byte-identical; no delivery')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dec16-mobile-research
+          path: research/premarket/mobile_output
+          if-no-files-found: error
