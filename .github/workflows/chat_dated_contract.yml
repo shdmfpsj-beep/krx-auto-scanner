@@ -1,0 +1,33 @@
+name: Chat dated mobile contract
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: ['.github/workflows/chat_dated_contract.yml']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            research/premarket
+            .github/workflows
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile research/premarket/chat_dated_mobile.py research/premarket/chat_daily_classify.py
+      - run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          p=Path('research/premarket/chat_dated_mobile.py')
+          ast.parse(p.read_text())
+          s=Path('.github/workflows/chat_dated_mobile.yml').read_text()
+          embedded=s.split("python - <<'PY'\n",1)[1].split('\n          PY',1)[0]
+          import textwrap
+          compile(textwrap.dedent(embedded),'workflow-inline','exec')
+          print('Renderer, classifier and inline workflow Python syntax passed; no data collection or rendering.')
+          PY
