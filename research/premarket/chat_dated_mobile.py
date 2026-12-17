@@ -45,9 +45,9 @@ for r in sorted(rows,key=lambda x:({'REVIEW':0,'WATCH':1,'EXCLUDED':2}.get(x['bu
   kind='독립 연구 일봉·주봉'
   try:p=chart(r)
   except Exception as ex:missing.append((c,str(ex)))
- parts.append(f'<article><h2>{e(r["name"])} ({c}) · {r["bucket"]}</h2><p>종가 {r["close"]:,}원 · 확인 점수 {s["observed_points"]} / 확인 배점 {s["observed_weight"]} (100점 만점 환산 아님)</p><p>기존 매수구조 {e(str(r.get("band")))} · 손절 {r.get("stop")} · R1 {r.get("r1")} · R2 {r.get("r2")}</p><p>독립 참고 구조: {e(str(g.get("reference_geometry")))}</p><p>성장성 {s["components"].get("growth")} / 25 · 주도 섹터 미확인 · 실전 승인 없음</p>')
+ parts.append(f'<article><h2>{e(r["name"])} ({c}) · {r["bucket"]}</h2><p style="font-weight:bold;border:2px solid #9a3412;padding:8px">실전 매수 미승인 — {e(r["bucket"])} · 아래 가격 및 원본 차트는 연구 참고용이며 가격 도달만으로 매수 승인되지 않습니다.</p><p>종가 {r["close"]:,}원 · 확인 점수 {s["observed_points"]} / 확인 배점 {s["observed_weight"]} (100점 만점 환산 아님)</p><p>참고 가격 구조 (매수 지시 아님) {e(str(r.get("band")))} · 참고 손절 {r.get("stop")} · R1 {r.get("r1")} · R2 {r.get("r2")}</p><p>독립 연구 참고 구조 (매수 지시 아님): {e(str(g.get("reference_geometry")))}</p><p>성장성 {s["components"].get("growth")} / 25 · 주도 섹터 미확인 · 실전 승인 없음</p>')
  if p:
-  (out/'charts'/f'{c}.png').write_bytes(p);parts.append(f'<small>{kind}</small><img alt="{c} chart" src="data:image/png;base64,{base64.b64encode(p).decode()}">')
+  (out/'charts'/f'{c}.png').write_bytes(p);parts.append(f'<small>{kind} · 이미지 내부 매수구간도 연구 참고용</small><img alt="{c} chart" src="data:image/png;base64,{base64.b64encode(p).decode()}">')
  else:parts.append('<p>차트 생성 불가</p>')
  parts.append('</article>')
 parts.append('</html>');(out/'mobile.html').write_text(''.join(parts));(out/'audit.json').write_text(json.dumps({'rows':len(rows),'original_png':len(charts),'independent_png':len(series)-len(missing),'missing':missing,'trade_approved':False},ensure_ascii=False));print((out/'audit.json').read_text())
