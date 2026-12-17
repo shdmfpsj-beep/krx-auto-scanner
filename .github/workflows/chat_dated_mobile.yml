@@ -1,0 +1,61 @@
+name: Chat dated mobile research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: ['research/premarket/mobile_request.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/premarket
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.2.6 matplotlib==3.10.7 pillow==11.3.0
+      - name: Validate manifest and render existing artifacts
+        working-directory: research/premarket
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, re, subprocess, hashlib, zipfile, os
+          from pathlib import Path
+          from datetime import datetime
+          m=json.loads(Path('mobile_request.json').read_text())
+          day=m['day']
+          assert datetime.strptime(day,'%Y%m%d').strftime('%Y%m%d')==day
+          for k in ('raw','classified'):
+              a=m[k]
+              assert type(a['artifact']) is int and a['artifact']>0
+              assert re.fullmatch('[a-f0-9]{64}',a['sha256'])
+              with open(k+'.zip','wb') as f:
+                  subprocess.run(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{a['artifact']}/zip"],stdout=f,check=True)
+              with open(k+'.zip','rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==a['sha256']
+              with zipfile.ZipFile(k+'.zip') as z: assert z.testzip() is None
+          with zipfile.ZipFile('classified.zip') as z: d=json.loads(z.read('actual_classification.json'))
+          assert d['source_artifact']==m['raw']['artifact'] and not d['trade_approved'] and not d['delivery_authorized']
+          subprocess.run(['python','chat_dated_mobile.py','raw.zip','classified.zip','mobile_output',day],check=True)
+          p=Path('mobile_output'); a=json.loads((p/'audit.json').read_text())
+          codes={r['code'] for r in d['candidate_disposition']}
+          assert len(codes)==len(d['candidate_disposition'])==a['rows']
+          assert not a['missing'] and a['original_png']+a['independent_png']==len(codes)
+          assert {f.stem for f in (p/'charts').glob('*.png')}==codes
+          with zipfile.ZipFile('raw.zip') as z:
+              for n in z.namelist():
+                  x=re.search(r'_(\d{6})_all_candidate\.png$',n)
+                  if x and x.group(1) in codes: assert (p/'charts'/f'{x.group(1)}.png').read_bytes()==z.read(n)
+          assert (p/'mobile.html').read_text().count('data:image/png;base64,')==len(codes)
+          print(a)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dated-mobile-research
+          path: research/premarket/mobile_output
+          if-no-files-found: error
