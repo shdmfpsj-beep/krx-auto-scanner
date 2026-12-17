@@ -371,7 +371,8 @@
     "2026-12-11",
     "2026-12-14",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
   ],
   "source": {
     "ticker": "069500",
@@ -385,13 +386,13 @@
     "source_label": "pykrx",
     "api": "get_market_ohlcv_by_date",
     "request": {
-      "start": "20250614",
-      "end": "20261216",
+      "start": "20250615",
+      "end": "20261217",
       "adjusted": true
     },
-    "fetch_started_at_utc": "2026-12-16T20:19:45.089957+00:00",
-    "response_received_at_utc": "2026-12-16T20:19:46.081994+00:00",
-    "rows": 370,
+    "fetch_started_at_utc": "2026-12-17T17:14:37.059070+00:00",
+    "response_received_at_utc": "2026-12-17T17:14:38.132897+00:00",
+    "rows": 371,
     "response_columns": [
       "시가",
       "고가",
@@ -400,11 +401,11 @@
       "거래량",
       "등락률"
     ],
-    "latest_observed_date": "2026-12-16",
-    "latest_raw_close": 78300.0,
-    "raw_response_csv_sha256": "d3974e82a1457f637b9c241cc3cfcf3fe3ffa0c8571fa5995a73eaa1e393eed8",
+    "latest_observed_date": "2026-12-17",
+    "latest_raw_close": 80220.0,
+    "raw_response_csv_sha256": "5a33c00f7389a50a6694806a9eca40838f616d6ab0603f641d65476c6e787973",
     "runtime_manifest": "c3_source_runtime_v1.json",
-    "runtime_manifest_sha256": "32650db7005439f7934d838e74d0f637a6b3580bca9924ac05bc973788ac16ef",
+    "runtime_manifest_sha256": "df9bc6f5e6c4d39a26f086ad17cf8230961519a4696c0499838a330cf0e7926c",
     "route": {
       "actual_provider_calls": [
         {
