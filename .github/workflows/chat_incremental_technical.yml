@@ -24,7 +24,7 @@ jobs:
           path: pinned-nextgen
           persist-credentials: false
           sparse-checkout: |
-            /scripts/
+            /scripts/c3_*.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
