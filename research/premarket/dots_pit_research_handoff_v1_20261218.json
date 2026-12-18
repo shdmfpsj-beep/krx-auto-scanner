@@ -1,0 +1,178 @@
+{
+  "schema": "DOTS_PIT_RESEARCH_HANDOFF_V1",
+  "status": "RESEARCH_ONLY",
+  "scope": "Index of existing evidence and independent-review protocol; not a standalone replay archive or deployment approval.",
+  "cutoff_timezone": "Asia/Seoul",
+  "charter": {
+    "version": "1.0",
+    "basis": "2026-12-18 owner instructions",
+    "standalone_charter_text": "NOT_LOCATED",
+    "goal": "전일 종가까지 확인된 정보로 좋은 성장주의 매수 가능한 상승 초기 구간을 선제 발굴"
+  },
+  "weights": {
+    "chart_structure": 35,
+    "growth_profitability": 25,
+    "sector_leadership": 20,
+    "turnover": 15,
+    "market_relative_strength": 5
+  },
+  "operating_protection": [
+    "기존 심사 및 제외 기준 유지",
+    "구조손절 위험 매수구간 상단 기준 5% 이내",
+    "종가 손절",
+    "추격·분할매수 금지",
+    "미도달 PASS",
+    "20거래일 중복 제한",
+    "TOP 0 허용",
+    "정규장 미인증은 연구용",
+    "실전 발송·주문·운영 변경 금지"
+  ],
+  "baseline": {
+    "report_path": "research/premarket/DOTS_PIT_ENTRY_CASES_20261218.md",
+    "report_commit": "5c0f9729c0faa9524d91888d094f5a6e0f31ae38",
+    "engine_replay": "c3_nextgen_engine.analyze_symbol → c3_nextgen_operating.candidate → chat_integrated_overlay.score",
+    "evidence": [
+      {
+        "asof": "2026-12-02",
+        "archive_sha256": "585ee9b6df0537a0f13ddec1bdb6867cde59c5ad6a84418a1465363ddc134a1e",
+        "run_id": null,
+        "artifact_id": null
+      },
+      {
+        "asof": "2026-12-14",
+        "archive_sha256": "2cbcba483c7aef6bd73b84a13421d60f17896d1f1ad027a3a5d53dd96b261fb7",
+        "run_id": 49441060029,
+        "artifact_id": 16833218762
+      },
+      {
+        "asof": "2026-11-06",
+        "archive_sha256": "47bb77b8bcfbd806d0e1c637318a0c2c0b61973fe3bb585a94b316d55ee0295a",
+        "run_id": null,
+        "artifact_id": null
+      }
+    ]
+  },
+  "reference_results": [
+    {
+      "id": "PIT-01",
+      "symbol": "280360",
+      "asof": "2026-12-02",
+      "evidence_kind": "ARCHIVED_WATCH_AND_REPLAY",
+      "technical_state": "WATCH",
+      "valid_entry_band": null,
+      "chart_points": null,
+      "close_range_position_pct": 84.88,
+      "ma5_slope_pct": -1.03,
+      "ma20_slope_pct": 0.34,
+      "rs20_pp": 9.3,
+      "q3_sales_yoy_pct": 1.48,
+      "q3_op_yoy_pct": 29.74,
+      "q3_operating_margin_pct": 7.66,
+      "peer_rs_5_10_20_pp": [
+        -0.663,
+        -0.166,
+        -0.007
+      ],
+      "support_observation": "OLD_SUPPORT_BROKEN_ONE_DAY_REBOUND_NOT_FRESH_ENTRY"
+    },
+    {
+      "id": "PIT-02",
+      "symbol": "013580",
+      "asof": "2026-12-14",
+      "evidence_kind": "TECHNICAL_REPLAY_AND_ARCHIVED_FINAL_STATUS",
+      "technical_state": "NEAR_ENTRY",
+      "final_state": "REVIEW_REQUIRED",
+      "research_reference_band_krw": [
+        27300,
+        27850
+      ],
+      "structural_stop_krw": 26500,
+      "r1_krw": 30600,
+      "r2_krw": null,
+      "chart_points_research": 26.027,
+      "close_range_position_pct": 21.21,
+      "ma5_slope_pct": -0.75,
+      "ma20_slope_pct": 0.44,
+      "rs20_pp": 6.33,
+      "q3_sales_yoy_pct": 20.69,
+      "q3_op_yoy_pct": 30.47,
+      "q3_operating_margin_pct": 6.32,
+      "peer_rs_5_10_20_pp": [
+        -0.285,
+        0.014,
+        -0.165
+      ],
+      "support_observation": "LOWER_LOWS_EXPANDING_TURNOVER_RECOVERY_UNCONFIRMED"
+    },
+    {
+      "id": "PIT-03",
+      "symbol": "028050",
+      "asof": "2026-11-06",
+      "evidence_kind": "OFFLINE_CONTROL_NOT_DEPLOYED_RECORD",
+      "technical_state": "UP_CANDIDATE",
+      "chart_points": null,
+      "close_range_position_pct": 55,
+      "rs20_pp": 35.16,
+      "support_observation": "NO_FRESH_CONFIRMED_PATTERN"
+    },
+    {
+      "id": "PIT-04",
+      "symbol": "030530",
+      "asof": "2026-11-06",
+      "evidence_kind": "OFFLINE_CONTROL_NOT_DEPLOYED_RECORD",
+      "technical_state": "UP_CANDIDATE",
+      "chart_points": null,
+      "close_range_position_pct": 84.35,
+      "rs20_pp": 16.28,
+      "support_observation": "P5_RECOVERY_PENDING_NOT_VALID_ENTRY"
+    }
+  ],
+  "comparison": {
+    "current_status": "BASELINE_CASE_REPLAY_COMPLETE_ALTERNATIVE_NOT_TESTED",
+    "proposal": "참고가격·최근 지지 시험 후 회복 근거·실전 승인 상태를 각각 표시. 점수나 강제 탈락 기준은 변경하지 않음.",
+    "next_test": "별개 날짜를 사전에 선정하고 동일 코드·원본·공시 공개시각·시장 구성으로 기존 판정과 표시 개선안을 비교. 알고리즘을 그대로 두므로 점수·분류·매수구조는 일치해야 함. 회복 구분의 판독 일치율과 잘못된 승인 해석을 먼저 비교. 수익성 효과는 성숙한 별도 날짜 표본에서만 검증.",
+    "costs_and_execution": "가격 관측·일봉 범위 겹침·실제 체결을 분리. 봉 내 발생 순서 불명시 판정 보류. 5/10/20일 미경과·공식 결측은 null. 대금 증가를 순매수로 해석 금지.",
+    "limitation": "4건은 사후 선택 사례로 성능·통계적 우위를 증명하지 않음. 대조군 재무 및 동시점 공식 업종은 미검증."
+  },
+  "external_review": {
+    "state": "NOT_SHARED",
+    "roles": {
+      "external_ai": "동일 자료로 선입견 없는 독립 재현 및 반례 제시",
+      "slack": "검토 결과와 결정 공유용 후보, 운영 입력이나 승인 경로 아님",
+      "dots": "출처·시점·재현 검증, 차이 분류"
+    },
+    "approved_release_required": true,
+    "first_pass": "권한 확인된 입력만 제공. 기준 원본 해시·코드 버전·날짜·정규장 범위·공시 공개시각을 동결한다. 전체 보고서·reference_results·실제 거래 성과는 1차 분석 완료 전 가리고, 결과 고정 후 차이를 비교한다.",
+    "output_fields": [
+      "case_id",
+      "asof",
+      "input_sha256",
+      "code_version",
+      "official_source_ref",
+      "observed_features",
+      "support_and_recovery",
+      "missing_evidence",
+      "entry_band",
+      "stop",
+      "r1",
+      "r2",
+      "finding",
+      "reproduction_steps"
+    ],
+    "never_include": [
+      "계좌·주문·원장·실거래 상세",
+      "API 키 및 인증·다운로드 토큰",
+      "공유 미승인 비공개 원본",
+      "미래 봉·정정공시·사후 수익률"
+    ]
+  },
+  "newest_operating_evidence": {
+    "asof": "2026-12-17",
+    "status": "HOLD_SOURCE_NOT_VERIFIED",
+    "run_id": 50186176577,
+    "artifact_id": 17176919332,
+    "artifact_type": "FAILURE_DIAGNOSTICS_NOT_PRICE_SOURCE",
+    "reason": "KRX_TRANSPORT_TimeoutError; no verified same-session archive",
+    "resume_when": "동일 거래일 양 시장 검증 원본 확보 후 무발송 분석. 만료 구간 이월 금지."
+  }
+}
