@@ -1,0 +1,71 @@
+{
+  "asof": "20261217",
+  "scoring": "DATA_PENDING",
+  "market_days_required": 80,
+  "trade_date_first": "20261023",
+  "trade_date_last": "20261217",
+  "archived_overlap": 72,
+  "existing_dec14": {
+    "KOSPI": {
+      "sha256": "50806b933f75cf497983497bc9c75b6bd7171953f51dcbf38b64659ab79469b5",
+      "rows": 934,
+      "exact_code_close_match": true
+    },
+    "KOSDAQ": {
+      "sha256": "6d27c3980b9630bda725811dcbcf03d7839888075d31dadc1c04cf29f766df28",
+      "rows": 1837,
+      "exact_code_close_match": true
+    }
+  },
+  "needed": [
+    {
+      "date": "20261215",
+      "market": "KOSDAQ"
+    },
+    {
+      "date": "20261215",
+      "market": "KOSPI"
+    },
+    {
+      "date": "20261216",
+      "market": "KOSDAQ"
+    },
+    {
+      "date": "20261216",
+      "market": "KOSPI"
+    },
+    {
+      "date": "20261217",
+      "market": "KOSDAQ"
+    },
+    {
+      "date": "20261217",
+      "market": "KOSPI"
+    }
+  ],
+  "archive_sha256": "86cc8eddde07dd425836b204598ff8741246afac1266dec596f67b59e42320ae",
+  "source_sha256": "cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68",
+  "verified_present_market_days": 74,
+  "missing_market_days": 6,
+  "scope": "DEC17_EXISTING_KRX12025_MARKET_DAY_COVERAGE_ONLY",
+  "followup_artifacts": [
+    {
+      "run": 50320973279,
+      "id": 17238015491,
+      "asof": "20261218",
+      "status": "NOT_CONFIGURED",
+      "regular_reconstructions": 0,
+      "trade_approved": false
+    },
+    {
+      "run": 50320732045,
+      "id": 17236374194,
+      "asof": "20261218",
+      "status": "FOCUS_RESEARCH_ONLY",
+      "research_count": 8,
+      "trade_approved": false
+    }
+  ],
+  "action": "Read official 12025 CSV exports for only missing date/market pairs; obtain from existing authorized KRX account/export, verify date, market and all code/close against pinned raw before using peer-only relative strength and existing scoring.",
+  "decision": "HOLD"
+}
