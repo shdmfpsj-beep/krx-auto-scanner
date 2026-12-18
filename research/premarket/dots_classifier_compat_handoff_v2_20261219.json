@@ -1,0 +1,73 @@
+{
+  "schema": "DOTS_CHAT_CLASSIFIER_COMPAT_HANDOFF_V2",
+  "checked_kst": "2026-12-19",
+  "asof": "20261217",
+  "weights": {
+    "structure": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "chat_ci": {
+    "commit": "f00d2645e77669b0b3967577c72e3f4d0a3f41ae",
+    "run": 50408598577,
+    "job": 155529035029,
+    "status": "FAILURE",
+    "first_error": "ModuleNotFoundError: No module named 'ultimate_daily_work'",
+    "artifact_uploaded": false
+  },
+  "repair": {
+    "scope": "RESEARCH_RECOMMENDATION_ONLY",
+    "classifier_source_ref": "f00d2645e77669b0b3967577c72e3f4d0a3f41ae",
+    "classifier_blob": "fd031438258a6ecdc3f3e851e6fec9dd8ea25ece",
+    "contract_blob": "5b4d5c0ea3b4703358d2b754c0a710bf550ad1f6",
+    "fixed_adapter_blob": "1fed44d52ef7e9c877d8b6047a86c222c41fb836",
+    "instruction": "Use the Chat classifier and its explicit contract and fixed score adapter as one pinned module set; do not prepend pinned WORK classifier on PYTHONPATH or monkey-patch ultimate_shadow_score.",
+    "isolated_changes_from_work": [
+      "ultimate_daily_work -> work_classify_contract",
+      "ultimate_shadow_score score/with_finance -> work_fixed_score_adapter score/with_finance"
+    ],
+    "exact_byte_match_after_two_imports": true,
+    "local_smoke": {
+      "existing_caller_payload": "ACCEPTED",
+      "import_callable": true,
+      "missing_growth_preserved": true,
+      "missing_sector_preserved": true,
+      "new_shim_existing_caller_payload": "INVALID_GROWTH",
+      "weights": {
+        "growth": 25,
+        "relative_strength": 5,
+        "sector": 20,
+        "structure": 35,
+        "turnover": 15
+      },
+      "without_monkeypatch": true
+    }
+  },
+  "data": {
+    "historical_guarded_input_commit": "acd8c472484b8ae7af9f80e038b58ebb3900a423",
+    "historical_classification_commit": "294e8dfa737532f44fb464dd3d1acb7c78c36f05",
+    "growth_preverified": 27,
+    "growth_unscored": 4,
+    "sector_expected_files": 80,
+    "sector_present_files": 74,
+    "sector_missing_market_dates": [
+      "20261215",
+      "20261216",
+      "20261217"
+    ],
+    "sector_score_status": "DATA_PENDING",
+    "latest_completed_dec18_prefetch": {
+      "run": 50374155922,
+      "status": "PREFETCH_HELD_SOURCE_NOT_READY",
+      "rows": 0
+    },
+    "historical_performance_5_10_20": "NOT_MATURED_FOR_DEC17_COHORT",
+    "fresh_entry_count": 0
+  },
+  "decision": "HOLD",
+  "research_only": true,
+  "trade_approved": false,
+  "delivery_authorized": false
+}
