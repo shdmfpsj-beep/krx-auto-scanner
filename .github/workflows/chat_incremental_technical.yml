@@ -25,6 +25,8 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             /scripts/c3_*.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
