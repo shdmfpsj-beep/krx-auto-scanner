@@ -1,5 +1,6 @@
 """Research-only compatibility bridge; preserve the pinned score scales."""
 from math import isfinite
+import re
 WEIGHTS=dict(structure=35,growth=25,sector=20,turnover=15,relative_strength=5)
 def with_finance(prior, auxiliary):
     c=dict(prior['components'])
@@ -17,11 +18,22 @@ def with_finance(prior, auxiliary):
     denominator=sum(WEIGHTS[k] for k in axes)
     points=round(sum(c[k] for k in axes),3)
     return dict(prior,components=c,evidence=axes,observed_weight=denominator,observed_points=points,full_score=points if denominator==100 else None,finance=dict(auxiliary,evidence=tuple(auxiliary.get('evidence',()))))
+# Exact helper from DOTS 81d4e3c6; does not alter the pinned score function.
+def growth_basis(q):
+    """Scoring requires the verified standalone quarter; YTD summaries are descriptive."""
+    year, period, division = (q.get(k) for k in ('fiscal_year','period','division'))
+    if (q.get('basis') == 'VERIFIED_STANDALONE_QUARTER_YOY'
+            and isinstance(year,str) and re.fullmatch(r'\d{4}',year)
+            and period in ('11013','11012','11014') and division in ('CFS','OFS')):
+        return (year,period,division)
+    return None
+
 def install():
     import ultimate_shadow_score as s
     if s.WEIGHTS!=WEIGHTS: raise ValueError('weight mismatch')
     if hasattr(s,'with_finance'): raise ValueError('unexpected native implementation')
     s.with_finance=with_finance
+    if not hasattr(s,'growth_basis'): s.growth_basis=growth_basis
     import work_krx_classify
     return work_krx_classify.classify
 if __name__=='__main__':
