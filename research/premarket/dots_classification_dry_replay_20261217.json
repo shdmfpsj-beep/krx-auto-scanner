@@ -1,0 +1,1637 @@
+{
+  "schema": "DOTS_DEC17_EXISTING_CLASSIFIER_DRY_REPLAY_V1",
+  "asof": "20261217",
+  "decision_time": "2026-12-19T00:38:24+09:00",
+  "market_source": 17200497416,
+  "technical_artifact": 17206736553,
+  "guarded_input_sha256": "8e966b7bc68ef5f788955b17f95a5259ac682a2bb806f27ad5757d7370a22d5f",
+  "classifier_commit": "421ad01e03b04d835c3f53efa29a07392d47a89a",
+  "weights": {
+    "structure": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "decision": "HOLD",
+  "classification_executed": true,
+  "run_kind": "OFFLINE_DOTS_RESEARCH_ONLY",
+  "sector_score_status": "DATA_PENDING",
+  "regular_session_certified": false,
+  "duplicate_scope_verified": false,
+  "official_financial_risk_packets_available": false,
+  "official_kind_company_source_supplied": false,
+  "known_duplicate_codes_not_supplied": true,
+  "disposition_counts": {
+    "WATCH": 24,
+    "EXCLUDED": 7
+  },
+  "top_count": 0,
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "rows": [
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "close": 28750,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0.184
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8.184,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 15.180297,
+      "historical_reference_only": {
+        "low": 28050,
+        "high": 28550,
+        "stop": 27550,
+        "r1": 29500,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 3.5026,
+        "verified_r1_headroom_pct": 3.3275
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "002840",
+      "name": "미원상사",
+      "close": 141000,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 1.88,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 6.88,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 18.518128,
+      "historical_reference_only": {
+        "low": 138700,
+        "high": 141900,
+        "stop": 136100,
+        "r1": 143400,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.0874,
+        "verified_r1_headroom_pct": 1.0571
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "002900",
+      "name": "TYM",
+      "close": 6700,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 6.79,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 6.79,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 21.641555,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "005430",
+      "name": "한국공항",
+      "close": 97900,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 5.672,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 5.672,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 12.46197,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "007340",
+      "name": "DN오토모티브",
+      "close": 45000,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 13,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 21.869678,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "close": 64200,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 5.716,
+          "relative_strength": 0.863
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 6.579,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 21.980273,
+      "historical_reference_only": {
+        "low": 61300,
+        "high": 62300,
+        "stop": 60200,
+        "r1": 66500,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 3.3708,
+        "verified_r1_headroom_pct": 6.7416
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "010170",
+      "name": "대한광통신",
+      "close": 15010,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0.765
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8.765,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": null,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "011200",
+      "name": "HMM",
+      "close": 22900,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 25,
+      "historical_reference_only": {
+        "low": 21850,
+        "high": 22500,
+        "stop": 21400,
+        "r1": 24850,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.8889,
+        "verified_r1_headroom_pct": 10.4444
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "012030",
+      "name": "DB",
+      "close": 2140,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 15,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 15,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 14.619509,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "013580",
+      "name": "계룡건설",
+      "close": 26350,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 16.245399,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "030190",
+      "name": "NICE평가정보",
+      "close": 18040,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8.091,
+          "relative_strength": 2.862
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 10.953,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 12.820935,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "close": 5800,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0.388
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8.388,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 3.399512,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "039490",
+      "name": "키움증권",
+      "close": 232500,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 13,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": null,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "053300",
+      "name": "한국정보인증",
+      "close": 9230,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 13,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 18.985855,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "close": 2520,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 2.946
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 10.946,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 5.885628,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "close": 136800,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 3.385
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 11.385,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": null,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "079160",
+      "name": "CJ CGV",
+      "close": 4760,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 15,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 15,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 19.128904,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "close": 216500,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 1.947
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 9.947,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 8.670726,
+      "historical_reference_only": {
+        "low": 210000,
+        "high": 214000,
+        "stop": 205000,
+        "r1": 223500,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.2056,
+        "verified_r1_headroom_pct": 4.4393
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "086670",
+      "name": "비엠티",
+      "close": 17970,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 4.223,
+          "relative_strength": 2.856
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 7.079,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 21.708419,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "close": 138100,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 16.460639,
+      "historical_reference_only": {
+        "low": 135500,
+        "high": 138300,
+        "stop": 131400,
+        "r1": 143400,
+        "r2": 151100,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.9892,
+        "verified_r1_headroom_pct": 3.6876
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "close": 31250,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 3.897,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 3.897,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 18.788008,
+      "historical_reference_only": {
+        "low": 28400,
+        "high": 28900,
+        "stop": 27500,
+        "r1": 33600,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.8443,
+        "verified_r1_headroom_pct": 16.263
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "103590",
+      "name": "일진전기",
+      "close": 64600,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 13,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 22.949366,
+      "historical_reference_only": {
+        "low": 58200,
+        "high": 58800,
+        "stop": 55900,
+        "r1": 69500,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.932,
+        "verified_r1_headroom_pct": 18.1973
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "108490",
+      "name": "로보티즈",
+      "close": 272500,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 1.777
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 9.777,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 8,
+      "historical_reference_only": {
+        "low": 252500,
+        "high": 254500,
+        "stop": 242000,
+        "r1": 299500,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.9116,
+        "verified_r1_headroom_pct": 17.6817
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "122640",
+      "name": "예스티",
+      "close": 30650,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 15,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 20,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 25,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "140430",
+      "name": "카티스",
+      "close": 2550,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 1.15
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 9.15,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": null,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "190510",
+      "name": "나무가",
+      "close": 19230,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 13,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 1.368357,
+      "historical_reference_only": {
+        "low": 17310,
+        "high": 17510,
+        "stop": 16640,
+        "r1": 21950,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.9686,
+        "verified_r1_headroom_pct": 25.3569
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "close": 75100,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 18.127225,
+      "historical_reference_only": {
+        "low": 72500,
+        "high": 74100,
+        "stop": 70400,
+        "r1": 79400,
+        "r2": 83200,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.9933,
+        "verified_r1_headroom_pct": 7.1525
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "280360",
+      "name": "롯데웰푸드",
+      "close": 144200,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 0.475
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 8.475,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 13.818409,
+      "historical_reference_only": {
+        "low": 124100,
+        "high": 125300,
+        "stop": 119100,
+        "r1": 153000,
+        "r2": null,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "verified_risk_pct": 4.9481,
+        "verified_r1_headroom_pct": 22.1069
+      },
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "298050",
+      "name": "HS효성첨단소재",
+      "close": 186700,
+      "bucket": "EXCLUDED",
+      "reasons": [
+        "OVERHEAT_OR_UNVERIFIED",
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 8,
+          "relative_strength": 5
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 13,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 13.631543,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "close": 39400,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 5.566,
+          "relative_strength": 1.568
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 7.134,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 21.80407,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "462870",
+      "name": "시프트업",
+      "close": 28250,
+      "bucket": "WATCH",
+      "reasons": [
+        "HALT_UNVERIFIED",
+        "MANAGEMENT_UNVERIFIED",
+        "LIQUIDATION_UNVERIFIED",
+        "DELISTED_UNVERIFIED",
+        "DELISTING_RISK_UNVERIFIED",
+        "AUDIT_OPINION_UNVERIFIED",
+        "GOING_CONCERN_UNVERIFIED",
+        "CAPITAL_IMPAIRMENT_UNVERIFIED",
+        "INSOLVENCY_UNVERIFIED",
+        "RIGHTS_UNVERIFIED",
+        "NO_CONFIRMED_ENTRY_BAND",
+        "MISSING_REGULAR_SESSION_CERTIFIED",
+        "MISSING_DUPLICATE_SCOPE_VERIFIED",
+        "EXPIRED_SIGNAL",
+        "OBSERVATION_ONLY_IN_ARCHIVE"
+      ],
+      "engine_ranking_score": {
+        "components": {
+          "structure": null,
+          "growth": null,
+          "sector": null,
+          "turnover": 6.336,
+          "relative_strength": 1.068
+        },
+        "evidence": [
+          "turnover",
+          "relative_strength"
+        ],
+        "observed_weight": 20,
+        "observed_points": 7.404,
+        "full_score": null,
+        "finance": {
+          "evidence": [],
+          "weight": 0,
+          "points": null
+        }
+      },
+      "verified_growth_reference": 5,
+      "historical_reference_only": null,
+      "entry": null,
+      "trade_approved": false
+    }
+  ]
+}
