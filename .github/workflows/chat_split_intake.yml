@@ -1,0 +1,45 @@
+name: Chat split intake research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - '.github/workflows/chat_split_intake.yml'
+      - 'research/premarket/chat_split_input.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/chat_split_input.py
+            /research/premarket/dots_growth_overlay_20261217.json
+            /research/premarket/dots_technical_growth_join_20261217.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve pinned existing artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17200497416/zip > raw.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17206736553/zip > technical.zip
+          echo 'cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68  raw.zip' | sha256sum -c
+          echo '74e5b760517d91ef526684adb7d72c279f974808d00bbc1aa235f4012f1099d3  technical.zip' | sha256sum -c
+      - name: Execute split intake
+        run: |
+          python research/premarket/chat_split_input.py raw.zip technical.zip research/premarket/dots_growth_overlay_20261217.json research/premarket/dots_technical_growth_join_20261217.json intake.json
+          python -c "import json; j=json.load(open('intake.json')); assert len(j['rows'])==31 and j['trade_approved'] is False and j['delivery_authorized'] is False and j['classification_executed'] is False; print('Verified intake rows:',len(j['rows']))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-split-intake-research
+          path: intake.json
+          if-no-files-found: error
+          retention-days: 30
