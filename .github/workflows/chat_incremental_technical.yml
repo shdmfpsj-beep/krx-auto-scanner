@@ -1,0 +1,53 @@
+name: Chat incremental technical no-send
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [research/premarket/chat_incremental_technical.py, .github/workflows/chat_incremental_technical.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/chat_incremental_technical.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 exchange-calendars==4.13.2 numpy==2.2.6 matplotlib==3.10.7 pillow==11.3.0 requests PyYAML
+      - name: Verify pinned artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17200497416 > origin.json
+          python -c 'import json; a=json.load(open("origin.json")); assert a["workflow_run"]["id"]==50237214168 and a["workflow_run"]["head_branch"]=="work/chat-ultimate-handoff-20261214" and a["expired"] is False and a["digest"]=="sha256:cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68"'
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17200497416/zip > raw.zip
+          echo 'cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68  raw.zip' | sha256sum -c -
+      - name: Offline technical analysis
+        env:
+          PYTHONPATH: pinned-nextgen/scripts
+        run: |
+          python -m py_compile research/premarket/chat_incremental_technical.py
+          python research/premarket/chat_incremental_technical.py raw.zip cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68 20261217 2026-12-18T15:30:00+09:00 technical
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-incremental-technical-research
+          path: technical/
+          if-no-files-found: error
+          retention-days: 30
