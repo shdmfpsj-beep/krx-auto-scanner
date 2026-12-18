@@ -1,0 +1,69 @@
+{
+  "schema": "DOTS_GROWTH_PERIOD_COMPATIBILITY_V1",
+  "asof": "20261217",
+  "chat_commit": "35a64205ffab3d3e5a5f5b932935bc77198efb11",
+  "ci": {
+    "run": 50409715572,
+    "job": 155532778252,
+    "artifact": 17276621813,
+    "scope": "IMPORT_AND_SYNTHETIC_FIXED_WEIGHT_SMOKE_ONLY",
+    "status": "SUCCESS",
+    "final_classification_proven": false
+  },
+  "weights": {
+    "structure": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "pins": {
+    "work_scoring_blob": "9441b87cac7e6d2e4fd50153bd9cd610e4c59865",
+    "dots_finance_aux_blob": "cdde092729869e3d53fb7dfbf580aa124daaa529",
+    "chat_bridge_blob": "78baee2f4946ccb7b907b9e37e07b49dfcdc5c16"
+  },
+  "independent_synthetic_proof": {
+    "checks": {
+      "quarter_cfs_basis": true,
+      "quarter_ofs_distinct": true,
+      "ytd_not_quarter": true,
+      "annual_not_quarter": true,
+      "missing_basis_rejected": true,
+      "old_quarter_auxiliary_weight_3": true,
+      "pinned_score_does_not_validate_basis": true,
+      "actual_old_quarter_aux_rejected_by_new_shim": true,
+      "unknown_finance_stays_null": true,
+      "typed_25_point_parity_smoke": true
+    },
+    "synthetic_quarter_old_auxiliary_weight": 3,
+    "synthetic_quarter_fixed_component": 13.8,
+    "synthetic_ytd_fixed_component": 13.8
+  },
+  "finance": {
+    "existing_scores_recomputed": false,
+    "cached_verified_cumulative_reference_count": 27,
+    "canonical_unscored_count": 4,
+    "growth_overlay_rows": 28,
+    "cumulative_basis": "NINE_MONTH_CUMULATIVE",
+    "quarter_basis": "VERIFIED_STANDALONE_QUARTER_YOY",
+    "admission": "Keep cumulative scores reference-only in a separately tagged field; allow comparable single-quarter data only after period and scope validation and do not feed legacy 3/5-weight auxiliary output to the 25-point adapter. Missing input is null. Do not change the scoring coefficients."
+  },
+  "source": {
+    "sector_required_market_day_exports": 80,
+    "available": 74,
+    "official_sector": "DATA_PENDING",
+    "valid_entries": 0,
+    "horizon_5_10_20": "NOT_MATURED"
+  },
+  "reproduce": {
+    "files": [
+      "WORK 8a7415c: ultimate_shadow_score.py",
+      "DOTS 81d4e3c: ultimate_finance_aux.py",
+      "Chat 35a6420: chat_finance_compat.py"
+    ],
+    "test_source": "import json\nfrom chat_finance_compat import growth_basis,with_finance\nfrom ultimate_shadow_score import score\nfrom ultimate_finance_aux import finance_points\n\nq=dict(basis='VERIFIED_STANDALONE_QUARTER_YOY',fiscal_year='2026',period='11013',division='CFS',\n       sales_yoy_pct=12,operating_profit_krw=100000,op_yoy_pct=15,margin_pct=9,margin_yoy_pp=2)\ny=dict(q,basis='NINE_MONTH_CUMULATIVE')\nchecks={}\nchecks['quarter_cfs_basis']=growth_basis(q)==('2026','11013','CFS')\nchecks['quarter_ofs_distinct']=growth_basis(dict(q,division='OFS'))==('2026','11013','OFS')\nchecks['ytd_not_quarter']=growth_basis(y) is None\nchecks['annual_not_quarter']=growth_basis(dict(q,period='11011')) is None\nchecks['missing_basis_rejected']=growth_basis({k:v for k,v in q.items() if k!='basis'}) is None\na=finance_points(q,growth_basis(q),asof='20261217')\nassert a['weight']==3\nassert finance_points(y,growth_basis(y),asof='20261217')['weight']==0\nchecks['old_quarter_auxiliary_weight_3']=True\np=score({'growth':q},{},None)\nu=score({'growth':y},{},None)\nchecks['pinned_score_does_not_validate_basis']=p['components']['growth']==u['components']['growth'] and p['components']['growth'] is not None\ntry:\n    with_finance(p,a)\nexcept ValueError as e:\n    checks['actual_old_quarter_aux_rejected_by_new_shim']=str(e)=='unapproved finance weights'\nelse:\n    checks['actual_old_quarter_aux_rejected_by_new_shim']=False\nchecks['unknown_finance_stays_null']=with_finance(p,dict(weight=0,points=None))['components']['growth'] is None\nchecks['typed_25_point_parity_smoke']=with_finance(p,dict(weight=25,points=p['components']['growth']))['components']['growth']==p['components']['growth']\nassert all(checks.values())\nprint(json.dumps(dict(checks=checks,synthetic_quarter_old_auxiliary_weight=a['weight'],\n   synthetic_quarter_fixed_component=p['components']['growth'],synthetic_ytd_fixed_component=u['components']['growth'])))\n"
+  },
+  "decision": "HOLD",
+  "trade_approved": false,
+  "delivery_authorized": false
+}
