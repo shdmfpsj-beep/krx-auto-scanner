@@ -1,0 +1,53 @@
+name: Chat finance compatibility test
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - '.github/workflows/chat_finance_compat.yml'
+      - 'research/premarket/chat_finance_compat.py'
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/chat_finance_compat.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
+          path: pinned-work
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/c3_*.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.2.6 exchange-calendars==4.13.2 requests PyYAML matplotlib pillow
+      - name: Import actual pinned classifier and test fixed weights
+        env:
+          PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts
+        run: |
+          set -euo pipefail
+          python research/premarket/chat_finance_compat.py | tee compatibility.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-finance-compatibility
+          path: compatibility.txt
+          if-no-files-found: error
