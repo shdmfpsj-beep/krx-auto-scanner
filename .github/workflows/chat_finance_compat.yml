@@ -36,13 +36,21 @@ jobs:
             /scripts/dart_financial_screen.py
             /scripts/dart_interim_periods.py
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 81d4e3c6d634ed0050acc856a4415f4f8d5a3571
+          path: pinned-dots
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install pandas==2.2.3 numpy==2.2.6 exchange-calendars==4.13.2 requests PyYAML matplotlib pillow
       - name: Import actual pinned classifier and test fixed weights
         env:
-          PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts
+          PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts:pinned-dots/research/premarket
         run: |
           set -euo pipefail
           python research/premarket/chat_finance_compat.py | tee compatibility.txt
