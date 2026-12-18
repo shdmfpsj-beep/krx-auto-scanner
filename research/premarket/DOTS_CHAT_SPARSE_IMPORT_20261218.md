@@ -17,3 +17,6 @@
 - 요약 SHA-256: `a1998c436b9dabf9b6564a987fca3b88535c1dd505209e7cc0d1f723afb0f79f`
 
 [앞선 192항목 대조](DOTS_CHAT_ADAPTER_PARITY_20261217.md)와 [성장주 JSON](dots_growth_overlay_20261217.json)은 그대로 사용한다. 로컬 완주만으로 Actions 성공이나 정규장·공식 주도 섹터 인증이 되지 않는다. 이번 장애는 원본이나 매수 기준이 아니라 코드 의존성 누락이다.
+
+## GitHub 실행 결과 확인
+50251026997 성공. [Artifact 17206736553](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50251026997/artifacts/17206736553)의 ZIP SHA-256 `74e5b760517d91ef526684adb7d72c279f974808d00bbc1aa235f4012f1099d3`을 검증했고, 두 JSON 각각의 바이트 해시가 위 로컬 출력과 일치했다. GitHub 요약: 2,528종목, NEAR_ENTRY 2 / WATCH 10, HOLD, 발송·실전 승인 false. 운영 중복 범위 미확인.
