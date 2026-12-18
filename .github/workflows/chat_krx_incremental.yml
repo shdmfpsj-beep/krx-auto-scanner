@@ -1,0 +1,61 @@
+name: Chat isolated KRX incremental no-send
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [research/premarket/chat_krx_request.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
+          path: pinned-work
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 exchange-calendars==4.13.2
+      - name: Verify pinned origin and request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python -m py_compile research/premarket/chat_krx_incremental.py
+          python -c 'import json; assert json.load(open("research/premarket/chat_krx_request.json")) == dict(asof="20261217",artifact=17061928885,no_send=True)'
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17061928885 > origin.json
+          python -c 'import json; a=json.load(open("origin.json")); assert a["workflow_run"]["id"]==49935541342 and a["workflow_run"]["head_branch"]=="main" and a["expired"] is False and a["digest"]=="sha256:8d434cb5aacc4dbc786b7dde86552e3fd63b73bc5d8993a1946924f08954f748"'
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17061928885/zip > prior.zip
+          echo '8d434cb5aacc4dbc786b7dde86552e3fd63b73bc5d8993a1946924f08954f748  prior.zip' | sha256sum -c -
+      - name: Collect only missing markets
+        env:
+          PYTHONPATH: pinned-nextgen/scripts:pinned-work/research/premarket
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+        run: python research/premarket/chat_krx_incremental.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-krx-no-send-${{ github.run_attempt }}
+          path: |
+            evidence/receipt.json
+            evidence/preflight.json
+            evidence/transport.json
+            evidence/continuity.json
+            evidence/resume_source_diagnostics.json
+            evidence/krx_source_manifest.json
+            evidence/krx_live_attempt/*.json
+          if-no-files-found: warn
+          retention-days: 30
