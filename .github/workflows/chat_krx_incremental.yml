@@ -2,19 +2,22 @@ name: Chat isolated KRX incremental no-send
 on:
   push:
     branches: [work/chat-ultimate-handoff-20261214]
-    paths: [research/premarket/chat_krx_request.json]
+    paths: [research/premarket/chat_krx_request.json, .github/workflows/chat_krx_incremental.yml]
 permissions:
   contents: read
   actions: read
 jobs:
   source:
     if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            research/premarket
+          sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
           ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
@@ -25,6 +28,9 @@ jobs:
           ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
           path: pinned-nextgen
           persist-credentials: false
+          sparse-checkout: |
+            /scripts/c3_source_archive.py
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
