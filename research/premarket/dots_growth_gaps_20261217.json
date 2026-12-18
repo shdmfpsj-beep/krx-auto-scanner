@@ -1,0 +1,255 @@
+{
+  "schema": "DOTS_GROWTH_GAPS_RESEARCH_V1",
+  "asof": "20261217",
+  "source_artifact": 17200497416,
+  "source_sha256": "cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68",
+  "growth_input_sha256": "7108758bb9fd2ca26599d490c12126d38631195b9fa1f11f2004ce426041aa8d",
+  "growth_score_reproduced": 27,
+  "original_null_reproduced": 1,
+  "official_metric_evidence_reviewed": 4,
+  "new_canonical_scores": 0,
+  "sector_state": "DATA_PENDING",
+  "decision": "HOLD",
+  "trade_approved": false,
+  "research_only": true,
+  "rows": [
+    {
+      "code": "039490",
+      "name": "키움증권",
+      "scope": "CFS",
+      "sales_or_operating_revenue_krw": [
+        6930256783956,
+        3369852573025,
+        32399403880171,
+        11535468843906
+      ],
+      "operating_profit_krw": [
+        406142139445,
+        408881346062,
+        1816312589294,
+        1142633564981
+      ],
+      "metric_order": [
+        "q3_current",
+        "q3_prior",
+        "ytd_current",
+        "ytd_prior"
+      ],
+      "metrics": {
+        "q3": {
+          "sales_yoy_pct": 105.654599,
+          "op_yoy_pct": -0.669927,
+          "margin_pct": 5.86042,
+          "prior_margin_pct": 12.133508,
+          "op_yoy_krw": -2739206617,
+          "op_direction": "PROFIT_DOWN"
+        },
+        "ytd": {
+          "sales_yoy_pct": 180.867681,
+          "op_yoy_pct": 58.958449,
+          "margin_pct": 5.606006,
+          "prior_margin_pct": 9.905393,
+          "op_yoy_krw": 673679024313,
+          "op_direction": "PROFIT_UP"
+        }
+      },
+      "source": [
+        {
+          "receipt": "20261113001559",
+          "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001559&dcmNo=11656399&eleId=19&offset=927779&length=67980&dtd=dart4.xsd",
+          "sha256": "6b71587fb99fd1dba98dce555af3c1c8671c20ab2aa666cf9c4d85ec2d5ef951"
+        }
+      ],
+      "business_note": "증권업: 공시 연결 영업수익. 현재 제조업 등과 동일한 매출 계정으로 자동 매핑하지 않음.",
+      "growth_score": null,
+      "score_state": "OPERATING_REVENUE_NOT_MAPPED_TO_CURRENT_REVENUE_ACCOUNT",
+      "sector_score": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "trade_approved": false
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "scope": "CFS",
+      "sales_or_operating_revenue_krw": [
+        11180080000000,
+        6019500000000,
+        31249068000000,
+        15942237000000
+      ],
+      "operating_profit_krw": [
+        300410000000,
+        849091000000,
+        2750897000000,
+        1964255000000
+      ],
+      "metric_order": [
+        "q3_current",
+        "q3_prior",
+        "ytd_current",
+        "ytd_prior"
+      ],
+      "metrics": {
+        "q3": {
+          "sales_yoy_pct": 85.731041,
+          "op_yoy_pct": -64.619811,
+          "margin_pct": 2.687011,
+          "prior_margin_pct": 14.105673,
+          "op_yoy_krw": -548681000000,
+          "op_direction": "PROFIT_DOWN"
+        },
+        "ytd": {
+          "sales_yoy_pct": 96.014323,
+          "op_yoy_pct": 40.047855,
+          "margin_pct": 8.803133,
+          "prior_margin_pct": 12.321075,
+          "op_yoy_krw": 786642000000,
+          "op_direction": "PROFIT_UP"
+        }
+      },
+      "source": [
+        {
+          "receipt": "20261113001144",
+          "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001144&dcmNo=11655208&eleId=19&offset=843534&length=53224&dtd=dart4.xsd",
+          "sha256": "9900c73ec9fa65dd77966afb1727b7a6a4926e677241b3b02de9ebdb2231a328"
+        },
+        {
+          "receipt": "20261105800548",
+          "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261105800548&dcmNo=11643346&eleId=0&offset=0&length=0&dtd=HTML",
+          "sha256": "2efec5ead267c938b588a51b26fb4d8248ee22dbf6218767c51e3bd65b9afd33"
+        }
+      ],
+      "business_note": "금융지주: 정기보고서 영업이익, 잠정 공시 총액 매출을 분리. 동일 최종 계정 행 미확인.",
+      "growth_score": null,
+      "score_state": "PRELIMINARY_GROSS_REVENUE_NOT_FINAL_LINE",
+      "sector_score": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "trade_approved": false
+    },
+    {
+      "code": "140430",
+      "name": "카티스",
+      "scope": "OFS",
+      "sales_or_operating_revenue_krw": [
+        2940891896,
+        4463358970,
+        12291347761,
+        18531508932
+      ],
+      "operating_profit_krw": [
+        -814898855,
+        -587304873,
+        -2296725916,
+        -2106515051
+      ],
+      "metric_order": [
+        "q3_current",
+        "q3_prior",
+        "ytd_current",
+        "ytd_prior"
+      ],
+      "metrics": {
+        "q3": {
+          "sales_yoy_pct": -34.110343,
+          "op_yoy_pct": null,
+          "margin_pct": -27.709242,
+          "prior_margin_pct": -13.158361,
+          "op_yoy_krw": -227593982,
+          "op_direction": "LOSS_WIDENED"
+        },
+        "ytd": {
+          "sales_yoy_pct": -33.673249,
+          "op_yoy_pct": null,
+          "margin_pct": -18.685713,
+          "prior_margin_pct": -11.367207,
+          "op_yoy_krw": -190210865,
+          "op_direction": "LOSS_WIDENED"
+        }
+      },
+      "source": [
+        {
+          "receipt": "20261116000012",
+          "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000012&dcmNo=11656836&eleId=23&offset=256782&length=26481&dtd=dart4.xsd",
+          "sha256": "b71dc88118c45ddc4c5781d177506ed313b60b7babf5c03d9647015b742b657f"
+        },
+        {
+          "receipt": "20261116000012",
+          "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000012&dcmNo=11656836&eleId=19&offset=224777&length=185&dtd=dart4.xsd",
+          "sha256": "bda3d48a4395e18bef40b5dc2e9a068304312bea3cd614b6c43015488a0893b4"
+        }
+      ],
+      "business_note": "산업인프라 보안 및 경계 방호. 별도 재무제표이며 누적 비교기 영업적자.",
+      "growth_score": null,
+      "score_state": "CFS_NOT_APPLICABLE_AND_PRIOR_YTD_LOSS",
+      "sector_score": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "trade_approved": false
+    },
+    {
+      "code": "010170",
+      "name": "대한광통신",
+      "scope": "CFS",
+      "sales_or_operating_revenue_krw": [
+        60298381507,
+        43298471111,
+        143600687063,
+        110330264945
+      ],
+      "operating_profit_krw": [
+        2923780019,
+        -6710740620,
+        -80842173,
+        -16404508362
+      ],
+      "metric_order": [
+        "q3_current",
+        "q3_prior",
+        "ytd_current",
+        "ytd_prior"
+      ],
+      "metrics": {
+        "q3": {
+          "sales_yoy_pct": 39.262149,
+          "op_yoy_pct": null,
+          "margin_pct": 4.848853,
+          "prior_margin_pct": -15.498793,
+          "op_yoy_krw": 9634520639,
+          "op_direction": "TURNAROUND"
+        },
+        "ytd": {
+          "sales_yoy_pct": 30.1553,
+          "op_yoy_pct": null,
+          "margin_pct": -0.056297,
+          "prior_margin_pct": -14.868548,
+          "op_yoy_krw": 16323666189,
+          "op_direction": "LOSS_NARROWED"
+        }
+      },
+      "source": [
+        {
+          "receipt": "20261113001249",
+          "source_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001249&dcmNo=11655479&eleId=21&offset=192263&length=35596&dtd=dart4.xsd",
+          "sha256": "0020ecb0f59b4d3b4dfdae12dfb3f5f583188a2fa51f29a9d8a9e41b2f0bbed9"
+        }
+      ],
+      "business_note": "광섬유·광케이블. 분기 흑자 전환, 누적은 영업적자.",
+      "growth_score": null,
+      "score_state": "PRIOR_YTD_OPERATING_PROFIT_NOT_POSITIVE",
+      "sector_score": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "trade_approved": false
+    }
+  ]
+}
