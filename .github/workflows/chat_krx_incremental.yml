@@ -23,6 +23,9 @@ jobs:
           ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
           path: pinned-work
           persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
         with:
           ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
