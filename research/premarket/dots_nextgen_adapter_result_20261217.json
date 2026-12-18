@@ -1,0 +1,126 @@
+{
+  "asof": "20261217",
+  "source_artifact": 17200497416,
+  "source_run": "50237214168",
+  "source_sha256": "cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68",
+  "raw_verified": 120,
+  "sessions": 60,
+  "market_rows": {
+    "KOSPI": 934,
+    "KOSDAQ": 1837
+  },
+  "source_raw_rows": 166047,
+  "latest_issuers": 2771,
+  "positive_continuous_latest": 2528,
+  "latest_input_exclusions": {
+    "INCOMPLETE_POSITIVE_60_SESSION_SERIES": 237,
+    "PRICE_DISCONTINUITY_ABOVE_35PCT_UNCERTIFIED": 6
+  },
+  "row_exclusions": {
+    "ZERO_TURNOVER_ROW": 6734
+  },
+  "nextgen": {
+    "asof": "20261217",
+    "valid_data_symbols": 2528,
+    "market_structure_candidates": 278,
+    "pattern_symbols": 268,
+    "executable_price_candidates": 3,
+    "states": {
+      "NEAR_ENTRY": 2,
+      "WATCH": 10
+    },
+    "structure_watch_pending": 9,
+    "reason_counts": {
+      "MAJOR_UP_STRUCTURE_NOT_CONFIRMED": 2228,
+      "NO_FRESH_CONFIRMED_PATTERN": 2260,
+      "RESISTANCE_AT_OR_BELOW_ENTRY": 12,
+      "TOO_FAR_ABOVE": 51,
+      "EMPTY_EXECUTABLE_INTERSECTION": 56,
+      "RECOVERY_PENDING": 119,
+      "P5_INITIAL_PHASE_ENDED_AFTER_OBSERVED_PULLBACK": 45,
+      "NO_CONFIRMED_R1": 57,
+      "SUPPORT_EVIDENCE_OUTSIDE_CONFIRMED_WINDOW": 12,
+      "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER": 27,
+      "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER": 25,
+      "MAJOR_UP_STRUCTURE_INVALIDATED": 22,
+      "STOP_STRUCTURE_INVALID": 7,
+      "RISK_BELOW_EXISTING_1_5PCT": 1
+    },
+    "legacy_technical_candidates": 17
+  },
+  "reference_geometries": [
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "market": "KOSPI",
+      "close": 28750,
+      "entry_status": "NEAR_ENTRY",
+      "entry_low": 28050,
+      "entry_high": 28550,
+      "stop_ref": 27550,
+      "r1_ref": 29500,
+      "r2_ref": null,
+      "risk_pct": 3.502626970227671,
+      "entry_valid_until": "2026-12-18T15:30:00+09:00"
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "market": "KOSPI",
+      "close": 216500,
+      "entry_status": "NEAR_ENTRY",
+      "entry_low": 210000,
+      "entry_high": 214000,
+      "stop_ref": 205000,
+      "r1_ref": 223500,
+      "r2_ref": null,
+      "risk_pct": 4.205607476635514,
+      "entry_valid_until": "2026-12-18T15:30:00+09:00"
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "market": "KOSPI",
+      "close": 64200,
+      "entry_status": "WATCH",
+      "entry_low": 61300,
+      "entry_high": 62300,
+      "stop_ref": 60200,
+      "r1_ref": 66500,
+      "r2_ref": null,
+      "risk_pct": 3.3707865168539324,
+      "entry_valid_until": "2026-12-18T15:30:00+09:00"
+    }
+  ],
+  "sector_evidence_status": "NOT_VERIFIED",
+  "financial_screen": "NOT_RUN",
+  "duplicate_20d": "NOT_RUN",
+  "actual_fills": "NOT_MEASURED",
+  "growth_comparison": {
+    "overlay_rows": 28,
+    "matched_reference_geometries": 3
+  },
+  "decision": "HOLD",
+  "research_only": true,
+  "delivery_authorized": false,
+  "regular_session_certified": false,
+  "corporate_actions_certified": false,
+  "trade_approved": false,
+  "adapter_code_commit": "adb558af3d33758abf1b73b5e318f503019470fd",
+  "nextgen_reference_commit": "d61f0912dba95361e2ab8a04149a0114b6c8c1d9",
+  "growth_overlay_commit": "9b1ca5a89d17fab25debe39ed48ca0a25e0b75a4",
+  "validation": {
+    "test_count": 7,
+    "passed": 7,
+    "cases": [
+      "original_archive_integrity",
+      "zip_sha_mismatch",
+      "wrong_asof",
+      "authorized_receipt",
+      "missing_market_file",
+      "raw_member_hash_mismatch",
+      "wrong_row_date_with_matching_member_hash"
+    ],
+    "execution": "LOCAL_OFFLINE_REPLAY_NOT_GITHUB_ACTIONS"
+  }
+}
