@@ -1,0 +1,106 @@
+{
+  "schema": "dots_preview_interop_audit_v1",
+  "asof": "20261217",
+  "inputs": {
+    "preview": "audit.json (research mobile preview)",
+    "canonical_commit": "624ac94fda21fea8e4f20177a89c09cc4111e9f8",
+    "canonical_path": "research/premarket/dots_integrated_research_20261217.json",
+    "source_artifact": 17200497416,
+    "source_sha256": "cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68",
+    "technical_run": 50251026997,
+    "technical_artifact": 17206736553
+  },
+  "checks": {
+    "rows": 31,
+    "validReference": 12,
+    "missingR2EncodedZero": 10,
+    "referenceExpiryAbsent": 12,
+    "unique_codes": 31,
+    "exact_code_set_match": true,
+    "compared_fields": [
+      "name",
+      "scope",
+      "technical_state",
+      "growth_score",
+      "sector_score",
+      "trade_approved",
+      "delivery_authorized",
+      "historical_reference_geometry"
+    ],
+    "mismatches_after_missing_r2_normalization": [],
+    "preview_did_not_execute_classification": true,
+    "preview_did_not_recalculate_growth": true
+  },
+  "findings": {
+    "html_labels_reference_expires": true,
+    "raw_preview_rows_lack_reference_expiry": true,
+    "r2_zero_is_missing_not_price": [
+      "002790",
+      "002840",
+      "009450",
+      "011200",
+      "086280",
+      "093520",
+      "103590",
+      "108490",
+      "190510",
+      "280360"
+    ],
+    "expired_references": [
+      {
+        "code": "002790",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "002840",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "009450",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "011200",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "086280",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "090430",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "093520",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "103590",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "108490",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "190510",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "251970",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      },
+      {
+        "code": "280360",
+        "expiry": "2026-12-18T15:30:00+09:00"
+      }
+    ],
+    "consumer_instruction": "Use canonical historical_reference_only for past levels; keep current execution fields null, do not consume preview geometry as an executable entry. Use null for unavailable R2. Preserve exact-date sector pending and research-only HOLD."
+  },
+  "validation_scope": "Cross-file evidence and preview generator inspection only; no new raw-price replay, no verified GitHub mobile or integration run and no real fills.",
+  "decision": "HOLD",
+  "research_only": true,
+  "trade_approved": false,
+  "delivery_authorized": false
+}
