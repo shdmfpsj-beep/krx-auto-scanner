@@ -1,0 +1,76 @@
+{
+  "schema": "dots_growth_recalc_crosscheck_v1",
+  "asof": "20261217",
+  "source_artifact": 17200497416,
+  "source_sha256": "cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68",
+  "chat_commit": "76cedb8599dfad91a2172f3e297707c5fee4ce23",
+  "chat_recalculation_blob": "5396f2671fc5c84ab6eb6d1e147eab1eac287456",
+  "dots_commit": "624ac94fda21fea8e4f20177a89c09cc4111e9f8",
+  "weights": {
+    "chart": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "assertions": {
+    "exact_asof": true,
+    "exact_source": true,
+    "expected_overlay_blob": true,
+    "fixed_formula_commit": true,
+    "exact_code_set": true,
+    "same_scores": true,
+    "within_cap": true,
+    "no_trade_and_delivery": true
+  },
+  "counts": {
+    "matched": 27,
+    "score_mismatch": 0,
+    "unscored": 4
+  },
+  "unscored": [
+    {
+      "code": "010170",
+      "score": null,
+      "reason": "PRIOR_YTD_OPERATING_PROFIT_NOT_POSITIVE",
+      "official_evidence": [
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001249&dcmNo=11655479&eleId=21&offset=192263&length=35596&dtd=dart4.xsd"
+      ]
+    },
+    {
+      "code": "039490",
+      "score": null,
+      "reason": "OPERATING_REVENUE_NOT_MAPPED_TO_CURRENT_REVENUE_ACCOUNT",
+      "official_evidence": [
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001559&dcmNo=11656399&eleId=19&offset=927779&length=67980&dtd=dart4.xsd"
+      ]
+    },
+    {
+      "code": "071050",
+      "score": null,
+      "reason": "PRELIMINARY_GROSS_REVENUE_NOT_FINAL_LINE",
+      "official_evidence": [
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001144&dcmNo=11655208&eleId=19&offset=843534&length=53224&dtd=dart4.xsd",
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261105800548&dcmNo=11643346&eleId=0&offset=0&length=0&dtd=HTML"
+      ],
+      "notes": "Final operating profit and preliminary gross sales are separate evidence. A mixed-source calculated margin must not be ingested as an official comparable margin."
+    },
+    {
+      "code": "140430",
+      "score": null,
+      "reason": "CFS_NOT_APPLICABLE_AND_PRIOR_YTD_LOSS",
+      "official_evidence": [
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000012&dcmNo=11656836&eleId=23&offset=256782&length=26481&dtd=dart4.xsd",
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000012&dcmNo=11656836&eleId=19&offset=224777&length=185&dtd=dart4.xsd"
+      ]
+    }
+  ],
+  "scope": "Cross-checked Chat arithmetic output against DOTS canonical scores. Does not independently authenticate 27 original filings or certify regular session, sectors or classification run.",
+  "decision": "HOLD",
+  "sector_score": null,
+  "sector_score_state": "DATA_PENDING",
+  "fresh_entry_count": 0,
+  "performance_5_10_20": "NOT_MATURED",
+  "trade_approved": false,
+  "delivery_authorized": false
+}
