@@ -1,0 +1,1956 @@
+{
+  "schema": "DOTS_DAILY_GROWTH_RESEARCH_OVERLAY_V1",
+  "asof": "20261218",
+  "source_artifact": 17293847010,
+  "source_sha256": "deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988",
+  "technical_artifact": 17293647445,
+  "source_run": 50448511906,
+  "weights": {
+    "structure": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "coverage": {
+    "native": 11,
+    "native_price_structure": 1,
+    "cache_filing_codes": 35,
+    "cache_matches_valid_market": 35,
+    "outside_growth": 17,
+    "scores_available": 26,
+    "technical_scores_available": 9,
+    "unscored": 2,
+    "active_approved_entries": 0
+  },
+  "selection_scope": "CACHED_OFFICIAL_FINANCIAL_COVERAGE_NOT_FULL_MARKET",
+  "financial_input_pins": {
+    "g15": "90ea263fe269f8a75a133ae895ec0f5912efe2eec123e33494a6278e27c5f5de",
+    "g16": "7efbbe5076f32f536afcf608187acfd767507f292b7bf4738b02c2b5b0ebccee",
+    "g17": "7108758bb9fd2ca26599d490c12126d38631195b9fa1f11f2004ce426041aa8d"
+  },
+  "source_verification": {
+    "raw_hashes_matched": 120,
+    "overlap_files_byte_identical": 118,
+    "market_counts": {
+      "KOSPI": 934,
+      "KOSDAQ": 1838
+    }
+  },
+  "prior_scores_reused_not_recomputed": true,
+  "regular_session_certified": false,
+  "corporate_actions_certified": false,
+  "research_only": true,
+  "decision": "HOLD",
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "rows": [
+    {
+      "score": 15.180297,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 9.392625454717463,
+        "op_yoy": 24.702986481451262,
+        "margin": 10.602279033766424,
+        "margin_change": 1.301690715621147
+      },
+      "receipt": "20261116001591",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001591",
+      "official_statement_rows": {
+        "sales_krw": [
+          1207256299848,
+          1108242786602,
+          3684300925027,
+          3367960966027
+        ],
+        "operating_profit_krw": [
+          130050776570,
+          104260959207,
+          390619864515,
+          313240184166
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "99558ce371ba936a86620fec81c394380b10d85629d3966779862dab704384b3"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 8.93427996491516,
+        "operating_profit_yoy_pct": 24.73583358445497,
+        "op_margin_pct": 10.772424760705253
+      },
+      "business": null,
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "market": "KOSPI",
+      "close": 28050.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 28050,
+        "high": 28550,
+        "stop": 27500,
+        "r1": 29500,
+        "r2": null,
+        "risk_pct": 3.677758318739054,
+        "r1_headroom_pct": 3.327495621716281,
+        "above_band": false,
+        "within_band": true,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": -4.586030678655561,
+      "native_state": "ENTRY_READY",
+      "last5_turnover_vs_prior5_pct": -19.766499417805594,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 18.518128,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 13.527275117542214,
+        "op_yoy": 29.04161686566702,
+        "margin": 11.82374467079049,
+        "margin_change": 1.4215384154413737
+      },
+      "receipt": "20261113001160",
+      "source_url": "https://kind.krx.co.kr/external/2026/11/13/001160/20261113002460/11013.htm",
+      "official_statement_rows": {
+        "sales_krw": [
+          130174857377,
+          113106072106,
+          377531236794,
+          332546726241
+        ],
+        "operating_profit_krw": [
+          14501710013,
+          10757326859,
+          44638329491,
+          34592196359
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "cb5c7738c4863792f1fd1a44f591b4e05de9d6c7b8a03ad38b7c384d057646b1"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 15.090953963111353,
+        "operating_profit_yoy_pct": 34.80774734354477,
+        "op_margin_pct": 11.140177377726276
+      },
+      "business": "계면활성제·전자재료 제조",
+      "code": "002840",
+      "name": "미원상사",
+      "market": "KOSPI",
+      "close": 138900.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 138700,
+        "high": 141800,
+        "stop": 136300,
+        "r1": 141900,
+        "r2": null,
+        "risk_pct": 3.8787023977433006,
+        "r1_headroom_pct": 0.07052186177716191,
+        "above_band": false,
+        "within_band": true,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": 8.63554867195605,
+      "native_state": "ENTRY_READY",
+      "last5_turnover_vs_prior5_pct": -30.165526160628765,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 21.641555,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 14.006052985223727,
+        "op_yoy": 77.97785648183624,
+        "margin": 12.117401254612117,
+        "margin_change": 4.355440768154007
+      },
+      "receipt": "20261113000170",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000170",
+      "official_statement_rows": {
+        "sales_krw": [
+          260079440179,
+          224173720215,
+          812283740332,
+          712491766062
+        ],
+        "operating_profit_krw": [
+          35786706772,
+          15927857602,
+          98427680142,
+          55303329351
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "a9fa54f06e544d27fe49ebb7e6b662903bcab7881324373ce370c69b048cdbea"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 16.016917562666855,
+        "operating_profit_yoy_pct": 124.67997684450923,
+        "op_margin_pct": 13.759913796865202
+      },
+      "business": "트랙터·콤바인·이앙기 등 농기계",
+      "code": "002900",
+      "name": "TYM",
+      "market": "KOSPI",
+      "close": 6790.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": false,
+      "rs20_pp": -10.555419961909518,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": 2.274198035867947,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 12.46197,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 10.597250206683807,
+        "op_yoy": 17.703682203700755,
+        "margin": 8.895120205179925,
+        "margin_change": 0.5370483374853592
+      },
+      "receipt": "20261116001151",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001151",
+      "official_statement_rows": {
+        "sales_krw": [
+          183592001243,
+          166971483576,
+          535441430519,
+          484136295901
+        ],
+        "operating_profit_krw": [
+          15017873541,
+          14467902917,
+          47628158873,
+          40464459549
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "a0e487f39f62a23b4b1ff280ca3ddd8d495e41ae09a3bd68aabc2eadbc13ed37"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 9.954105522117418,
+        "operating_profit_yoy_pct": 3.801315416305262,
+        "op_margin_pct": 8.18002605741115
+      },
+      "business": "항공기 지상조업 및 항공화물 하역",
+      "code": "005430",
+      "name": "한국공항",
+      "market": "KOSPI",
+      "close": 110200.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": false,
+      "rs20_pp": -3.9299093480474334,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": -33.14457592363754,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 21.869678,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 26.554233486330503,
+        "op_yoy": 34.81967383957611,
+        "margin": 14.87347238046769,
+        "margin_change": 0.9118535544944653
+      },
+      "receipt": "20261116000242",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000242",
+      "official_statement_rows": {
+        "sales_krw": [
+          1158953927000,
+          918734341000,
+          3425927490000,
+          2707082486000
+        ],
+        "operating_profit_krw": [
+          159498489000,
+          118686243000,
+          509554379000,
+          377952538000
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "84d3e64b7fc410c3224b0b785cc78c9a7599b37670207109017b1fd1e43116a8"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 26.146795137594616,
+        "operating_profit_yoy_pct": 34.38666939689041,
+        "op_margin_pct": 13.762280387872572
+      },
+      "business": "자동차 방진·배터리, 공작기계",
+      "code": "007340",
+      "name": "DN오토모티브",
+      "market": "KOSPI",
+      "close": 45450.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "NO_CONFIRMED_R1"
+      ],
+      "overheated": true,
+      "rs20_pp": 15.9149500925026,
+      "native_state": "PASS_GEOMETRY",
+      "last5_turnover_vs_prior5_pct": -12.542854133487658,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 21.980273,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 12.45068317733713,
+        "op_yoy": 88.45081614251717,
+        "margin": 15.542716720084497,
+        "margin_change": 6.268206004866659
+      },
+      "receipt": "20261116002042",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002042",
+      "official_statement_rows": {
+        "sales_krw": [
+          382375598661,
+          306025954838,
+          1195895311460,
+          1063484256093
+        ],
+        "operating_profit_krw": [
+          37803147637,
+          7992618786,
+          185874620529,
+          98632961286
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "d0427999c93b078ded05cba664eda18d9cf7b469fc7768934bdc2a03647c25ad"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 24.94874784833756,
+        "operating_profit_yoy_pct": 372.9757373542775,
+        "op_margin_pct": 9.886391226160555
+      },
+      "business": null,
+      "code": "009450",
+      "name": "경동나비엔",
+      "market": "KOSPI",
+      "close": 63200.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 61300,
+        "high": 62300,
+        "stop": 60300,
+        "r1": 66500,
+        "r2": null,
+        "risk_pct": 3.2102728731942216,
+        "r1_headroom_pct": 6.741573033707859,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": -0.6608551699023413,
+      "native_state": "NEAR_ENTRY",
+      "last5_turnover_vs_prior5_pct": -54.11583508053345,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 25,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 25.220187489437997,
+        "op_yoy": 76.40013322738083,
+        "margin": 19.690643724757987,
+        "margin_change": 5.712955307574864
+      },
+      "receipt": "20261112000381",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261112000381",
+      "official_statement_rows": {
+        "sales_krw": [
+          4127096000000,
+          2706392000000,
+          10247796000000,
+          8183821000000
+        ],
+        "operating_profit_krw": [
+          1394645000000,
+          296835000000,
+          2017857000000,
+          1143909000000
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "c839f87c097da3274c6840314d2a5e4afb619f913333a2f652e50095a9482ee4"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 52.49439105643232,
+        "operating_profit_yoy_pct": 369.8384624454663,
+        "op_margin_pct": 33.79240511972583
+      },
+      "business": null,
+      "code": "011200",
+      "name": "HMM",
+      "market": "KOSPI",
+      "close": 22750.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 21850,
+        "high": 22500,
+        "stop": 21400,
+        "r1": 24850,
+        "r2": null,
+        "risk_pct": 4.888888888888889,
+        "r1_headroom_pct": 10.444444444444434,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": -2.4148614755195585,
+      "native_state": "NEAR_ENTRY",
+      "last5_turnover_vs_prior5_pct": -28.101244945873738,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 14.619509,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 34.44986740792337,
+        "op_yoy": 15.488651818428067,
+        "margin": 7.467604744543839,
+        "margin_change": -1.2260500167674477
+      },
+      "receipt": "20261116001407",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001407",
+      "official_statement_rows": {
+        "sales_krw": [
+          210063322005,
+          159312078497,
+          606797175642,
+          451318537787
+        ],
+        "operating_profit_krw": [
+          13668516577,
+          13002957180,
+          45313214678,
+          39236075549
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "ba16f01576690924521bded2ee7c5a4e66c0e38aa24cb19ea270a7ac45434687"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 31.856494489810892,
+        "operating_profit_yoy_pct": 5.118523331167357,
+        "op_margin_pct": 6.506855383670766
+      },
+      "business": "IT 시스템 구축·운영, 화학·철강 무역 및 브랜드 사업",
+      "code": "012030",
+      "name": "DB",
+      "market": "KOSPI",
+      "close": 2060.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": false,
+      "rs20_pp": -18.203833863629015,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": -52.73278301074951,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 16.245399,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 11.869572504758441,
+        "op_yoy": 34.89315253507825,
+        "margin": 6.939437857155556,
+        "margin_change": 1.1844241154353963
+      },
+      "receipt": "20261116000690",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000690",
+      "official_statement_rows": {
+        "sales_krw": [
+          798618736403,
+          661730426489,
+          2309400694593,
+          2064368927927
+        ],
+        "operating_profit_krw": [
+          50457777960,
+          38674072997,
+          160259426074,
+          118804715482
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "185458646f44e1f8e5118cf46bda82523eb5433a05bc956cbe12534fcfcce6cd"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 20.68641616500848,
+        "operating_profit_yoy_pct": 30.469262867435965,
+        "op_margin_pct": 6.3181310004399815
+      },
+      "business": null,
+      "code": "013580",
+      "name": "계룡건설",
+      "market": "KOSPI",
+      "close": 26300.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "STOP_STRUCTURE_INVALID",
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING"
+      ],
+      "overheated": false,
+      "rs20_pp": 1.786904018433344,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -34.24387110886631,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 12.820935,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 7.883227788515468,
+        "op_yoy": 13.814739470686677,
+        "margin": 18.875645907193416,
+        "margin_change": 0.9837136624635576
+      },
+      "receipt": "20261113001008",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001008",
+      "official_statement_rows": {
+        "sales_krw": [
+          160440102531,
+          151051453251,
+          479614479113,
+          444568158503
+        ],
+        "operating_profit_krw": [
+          28258086743,
+          26996663921,
+          90530330797,
+          79541833701
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "8b721fb88df1af4028a1e749781309e30d44543bf68610d3055d3aa169b341c3"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 6.215530587712403,
+        "operating_profit_yoy_pct": 4.672513706476056,
+        "op_margin_pct": 17.61285756940975
+      },
+      "business": "개인·기업 신용정보 서비스",
+      "code": "030190",
+      "name": "NICE평가정보",
+      "market": "KOSPI",
+      "close": 17790.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": false,
+      "rs20_pp": 2.890906861740461,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": -53.89944732840676,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 3.399512,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 3.608433529479682,
+        "op_yoy": -31.883965770362742,
+        "margin": 5.8684146053107655,
+        "margin_change": -3.0577839239221687
+      },
+      "receipt": "20261116001644",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001644",
+      "official_statement_rows": {
+        "sales_krw": [
+          154387778223,
+          156320864030,
+          503215393307,
+          485689606690
+        ],
+        "operating_profit_krw": [
+          7849877189,
+          12869012645,
+          29530765637,
+          43353618529
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "16eb89880b1fffd5cee1ac5b313b31e4e0544e6f81698ad621c11bd3c46eed8d"
+      },
+      "quarterly": {
+        "sales_yoy_pct": -1.2366140751557064,
+        "operating_profit_yoy_pct": -39.00171360815381,
+        "op_margin_pct": 5.0845198236232925
+      },
+      "business": null,
+      "code": "038500",
+      "name": "삼표시멘트",
+      "market": "KOSDAQ",
+      "close": 5780.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": false,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING"
+      ],
+      "overheated": false,
+      "rs20_pp": 3.593263781362288,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -61.269892890314345,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 18.985855,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 8.218912914051613,
+        "op_yoy": 26.587222009843558,
+        "margin": 24.867436747880994,
+        "margin_change": 3.608363919777105
+      },
+      "receipt": "20261113000895",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000895",
+      "official_statement_rows": {
+        "sales_krw": [
+          35656610105,
+          33158846101,
+          108124475078,
+          99912734444
+        ],
+        "operating_profit_krw": [
+          9224618895,
+          8315286025,
+          26887785449,
+          21240520980
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "5824970db0d5810c9f0f19ec803fc883e8bfcef2d05000cbfcfe4608fd0b5739"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 7.5327229312864175,
+        "operating_profit_yoy_pct": 10.935677585426173,
+        "op_margin_pct": 25.87071196009871
+      },
+      "business": null,
+      "code": "053300",
+      "name": "한국정보인증",
+      "market": "KOSDAQ",
+      "close": 9810.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": true,
+      "rs20_pp": 77.53375725015763,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": -85.3412428504245,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 5.885628,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": -3.6799950940406334,
+        "op_yoy": 13.84948911284356,
+        "margin": 4.499103267644279,
+        "margin_change": 0.6927300270723338
+      },
+      "receipt": "20261116000673",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000673",
+      "official_statement_rows": {
+        "sales_krw": [
+          250340116146,
+          268940986256,
+          724508256399,
+          752188766089
+        ],
+        "operating_profit_krw": [
+          12442257637,
+          9181469708,
+          32596374638,
+          28631111911
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "8e822f4d237a118d768691a6eba01522f32d6ba2c2635afac6dd3766ae1b7005"
+      },
+      "quarterly": {
+        "sales_yoy_pct": -6.916338922135945,
+        "operating_profit_yoy_pct": 35.514879781815424,
+        "op_margin_pct": 4.9701413535110746
+      },
+      "business": null,
+      "code": "058850",
+      "name": "KTcs",
+      "market": "KOSPI",
+      "close": 2520.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": false,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "overheated": false,
+      "rs20_pp": 5.160798807709465,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -90.4196879129622,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": null,
+      "score_period": null,
+      "score_basis": null,
+      "receipt": null,
+      "source_url": null,
+      "official_statement_rows": null,
+      "quarterly": null,
+      "business": null,
+      "code": "071050",
+      "name": "한국금융지주",
+      "market": "KOSPI",
+      "close": 138500.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "DATA_PENDING",
+      "both_periods_growing": false,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "overheated": false,
+      "rs20_pp": 9.244625581610999,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -19.417435054756428,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 19.128904,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 15.368185148182212,
+        "op_yoy": 231.81791378980864,
+        "margin": 5.054166366236847,
+        "margin_change": 3.296907409208118
+      },
+      "receipt": "20261116001326",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001326",
+      "official_statement_rows": {
+        "sales_krw": [
+          688115633625,
+          583079484314,
+          1855451282915,
+          1608286791139
+        ],
+        "operating_profit_krw": [
+          73589172385,
+          23344089982,
+          93777594683,
+          28261763692
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "298f5f2fd7c1b01f022c0b9b2cb768ac6e619a24ef171fceefc48d6de94353f2"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 18.014036188321093,
+        "operating_profit_yoy_pct": 215.2368434226506,
+        "op_margin_pct": 10.694303223039928
+      },
+      "business": null,
+      "code": "079160",
+      "name": "CJ CGV",
+      "market": "KOSPI",
+      "close": 4900.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_INVALIDATED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": false,
+      "rs20_pp": -13.018401929362977,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": 196.6564705103226,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 8.670726,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 15.73849859766987,
+        "op_yoy": 1.169213680644865,
+        "margin": 6.190608260312127,
+        "margin_change": -0.8915037714821255
+      },
+      "receipt": "20261116000562",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000562",
+      "official_statement_rows": {
+        "sales_krw": [
+          9053643874200,
+          7355054260527,
+          25571740211166,
+          22094411557954
+        ],
+        "operating_profit_krw": [
+          566527899760,
+          523988453875,
+          1583046261818,
+          1564750979300
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "1dc24db951c54f52080d87c779c689174ddd683f25cb74f256d04304a4dcb9bc"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 23.094181953068205,
+        "operating_profit_yoy_pct": 8.118393749024854,
+        "op_margin_pct": 6.257457302627332
+      },
+      "business": null,
+      "code": "086280",
+      "name": "현대글로비스",
+      "market": "KOSPI",
+      "close": 222500.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 210000,
+        "high": 213500,
+        "stop": 203000,
+        "r1": 223500,
+        "r2": null,
+        "risk_pct": 4.918032786885246,
+        "r1_headroom_pct": 4.683840749414525,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": 3.6782909029623334,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -6.489599515815292,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 21.708419,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 18.60877626502486,
+        "op_yoy": 41.561502523892436,
+        "margin": 12.644299435202464,
+        "margin_change": 2.050141729898444
+      },
+      "receipt": "20261113000198",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000198",
+      "official_statement_rows": {
+        "sales_krw": [
+          50203334868,
+          37463591230,
+          134419656756,
+          113330278744
+        ],
+        "operating_profit_krw": [
+          8928984836,
+          5812584667,
+          16996423900,
+          12006388458
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "37c516fe47b2756fcb643e943fa35650e2e7c7e314a392548262c25ae8f32989"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 34.005665820414734,
+        "operating_profit_yoy_pct": 53.61470580708876,
+        "op_margin_pct": 17.785640853295995
+      },
+      "business": null,
+      "code": "086670",
+      "name": "비엠티",
+      "market": "KOSDAQ",
+      "close": 17990.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "RESISTANCE_AT_OR_BELOW_ENTRY",
+        "RECOVERY_PENDING"
+      ],
+      "overheated": false,
+      "rs20_pp": 10.17501972175696,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -52.99845664915732,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 16.460639,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 11.384231090356911,
+        "op_yoy": 26.831352814545852,
+        "margin": 10.440888972115829,
+        "margin_change": 1.2716231379857845
+      },
+      "receipt": "20261116001414",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001414",
+      "official_statement_rows": {
+        "sales_krw": [
+          1129492646397,
+          1016903549806,
+          3441148157753,
+          3089439253714
+        ],
+        "operating_profit_krw": [
+          115242673026,
+          91886526963,
+          359286458517,
+          283278897957
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "4e6eaec13c960dd3641d4d14e4d3f99d5f6f07c6a6fe3b950935ad0022702095"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 11.07175765218631,
+        "operating_profit_yoy_pct": 25.418466487915946,
+        "op_margin_pct": 10.203047659815741
+      },
+      "business": null,
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "market": "KOSPI",
+      "close": 137000.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 135500,
+        "high": 138300,
+        "stop": 131400,
+        "r1": 143400,
+        "r2": 151100,
+        "risk_pct": 4.989154013015185,
+        "r1_headroom_pct": 3.6876355748373113,
+        "above_band": false,
+        "within_band": true,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": -6.845329362723995,
+      "native_state": "ENTRY_READY",
+      "last5_turnover_vs_prior5_pct": -7.112119011080242,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 18.788008,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 4.711480867890971,
+        "op_yoy": 37.11797263211392,
+        "margin": 16.516086245368484,
+        "margin_change": 3.9034154503125684
+      },
+      "receipt": "20261113000604",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000604",
+      "official_statement_rows": {
+        "sales_krw": [
+          67679442925,
+          49326349663,
+          189784025176,
+          181244715100
+        ],
+        "operating_profit_krw": [
+          9223719526,
+          3852942117,
+          31344893278,
+          22859799249
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "8c98e5b037111d8a2ef073196aeef93b97af21e0da4e1a23337bbbbeab9370fc"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 37.20748319587648,
+        "operating_profit_yoy_pct": 139.39418880192846,
+        "op_margin_pct": 13.62853937231931
+      },
+      "business": "FPGA·아날로그 비메모리 반도체 유통 및 기술지원",
+      "code": "093520",
+      "name": "매커스",
+      "market": "KOSDAQ",
+      "close": 33100.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 28400,
+        "high": 28900,
+        "stop": 27500,
+        "r1": 33600,
+        "r2": null,
+        "risk_pct": 4.844290657439446,
+        "r1_headroom_pct": 16.262975778546718,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "overheated": true,
+      "rs20_pp": 6.380897834056576,
+      "native_state": "TOO_FAR_ABOVE",
+      "last5_turnover_vs_prior5_pct": 177.198568655301,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 22.949366,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 24.518782996715593,
+        "op_yoy": 80.15956949776407,
+        "margin": 10.821606884814033,
+        "margin_change": 3.3421633941220454
+      },
+      "receipt": "20261111000194",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261111000194",
+      "official_statement_rows": {
+        "sales_krw": [
+          637604475000,
+          450153532000,
+          1781119191000,
+          1430402023000
+        ],
+        "operating_profit_krw": [
+          70020667000,
+          35336328000,
+          192745717000,
+          106986111000
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "7266c7f7b661e721c3a1dd17440e79c9846eaa7714150d1be0bf282e085641de"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 41.64155775190053,
+        "operating_profit_yoy_pct": 98.154904493755,
+        "op_margin_pct": 10.981834310369292
+      },
+      "business": "변압기·전선 등 전력기기",
+      "code": "103590",
+      "name": "일진전기",
+      "market": "KOSPI",
+      "close": 62600.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 58200,
+        "high": 58800,
+        "stop": 55900,
+        "r1": 69500,
+        "r2": null,
+        "risk_pct": 4.931972789115647,
+        "r1_headroom_pct": 18.197278911564617,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "overheated": false,
+      "rs20_pp": 11.449891709762772,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -42.21117264108446,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 8,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 48.793978458133004,
+        "op_yoy": -1066.140790095903,
+        "margin": -30.660186283921057,
+        "margin_change": -35.38211826756005
+      },
+      "receipt": "20261116000816",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000816",
+      "official_statement_rows": {
+        "sales_krw": [
+          13468759504,
+          9240449140,
+          40682222797,
+          27341309923
+        ],
+        "operating_profit_krw": [
+          -2611011108,
+          224268003,
+          -12473245294,
+          1291038058
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "73e1976ed6d01d9f7fcfd82ebeba46b47b9dc56f81eadb5826d8be0b5163c210"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 45.75871042562765,
+        "operating_profit_yoy_pct": -1264.2370169051712,
+        "op_margin_pct": -19.38568364239166
+      },
+      "business": null,
+      "code": "108490",
+      "name": "로보티즈",
+      "market": "KOSDAQ",
+      "close": 268000.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": false,
+      "reference_geometry": {
+        "low": 252500,
+        "high": 254500,
+        "stop": 242000,
+        "r1": 300000,
+        "r2": null,
+        "risk_pct": 4.911591355599215,
+        "r1_headroom_pct": 17.878192534381142,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "overheated": false,
+      "rs20_pp": 7.2145782270878644,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -26.788231151530628,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 25,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 67.63348802664193,
+        "op_yoy": 201.5202663236701,
+        "margin": 16.452235716867705,
+        "margin_change": 7.305435428178365
+      },
+      "receipt": "20261111000039",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261111000039",
+      "official_statement_rows": {
+        "sales_krw": [
+          43804497046,
+          18707398744,
+          113252493197,
+          67559587604
+        ],
+        "operating_profit_krw": [
+          11004299752,
+          1114486610,
+          18632567136,
+          6179540554
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "e4160ad4f9de3b01393bf9bd282c66a0aa9c23801a2300aa57bf9fb8cf9071b4"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 134.1560023680436,
+        "operating_profit_yoy_pct": 887.3873452817886,
+        "op_margin_pct": 25.12139276577964
+      },
+      "business": "반도체·디스플레이 열처리 및 환경제어 장비",
+      "code": "122640",
+      "name": "예스티",
+      "market": "KOSDAQ",
+      "close": 32050.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": true,
+      "rs20_pp": 36.48436144774085,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": 120.02038884751562,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 1.368357,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": -12.50774494382625,
+        "op_yoy": -46.78532374436877,
+        "margin": 4.105070179027859,
+        "margin_change": -2.64423043499197
+      },
+      "receipt": "20261116000945",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000945",
+      "official_statement_rows": {
+        "sales_krw": [
+          127225807994,
+          112727692118,
+          318322208808,
+          363829013898
+        ],
+        "operating_profit_krw": [
+          7034680790,
+          7455527295,
+          13067350067,
+          24555913869
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "6e86700c59a882fd19aba96926663e1c9800df75f18e9defe51533a869097711"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 12.861183976714251,
+        "operating_profit_yoy_pct": -5.644758423488538,
+        "op_margin_pct": 5.529287572165985
+      },
+      "business": null,
+      "code": "190510",
+      "name": "나무가",
+      "market": "KOSDAQ",
+      "close": 19590.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": false,
+      "reference_geometry": {
+        "low": 17310,
+        "high": 17530,
+        "stop": 16660,
+        "r1": 21950,
+        "r2": null,
+        "risk_pct": 4.962920707358814,
+        "r1_headroom_pct": 25.213918996006846,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "overheated": false,
+      "rs20_pp": 18.82651440170968,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -64.89681433224834,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 18.127225,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 12.742673308385388,
+        "op_yoy": 23.99579759324826,
+        "margin": 17.974690794575697,
+        "margin_change": 1.6312764901667514
+      },
+      "receipt": "20261116001860",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001860",
+      "official_statement_rows": {
+        "sales_krw": [
+          123798708340,
+          97671578789,
+          332396752761,
+          294827808324
+        ],
+        "operating_profit_krw": [
+          25133417244,
+          15324530765,
+          59747288520,
+          48184930199
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "dd10f7b633fe83b4c0c6cd0aafef28ee3eb883912afd4a574602cf2f87981b11"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 26.74998180119772,
+        "operating_profit_yoy_pct": 64.0077443767656,
+        "op_margin_pct": 20.30184125586653
+      },
+      "business": "화장품 용기·펌프 제조",
+      "code": "251970",
+      "name": "펌텍코리아",
+      "market": "KOSDAQ",
+      "close": 75500.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 72500,
+        "high": 74200,
+        "stop": 70500,
+        "r1": 79400,
+        "r2": 83200,
+        "risk_pct": 4.986522911051213,
+        "r1_headroom_pct": 7.008086253369261,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [],
+      "overheated": false,
+      "rs20_pp": -9.76265491134397,
+      "native_state": "NEAR_ENTRY",
+      "last5_turnover_vs_prior5_pct": -21.952275275753365,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 13.818409,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 5.028515331035988,
+        "op_yoy": 58.65671357971838,
+        "margin": 5.670689723481361,
+        "margin_change": 1.9167727972937136
+      },
+      "receipt": "20261112000468",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261112000468",
+      "official_statement_rows": {
+        "sales_krw": [
+          1173856305240,
+          1156782114191,
+          3356909176211,
+          3196188354782
+        ],
+        "operating_profit_krw": [
+          89862263965,
+          69262715787,
+          190359903682,
+          119982255643
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "fa6b5d614cc01802d3a0cb1942b755ee8bf305496fa6b83f22d076825ab789b3"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 1.476007524627132,
+        "operating_profit_yoy_pct": 29.74117884916425,
+        "op_margin_pct": 7.655303597541035
+      },
+      "business": "건과·빙과·기타 가공식품",
+      "code": "280360",
+      "name": "롯데웰푸드",
+      "market": "KOSPI",
+      "close": 138300.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": {
+        "low": 124100,
+        "high": 125200,
+        "stop": 119000,
+        "r1": 153000,
+        "r2": null,
+        "risk_pct": 4.952076677316294,
+        "r1_headroom_pct": 22.204472843450485,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "overheated": false,
+      "rs20_pp": -8.071033508310343,
+      "native_state": "TOO_FAR_ABOVE",
+      "last5_turnover_vs_prior5_pct": -22.052186667037553,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 13.631543,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 7.364023547921894,
+        "op_yoy": 28.658500661953568,
+        "margin": 6.1014288410575785,
+        "margin_change": 1.009857383307864
+      },
+      "receipt": "20261113001399",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001399",
+      "official_statement_rows": {
+        "sales_krw": [
+          899785856541,
+          800997099891,
+          2681514817956,
+          2497591585471
+        ],
+        "operating_profit_krw": [
+          51608404580,
+          19316087277,
+          163610718480,
+          127166660297
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "66d17a4ec523fe7117b6e4e7b060a727a66136fa08f49c1873738540d3f241b6"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 12.333222762409912,
+        "operating_profit_yoy_pct": 167.17835677544812,
+        "op_margin_pct": 5.735631895615198
+      },
+      "business": "타이어코드·산업용 원사 등 산업자재",
+      "code": "298050",
+      "name": "HS효성첨단소재",
+      "market": "KOSPI",
+      "close": 182300.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "NO_CONFIRMED_R1"
+      ],
+      "overheated": false,
+      "rs20_pp": 11.96047107202295,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": -8.868793079992631,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": null,
+      "score_period": null,
+      "score_basis": null,
+      "receipt": null,
+      "source_url": null,
+      "official_statement_rows": null,
+      "quarterly": null,
+      "business": null,
+      "code": "298690",
+      "name": "에어부산",
+      "market": "KOSPI",
+      "close": 2100.0,
+      "technical_scope": "NATIVE_POOL",
+      "growth_basis_state": "DATA_PENDING",
+      "both_periods_growing": false,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "NO_CONFIRMED_R1",
+        "RECOVERY_PENDING"
+      ],
+      "overheated": false,
+      "rs20_pp": 4.823978891799873,
+      "native_state": "WATCH",
+      "last5_turnover_vs_prior5_pct": 324.2510302292765,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    },
+    {
+      "score": 21.80407,
+      "score_period": "NINE_MONTH_CUMULATIVE",
+      "score_basis": {
+        "sales_yoy": 12.835492208969889,
+        "op_yoy": 31.120450583090165,
+        "margin": 26.31645946241544,
+        "margin_change": 3.669872729117568
+      },
+      "receipt": "20261116000490",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000490",
+      "official_statement_rows": {
+        "sales_krw": [
+          327676140219,
+          273973267182,
+          990382674589,
+          877722651978
+        ],
+        "operating_profit_krw": [
+          82745865948,
+          66488649981,
+          260633655081,
+          198774221658
+        ],
+        "period_order": [
+          "q3_current",
+          "q3_prior",
+          "ytd_current",
+          "ytd_prior"
+        ],
+        "scope": "CFS",
+        "payload_sha256": "fca2a2944a58a45632343b4d86c2e007b8ee8206ba712e6fdd6f2cbfa968ff7e"
+      },
+      "quarterly": {
+        "sales_yoy_pct": 19.60150112066419,
+        "operating_profit_yoy_pct": 24.45111454608526,
+        "op_margin_pct": 25.252331736054202
+      },
+      "business": null,
+      "code": "439260",
+      "name": "대한조선",
+      "market": "KOSPI",
+      "close": 40400.0,
+      "technical_scope": "OUTSIDE_TECHNICAL_RESEARCH_WATCH",
+      "growth_basis_state": "REUSED_DATED_FILING_NOT_RECALCULATED",
+      "both_periods_growing": true,
+      "reference_geometry": null,
+      "entry": null,
+      "stop": null,
+      "r1": null,
+      "r2": null,
+      "entry_valid_until": null,
+      "sector_score": null,
+      "nextgen_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "overheated": false,
+      "rs20_pp": 5.865345901753283,
+      "native_state": null,
+      "last5_turnover_vs_prior5_pct": -3.619926423840547,
+      "turnover_lead_verified": false,
+      "research_only": true,
+      "approved": false,
+      "trade_approved": false
+    }
+  ]
+}

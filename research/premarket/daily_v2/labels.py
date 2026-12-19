@@ -46,3 +46,14 @@ LABELS.update({
 'RESISTANCE_AT_OR_BELOW_ENTRY':'진입가 이하에 저항 존재',
 'TOO_FAR_ABOVE':'진입구간 이격 과다',
 'NO_CONFIRMED_R1':'첫 저항선 미확정'})
+
+LABELS.update(MAJOR_UP_STRUCTURE_NOT_CONFIRMED='주요 상승 구조 미확정',MAJOR_UP_STRUCTURE_INVALIDATED='주요 상승 구조 이탈')
+
+def geometry(growth):
+    g=growth.get('reference_geometry')
+    if not g: return '참고 구간 미확정'
+    def price(field):
+        v=g.get(field)
+        return f'{v:,}원' if isinstance(v,(int,float)) else '미확인'
+    return (f"구간 {price('low')}~{price('high')} · 구조손절 {price('stop')} · "
+            f"R1 {price('r1')} · R2 {price('r2')}")

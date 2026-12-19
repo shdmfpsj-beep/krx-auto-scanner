@@ -1,3 +1,4 @@
+from labels import geometry
 import json,zipfile,hashlib,re,base64,html,io,sys
 from pathlib import Path
 import matplotlib
@@ -47,7 +48,7 @@ for r in sorted(rows,key=lambda x:({'REVIEW':0,'WATCH':1,'EXCLUDED':2}.get(x['bu
   kind='독립 연구 일봉·주봉'
   try:p=chart(r)
   except Exception as ex:missing.append((c,str(ex)))
- parts.append(f'<article><h2>{e(r["name"])} ({c}) · {r["bucket"]}</h2><p style="font-weight:bold;border:2px solid #9a3412;padding:8px">실전 매수 미승인 — {e(r["bucket"])} · 아래 가격 및 원본 차트는 연구 참고용이며 가격 도달만으로 매수 승인되지 않습니다.</p><p>종가 {r["close"]:,}원 · 확인 점수 {s["observed_points"]} / 확인 배점 {s["observed_weight"]} (100점 만점 환산 아님)</p><p>참고 가격 구조 (매수 지시 아님) {e(str(r.get("band")))} · 참고 손절 {r.get("stop")} · R1 {r.get("r1")} · R2 {r.get("r2")}</p><p>독립 연구 참고 구조 (매수 지시 아님): {e(str(g.get("reference_geometry")))}</p><p>성장성 {s["components"].get("growth") if s["components"].get("growth") is not None else "미확인"} / 25 · 주도 섹터 {s["components"].get("sector") if s["components"].get("sector") is not None else "미확인"} · 실전 승인 없음</p>')
+ parts.append(f'<article><h2>{e(r["name"])} ({c}) · {r["bucket"]}</h2><p style="font-weight:bold;border:2px solid #9a3412;padding:8px">실전 매수 미승인 — {e(r["bucket"])} · 아래 가격 및 원본 차트는 연구 참고용이며 가격 도달만으로 매수 승인되지 않습니다.</p><p>종가 {r["close"]:,}원 · 확인 점수 {s["observed_points"]} / 확인 배점 {s["observed_weight"]} (100점 만점 환산 아님)</p><p>참고 가격 구조 (매수 지시 아님) {e(str(r.get("band")))} · 참고 손절 {r.get("stop")} · R1 {r.get("r1")} · R2 {r.get("r2")}</p><p>독립 연구 참고 구조 (매수 지시 아님): {e(geometry(g))}</p><p>성장성 {("· 9개월 누적 " if g.get("score_period")=="NINE_MONTH_CUMULATIVE" else "")}{s["components"].get("growth") if s["components"].get("growth") is not None else "미확인"} / 25 · 주도 섹터 {s["components"].get("sector") if s["components"].get("sector") is not None else "미확인"} · 실전 승인 없음</p>')
  from labels import explain, validity
  parts.append('<p>유효기간 '+e(validity(r,d))+' · 분류 근거 '+e(explain(r))+'</p>')
  if p:

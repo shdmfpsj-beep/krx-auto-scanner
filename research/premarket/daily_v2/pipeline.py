@@ -77,6 +77,11 @@ def main():
     native={x['code']:x for x in pool['candidates']}
     if len(native)!=len(pool['candidates']): raise ValueError('duplicate native')
     grow,sectors=overlays(day,pin,key)
+    if grow:
+        from chat_finance_compat import WEIGHTS
+        meta=read(f"research/premarket/dots_growth_overlay_{day}.json")
+        if meta["technical_artifact"]!=tech or meta["weights"]!=WEIGHTS: raise ValueError("growth source or weights")
+        if any(q.get("trade_approved") is not False or q.get("approved") is not False for q in grow.values()): raise ValueError("unexpected approval")
     rows=[]
     for c in sorted(native.keys()|grow.keys()):
         p,q=native.get(c),grow.get(c)
