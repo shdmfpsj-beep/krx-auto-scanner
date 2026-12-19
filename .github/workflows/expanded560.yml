@@ -1,0 +1,93 @@
+name: Dec18 independent growth research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/expanded560.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  expand:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      QUARTER_SHA: 'c33ebe47e22f95c2582dd8f186f3317262bb08ebc4c25de38a318bbaaa7453cc'
+      D: research/premarket/daily_v2
+      PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts:pinned-dots/research/premarket:research/premarket
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/chat_finance_compat.py
+            /research/premarket/daily_v2/
+            /research/premarket/chat_incremental_technical.py
+            /research/premarket/dots_growth_overlay_*.json
+            /research/premarket/dots_official_sector_*.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
+          path: pinned-work
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/c3_*.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 81d4e3c6d634ed0050acc856a4415f4f8d5a3571
+          path: pinned-dots
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.2.6 exchange-calendars==4.13.2 requests PyYAML matplotlib pillow
+
+
+      - name: Reuse frozen archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for pair in raw:17293847010 prior:17307720854 tech:17293647445 finance:17314700242 quarter:17316735542; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair#*:}/zip" > "${pair%:*}.zip"
+          done
+      - run: python "$D/combine560.py"
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('audit560.json') != ''
+        with:
+          name: expanded560-evidence
+          path: |
+            audit560.json
+            actual_classification.json
+          if-no-files-found: error
+      - name: Render new rows and retain verified base images
+        run: |
+          python "$D/render_daily.py" raw.zip classified.zip mobile 20261218 prior.zip
+          python - <<'PYTHON'
+          from pathlib import Path
+          import json
+          from PIL import Image
+          rows=json.load(open('actual_classification.json'))['candidate_disposition']
+          assert len(rows)==Path('mobile/mobile.html').read_text().count('data:image/png;base64,')
+          for r in rows:
+              with Image.open(Path('mobile/charts')/(r['code']+'.png')) as pic: pic.verify()
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded560-mobile
+          path: mobile/
+          if-no-files-found: error

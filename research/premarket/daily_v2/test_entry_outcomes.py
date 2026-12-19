@@ -14,4 +14,14 @@ class EntryTests(unittest.TestCase):
         self.assertTrue(v[5]['high_reached_10'])
         self.assertFalse(v[5]['high_reached_20'])
         self.assertIsNone(v[10])
+    def test_stop_at_window_end(self):
+        row=dict(bucket='TOP B',duplicate_clear_20d=True,band=[99,100],stop=96,entry_valid_until='2026-12-21T15:30:00+09:00')
+        for n in (5,10,20):
+            bars=[('20261221',100,101,99,100)]*(n-1)+[('end',100,101,94,95)]
+            pending=observation(row,bars)['windows'][n]
+            self.assertIsNone(pending['gross_pct'])
+            self.assertEqual(pending['horizon_close_pct'],-5)
+            closed=observation(row,bars+[('next',90,95,89,94)])['windows'][n]
+            self.assertEqual(closed['gross_pct'],-10)
+            self.assertEqual(closed['exit_basis'],'NEXT_OPEN')
 if __name__=='__main__':unittest.main()

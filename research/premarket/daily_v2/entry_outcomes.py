@@ -27,9 +27,11 @@ def observation(row,bars):
         window=bars[:n]
         idx=next((i for i,b in enumerate(window) if b[4]<stop),None)
         if idx is not None: window=window[:idx+1]
-        exit_price=window[-1][4] if idx is None or idx==n-1 else bars[idx+1][1]
-        result['windows'][n]=dict(close_stop=idx is not None,exit_basis='NEXT_OPEN' if idx is not None and idx<n-1 else 'HORIZON_CLOSE',
-            gross_pct=round(100*(exit_price/op-1),4),high_reached_10=max(b[2] for b in window)*100>=110*op,
+        pending=idx is not None and idx+1>=len(bars)
+        exit_price=None if pending else bars[n-1][4] if idx is None else bars[idx+1][1]
+        result['windows'][n]=dict(close_stop=idx is not None,exit_basis='PENDING_NEXT_OPEN' if pending else 'NEXT_OPEN' if idx is not None else 'HORIZON_CLOSE',
+            horizon_close_pct=round(100*(bars[n-1][4]/op-1),4),
+            gross_pct=None if pending else round(100*(exit_price/op-1),4),high_reached_10=max(b[2] for b in window)*100>=110*op,
             high_reached_20=max(b[2] for b in window)*100>=120*op)
     return result
 
@@ -38,7 +40,7 @@ def collect(price_zip,signal_day,codes):
         dates=json.loads(z.read('krx_source_manifest.json'))['session_dates']
         if signal_day not in dates or dates!=sorted(set(dates)): raise ValueError('calendar')
         series={c:[] for c in codes}
-        for day in dates[dates.index(signal_day)+1:][:20]:
+        for day in dates[dates.index(signal_day)+1:][:21]:
             for market in ('stk','ksq'):
                 base=f'krx_live_attempt/{market}_bydd_trd_{day}'
                 raw=z.read(base+'.json')

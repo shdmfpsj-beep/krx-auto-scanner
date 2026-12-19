@@ -19,6 +19,15 @@ assert z.testzip() is None
 assert d['decision'] in ('HOLD','CASH','RESEARCH_TOP')
 charts={re.search(r'_(\d{6})_all_candidate\.png$',n).group(1):z.read(n) for n in z.namelist() if re.search(r'_(\d{6})_all_candidate\.png$',n)}
 charts={k:v for k,v in charts.items() if k in {r['code'] for r in rows}}
+if len(sys.argv)>5:
+ with zipfile.ZipFile(sys.argv[5]) as previous:
+  old=json.loads(previous.read('actual_classification.json'))
+  assert old['source_sha256']==pin and old['asof']==day and len(old['candidate_disposition'])==28
+  index={r['code']:r for r in rows}
+  for row in old['candidate_disposition']:
+   c=row['code']
+   assert index[c]==row
+   charts[c]=previous.read('mobile/charts/'+c+'.png')
 series={r['code']:[] for r in rows if r['code'] not in charts}
 for n in z.namelist():
  if not re.fullmatch(r'krx_live_attempt/(stk|ksq)_bydd_trd_\d{8}\.json',n):continue
@@ -42,6 +51,8 @@ def chart(r):
   ax.set_xlim(-1,len(t));ax.set_xticks(range(0,len(t),max(1,len(t)//6)),[v.strftime('%m/%d') for v in t.index[::max(1,len(t)//6)]]);ax.legend(fontsize=8);ax.grid(alpha=.15)
  axes[0].set_title(r['code']+' | Daily | Research only');axes[2].set_title('Completed weekly bars');axes[1].bar(range(len(f)),f.volume,color='#64748b');axes[1].set_title('Volume');b=io.BytesIO();fig.savefig(b,format='png',dpi=120);plt.close(fig);return b.getvalue()
 e=html.escape;parts=['<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ULTIMATE '+day+'</title><style>body{font-family:system-ui;background:#f1f5f9;color:#172033;max-width:850px;margin:auto;padding:12px}article{background:white;border:1px solid #ddd;border-radius:12px;padding:14px;margin:14px 0}img{width:100%;height:auto}small{color:#475569}h2{font-size:19px}p{line-height:1.5}</style><h1>강현AI PRO ULTIMATE</h1><p>'+label+' 기준 · 연구용 '+e(d['decision'])+' · 실전 승인 0 · 정규장 미인증 · 중복 이력 '+('확인' if d['duplicate_scope_verified'] else '미확인')+' · 성장성 자료 '+('대기' if d['growth_status']=='DATA_PENDING' else '연결')+'. 독립 차트의 가격선은 참고용이며 매수 승인 아님.</p><p>'+e(str(d['disposition_counts']))+'</p>'];missing=[]
+if len(sys.argv)>5:
+ parts.append('<p>추가 성장주 연구 · 동일 공시 비교금액 대조 · 정정 이력 미인증 · 참고구간은 정식 매수 신호가 아닙니다.</p><input aria-label="종목 검색" placeholder="종목명 또는 코드 검색" style="width:95%;padding:12px;font-size:17px" oninput="document.querySelectorAll(&quot;article&quot;).forEach(a=>a.hidden=!a.querySelector(&quot;h2&quot;).textContent.toLowerCase().includes(this.value.trim().toLowerCase()))">')
 for r in sorted(rows,key=lambda x:({'REVIEW':0,'WATCH':1,'EXCLUDED':2}.get(x['bucket'],3),x['code'])):
  c=r['code'];g=r.get('source_growth') or {};s=r['research_score'];p=charts.get(c);kind='기존 원본 PNG'
  if p is None:
@@ -52,7 +63,7 @@ for r in sorted(rows,key=lambda x:({'REVIEW':0,'WATCH':1,'EXCLUDED':2}.get(x['bu
  from labels import explain, validity
  parts.append('<p>유효기간 '+e(validity(r,d))+' · 분류 근거 '+e(explain(r))+'</p>')
  if p:
-  (out/'charts'/f'{c}.png').write_bytes(p);parts.append(f'<small>{kind} · 이미지 내부 매수구간도 연구 참고용</small><img alt="{c} chart" src="data:image/png;base64,{base64.b64encode(p).decode()}">')
+  (out/'charts'/f'{c}.png').write_bytes(p);parts.append(f'<small>{kind} · 이미지 내부 매수구간도 연구 참고용</small><img loading="lazy" alt="{c} chart" src="data:image/png;base64,{base64.b64encode(p).decode()}">')
  else:parts.append('<p>차트 생성 불가</p>')
  parts.append('</article>')
 assert not missing and len(list((out/'charts').glob('*.png')))==len(rows)
