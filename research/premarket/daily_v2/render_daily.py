@@ -34,7 +34,7 @@ def chart(r):
  for ax,t in [(axes[0],f),(axes[2],w)]:
   for i,(_,v) in enumerate(t.iterrows()):
    c='#c62828' if v.close>=v.open else '#1565c0';ax.vlines(i,v.low,v.high,color=c);ax.add_patch(Rectangle((i-.3,min(v.open,v.close)),.6,max(abs(v.close-v.open),.1),color=c))
-  for k in ([5,20,60] if ax==axes[0] else [5,10]):ax.plot(range(len(t)),t.close.rolling(k).mean(),label=f'MA{k}')
+  for k in ([5,20,60] if ax==axes[0] else [5,10]):ax.plot(range(len(t)),t.close.rolling(k).mean(),marker='o' if len(t)==k else None,label=f'MA{k}')
   if g.get('low') and g.get('high'):ax.axhspan(g['low'],g['high'],alpha=.12,color='green')
   for k in ['stop','r1','r2']:
    if g.get(k):ax.axhline(g[k],linestyle='--',label=k)
@@ -55,4 +55,4 @@ for r in sorted(rows,key=lambda x:({'REVIEW':0,'WATCH':1,'EXCLUDED':2}.get(x['bu
  else:parts.append('<p>차트 생성 불가</p>')
  parts.append('</article>')
 assert not missing and len(list((out/'charts').glob('*.png')))==len(rows)
-parts.append('</html>');(out/'mobile.html').write_text(''.join(parts));(out/'audit.json').write_text(json.dumps({'rows':len(rows),'original_png':len(charts),'independent_png':len(series)-len(missing),'missing':missing,'trade_approved':False},ensure_ascii=False));print((out/'audit.json').read_text())
+parts.append('</html>');(out/'mobile.html').write_text(''.join(parts).replace('None','미확인'));(out/'audit.json').write_text(json.dumps({'rows':len(rows),'original_png':len(charts),'independent_png':len(series)-len(missing),'missing':missing,'trade_approved':False},ensure_ascii=False));print((out/'audit.json').read_text())

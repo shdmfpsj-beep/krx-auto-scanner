@@ -23,3 +23,16 @@ def explain(row):
 def validity(row,d):
     t=datetime.fromisoformat(d['expiry']).astimezone(ZoneInfo('Asia/Seoul'))
     return t.strftime('%Y-%m-%d %H:%M KST')+(' (만료)' if datetime.now(t.tzinfo)>=t else ' (연구용)' if row.get('entry_valid_until') else ' (매수구간 미승인)')
+
+LABELS.update({
+'HALT_UNVERIFIED':'거래정지 여부 미확인',
+'MANAGEMENT_UNVERIFIED':'관리종목 여부 미확인',
+'LIQUIDATION_UNVERIFIED':'청산 여부 미확인',
+'DELISTED_UNVERIFIED':'상장폐지 여부 미확인',
+'DELISTING_RISK_UNVERIFIED':'상장폐지 위험 미확인',
+'AUDIT_OPINION_UNVERIFIED':'감사의견 미확인',
+'GOING_CONCERN_UNVERIFIED':'계속기업 관련 사항 미확인',
+'CAPITAL_IMPAIRMENT_UNVERIFIED':'자본잠식 여부 미확인',
+'INSOLVENCY_UNVERIFIED':'지급불능 여부 미확인',
+'RIGHTS_UNVERIFIED':'권리변동 미확인',
+'TOO_FAR_ABOVE_BAND':'매수구간 상단과 이격 과다 · 추격 금지'})
