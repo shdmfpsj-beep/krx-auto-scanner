@@ -1,0 +1,134 @@
+{
+  "schema": "DOTS_DEC17_ACTUAL_CI_RECONCILIATION_V1",
+  "asof": "20261217",
+  "inputs": {
+    "run": 50418013776,
+    "job": 155560943499,
+    "artifact": 17279164826,
+    "artifact_zip_sha256": "da5fad9167b0fe1574b6c54bb35511474c257d0e1de95246e2ef0c766805f207",
+    "chat_commit": "a2a633e77e19a567f7642195d002bc420570e3d9",
+    "local_guarded_replay_commit": "294e8dfa737532f44fb464dd3d1acb7c78c36f05"
+  },
+  "verification": {
+    "asof": "20261217",
+    "counts": {
+      "REVIEW": 2,
+      "WATCH": 22,
+      "EXCLUDED": 7
+    },
+    "decision": "HOLD",
+    "source_complete": false,
+    "active": false,
+    "artifact_json_sha256": "37a74cd08b5d14eb9e1037d22e6c6db4a3944e7a377a6747131fc4020e37a0b7",
+    "verified_rows": 31,
+    "close_match_count": 31,
+    "changed": [
+      {
+        "code": "002790",
+        "name": "아모레퍼시픽홀딩스",
+        "before": "WATCH",
+        "after": "REVIEW",
+        "price_state": "NEAR_ENTRY",
+        "risk_missing": [
+          "HALT_UNVERIFIED",
+          "MANAGEMENT_UNVERIFIED",
+          "LIQUIDATION_UNVERIFIED",
+          "DELISTED_UNVERIFIED",
+          "DELISTING_RISK_UNVERIFIED",
+          "AUDIT_OPINION_UNVERIFIED",
+          "GOING_CONCERN_UNVERIFIED",
+          "CAPITAL_IMPAIRMENT_UNVERIFIED",
+          "INSOLVENCY_UNVERIFIED",
+          "RIGHTS_UNVERIFIED"
+        ]
+      },
+      {
+        "code": "086280",
+        "name": "현대글로비스",
+        "before": "WATCH",
+        "after": "REVIEW",
+        "price_state": "NEAR_ENTRY",
+        "risk_missing": [
+          "HALT_UNVERIFIED",
+          "MANAGEMENT_UNVERIFIED",
+          "LIQUIDATION_UNVERIFIED",
+          "DELISTED_UNVERIFIED",
+          "DELISTING_RISK_UNVERIFIED",
+          "AUDIT_OPINION_UNVERIFIED",
+          "GOING_CONCERN_UNVERIFIED",
+          "CAPITAL_IMPAIRMENT_UNVERIFIED",
+          "INSOLVENCY_UNVERIFIED",
+          "RIGHTS_UNVERIFIED"
+        ]
+      }
+    ],
+    "retained_bands": [
+      {
+        "code": "002790",
+        "name": "아모레퍼시픽홀딩스",
+        "band": [
+          28050,
+          28550
+        ],
+        "stop": 27550,
+        "r1": 29500,
+        "r2": null,
+        "entry_valid_until": null,
+        "historical_only": true
+      },
+      {
+        "code": "009450",
+        "name": "경동나비엔",
+        "band": [
+          61300,
+          62300
+        ],
+        "stop": 60200,
+        "r1": 66500,
+        "r2": null,
+        "entry_valid_until": null,
+        "historical_only": true
+      },
+      {
+        "code": "086280",
+        "name": "현대글로비스",
+        "band": [
+          210000,
+          214000
+        ],
+        "stop": 205000,
+        "r1": 223500,
+        "r2": null,
+        "entry_valid_until": null,
+        "historical_only": true
+      }
+    ],
+    "growth_count": 27,
+    "growth_non_cumulative": [],
+    "growth_ref_parity": 27,
+    "ranking_growth_count": 0,
+    "full_ranking_count": 0,
+    "approved_count": 0,
+    "sector_count": 0
+  },
+  "guard": {
+    "decision": "HOLD",
+    "fresh_entry_count": 0,
+    "expiry_original": "2026-12-18T15:30:00+09:00",
+    "no_executable_prices": "Display retained CI bands as expired historical only; carry no entry, stop or targets into the executable layer.",
+    "trade_approved": false,
+    "delivery_authorized": false
+  },
+  "sector": {
+    "status": "DATA_PENDING",
+    "missing": "20261215, 20261216, 20261217 KOSPI and KOSDAQ official 12025 exports",
+    "score": null
+  },
+  "growth": {
+    "scope": "NINE_MONTH_CUMULATIVE_RESEARCH_REFERENCE_ONLY",
+    "unscored": 4,
+    "recalculated_by_dots": false
+  },
+  "holding_period_verified": false,
+  "comparison_code": "import json,zipfile,hashlib\nfrom pathlib import Path\nfrom collections import Counter\np=Path('actual.zip')\nassert hashlib.sha256(p.read_bytes()).hexdigest()=='da5fad9167b0fe1574b6c54bb35511474c257d0e1de95246e2ef0c766805f207'\nwith zipfile.ZipFile(p) as z:\n assert z.testzip() is None and z.namelist()==['actual_classification.json']\n b=z.read('actual_classification.json')\nj=json.loads(b); rows=j['candidate_disposition']\nbasis={x['code']:x for x in json.loads(Path('baseline.json').read_text())}\nassert len(rows)==len(basis)==31 and set(basis)=={r['code'] for r in rows}\nassert all(r['close']==basis[r['code']]['close'] for r in rows)\nassert j['decision']=='HOLD' and j['trade_approved'] is j['delivery_authorized'] is False and not j['signal_active'] and not j['top']\nassert j['official_sector_certified'] is False and all(r['entry_valid_until'] is None and r.get('trade_approved') is not True and r.get('delivery_authorized') is not True for r in rows)\nassert all(r['research_score']['components']['sector'] is None for r in rows)\ngrowth=[]; ranks=[]; changed=[]; prices=[]\nfor x in rows:\n a=basis[x['code']]; g=x['research_score']['components']['growth']\n if g is not None: growth.append([x['code'],g,a['growth'],x.get('source_growth',{}).get('score_period')])\n r=x['ranking_score']['components']['growth']\n if r is not None:ranks.append([x['code'],r])\n if a['bucket']!=x['bucket']:changed.append(dict(code=x['code'],name=x['name'],before=a['bucket'],after=x['bucket'],price_state=x['price_state'],risk_missing=x['core_risk_reasons']))\n if x['band'] is not None:prices.append(dict(code=x['code'],name=x['name'],band=x['band'],stop=x['stop'],r1=x['r1'],r2=x['r2'],entry_valid_until=x['entry_valid_until'],historical_only=True))\nprint(json.dumps(dict(asof=j['asof'],counts=j['disposition_counts'],decision=j['decision'],source_complete=j['source_complete'],active=j['signal_active'],\n artifact_json_sha256=hashlib.sha256(b).hexdigest(),verified_rows=len(rows),close_match_count=len(rows),changed=changed,retained_bands=prices,\n growth_count=len(growth),growth_non_cumulative=[v for v in growth if v[3]!='NINE_MONTH_CUMULATIVE'],growth_ref_parity=sum(v[2] is not None and abs(v[1]-v[2])<=.001 for v in growth),ranking_growth_count=len(ranks),\n full_ranking_count=sum(x['ranking_score']['full_score'] is not None for x in rows),approved_count=0,sector_count=0),ensure_ascii=False))\n"
+}
