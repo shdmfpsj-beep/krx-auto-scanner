@@ -1,0 +1,341 @@
+{
+  "schema": "DOTS_RECOVERY_AB_RESEARCH_V1",
+  "source_artifact": 17293847010,
+  "source_sha256": "deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988",
+  "prior_source_artifact": 16614986547,
+  "prior_source_sha256": "4d8d1da6af09e837ff794f6c48696635e138f06e702aa40a6b4cb5a598f15cd7",
+  "asof": "20261218",
+  "signals_by_date_universe": {
+    "20261211": 2521,
+    "20261214": 2521,
+    "20261215": 2522,
+    "20261216": 2524,
+    "20261217": 2528
+  },
+  "stats": {
+    "native_technical": {
+      "signals": 14,
+      "opening_scenarios": 1,
+      "windows": {
+        "5": {
+          "n": 1,
+          "mean_gross_pct": 2.2298,
+          "stop_count": 0
+        },
+        "10": {
+          "n": 0,
+          "mean_gross_pct": null,
+          "stop_count": 0
+        },
+        "20": {
+          "n": 0,
+          "mean_gross_pct": null,
+          "stop_count": 0
+        }
+      }
+    },
+    "same_pool_support_recovery": {
+      "signals": 2,
+      "opening_scenarios": 0,
+      "windows": {
+        "5": {
+          "n": 0,
+          "mean_gross_pct": null,
+          "stop_count": 0
+        },
+        "10": {
+          "n": 0,
+          "mean_gross_pct": null,
+          "stop_count": 0
+        },
+        "20": {
+          "n": 0,
+          "mean_gross_pct": null,
+          "stop_count": 0
+        }
+      }
+    }
+  },
+  "decision": "HOLD",
+  "research_only": true,
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "limits": [
+    "exact 60-session warmup; only archive-backed horizons included",
+    "technical only; business-sector and comparable finance coverage not certified; existing name exclusions are applied",
+    "one common 20-session candidate cooldown for both arms",
+    "opening scenarios, not fills; no costs; missing forward bars truncate horizons",
+    "exploratory rule, not independent confirmation"
+  ],
+  "rows": [
+    {
+      "signal": "20261211",
+      "market": "KOSPI",
+      "code": "439260",
+      "name": "대한조선",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        37300,
+        38100
+      ],
+      "stop": 36200,
+      "next_open": 39400.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261211",
+      "market": "KOSPI",
+      "code": "005300",
+      "name": "롯데칠성",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        102300,
+        103700
+      ],
+      "stop": 100700,
+      "next_open": 106700.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261211",
+      "market": "KOSPI",
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        135500,
+        137700
+      ],
+      "stop": 130900,
+      "next_open": 142300.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261211",
+      "market": "KOSPI",
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        28050,
+        28550
+      ],
+      "stop": 27500,
+      "next_open": 29200.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261211",
+      "market": "KOSPI",
+      "code": "039130",
+      "name": "하나투어",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        29200,
+        30100
+      ],
+      "stop": 28600,
+      "next_open": 31800.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261211",
+      "market": "KOSPI",
+      "code": "011210",
+      "name": "현대위아",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        48950,
+        50600
+      ],
+      "stop": 48100,
+      "next_open": 51700.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261211",
+      "market": "KOSDAQ",
+      "code": "473980",
+      "name": "노머스",
+      "recovered": false,
+      "opening_state": "OPEN_IN_BAND_SCENARIO",
+      "range": [
+        11520,
+        11730
+      ],
+      "stop": 11150,
+      "next_open": 11660.0,
+      "windows": {
+        "5": {
+          "pct": 2.2298,
+          "stop": false
+        },
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261214",
+      "market": "KOSPI",
+      "code": "097950",
+      "name": "CJ제일제당",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        184700,
+        187700
+      ],
+      "stop": 181100,
+      "next_open": 189400.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261214",
+      "market": "KOSPI",
+      "code": "013580",
+      "name": "계룡건설",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        27300,
+        27850
+      ],
+      "stop": 26500,
+      "next_open": 27900.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261214",
+      "market": "KOSPI",
+      "code": "0126Z0",
+      "name": "삼성에피스홀딩스",
+      "recovered": true,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        362000,
+        369000
+      ],
+      "stop": 351000,
+      "next_open": 384000.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261214",
+      "market": "KOSPI",
+      "code": "086280",
+      "name": "현대글로비스",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        210000,
+        214000
+      ],
+      "stop": 205000,
+      "next_open": 215000.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261214",
+      "market": "KOSDAQ",
+      "code": "035900",
+      "name": "JYP Ent.",
+      "recovered": true,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        45850,
+        47000
+      ],
+      "stop": 44650,
+      "next_open": 48600.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261215",
+      "market": "KOSDAQ",
+      "code": "122870",
+      "name": "와이지엔터테인먼트",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        46600,
+        47200
+      ],
+      "stop": 44850,
+      "next_open": 48550.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    },
+    {
+      "signal": "20261217",
+      "market": "KOSPI",
+      "code": "009450",
+      "name": "경동나비엔",
+      "recovered": false,
+      "opening_state": "NOT_SIMULATED_AS_FILLED",
+      "range": [
+        61300,
+        62300
+      ],
+      "stop": 60200,
+      "next_open": 64200.0,
+      "windows": {
+        "5": null,
+        "10": null,
+        "20": null
+      }
+    }
+  ]
+}
