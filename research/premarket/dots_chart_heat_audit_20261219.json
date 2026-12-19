@@ -1,0 +1,831 @@
+{
+  "schema": "DOTS_DEC17_CHART_COVERAGE_AND_HEAT_AUDIT_V1",
+  "asof": "20261217",
+  "run": 50418013776,
+  "artifacts": {
+    "classification": 17279164826,
+    "intake": 17223091012,
+    "price": 17200497416
+  },
+  "technical_engine_commit": "d61f0912dba95361e2ab8a04149a0114b6c8c1d9",
+  "scope": "existing archive, first 31 cohort, no classifier replay and no growth recalculation",
+  "thresholds_unchanged": {
+    "return20_gt_pct": 35,
+    "distance_ma20_gt_pct": 8,
+    "rvol_gt_multiple": 4
+  },
+  "counts": {
+    "NATIVE_GEOMETRY_RESEARCH_SCORED": 3,
+    "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY": 7,
+    "INDEPENDENT_NO_NATIVE_ROW": 12,
+    "NATIVE_NO_VALID_GEOMETRY": 7,
+    "NATIVE_NO_VALID_GEOMETRY_HISTORICAL_REFERENCE_ONLY": 2
+  },
+  "heat_thresholds_hit_overlapping": {
+    "distance_ma20": 6,
+    "return20": 1,
+    "rvol": 1
+  },
+  "findings": {
+    "chart_null_count": 28,
+    "unscored_with_expired_reference": 9,
+    "heat_excluded_count": 7,
+    "heat_excluded_without_historical_range": 6,
+    "heat_excluded_historical_range_above": 1,
+    "ui_note": "Separate price overextension and unusually high turnover; show RVOL-only CJ CGV as abnormal volume, not rising-price overextension. No eligibility or weight changes.",
+    "performance": "NOT_ESTABLISHED_NO_RETROSPECTIVE_HOLDING_CLAIM"
+  },
+  "rows": [
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "classification": "REVIEW",
+      "chart_scope": "NATIVE_GEOMETRY_RESEARCH_SCORED",
+      "chart_score": 20.825,
+      "technical_reasons": [],
+      "close": 28750,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.028622540250447193,
+        "distance_ma20": -0.006221914967162068,
+        "rvol": 0.8267471095393393
+      },
+      "historical_reference_only": {
+        "low": 28050,
+        "high": 28550,
+        "stop": 27550,
+        "r1": 29500,
+        "r2": null,
+        "risk_pct": 3.502626970227671,
+        "r1_headroom_pct": 3.327495621716281,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "002840",
+      "name": "미원상사",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [],
+      "close": 141000,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.23144104803493448,
+        "distance_ma20": 0.04727596835889636,
+        "rvol": 0.6544605692428844
+      },
+      "historical_reference_only": {
+        "low": 138700,
+        "high": 141900,
+        "stop": 136100,
+        "r1": 143400,
+        "r2": null,
+        "risk_pct": 4.08738548273432,
+        "r1_headroom_pct": 1.0570824524312794,
+        "above_band": false,
+        "within_band": true,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "002900",
+      "name": "TYM",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 6700,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": -0.08967391304347827,
+        "distance_ma20": -0.0451079598090216,
+        "rvol": 0.3875559690365337
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "005430",
+      "name": "한국공항",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 97900,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": -0.1266726137377342,
+        "distance_ma20": -0.04525063389896622,
+        "rvol": 0.6617367052431916
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "007340",
+      "name": "DN오토모티브",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "RESISTANCE_AT_OR_BELOW_ENTRY",
+        "RECOVERY_PENDING"
+      ],
+      "close": 45000,
+      "heat_causes": [
+        "distance_ma20"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": 0.17340286831812257,
+        "distance_ma20": 0.09977393535773205,
+        "rvol": 0.5826725480724492
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_GEOMETRY_RESEARCH_SCORED",
+      "chart_score": 16.371,
+      "technical_reasons": [],
+      "close": 64200,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.04220779220779214,
+        "distance_ma20": 0.014698909435751473,
+        "rvol": 0.591167086777952
+      },
+      "historical_reference_only": {
+        "low": 61300,
+        "high": 62300,
+        "stop": 60200,
+        "r1": 66500,
+        "r2": null,
+        "risk_pct": 3.3707865168539324,
+        "r1_headroom_pct": 6.741573033707859,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "010170",
+      "name": "대한광통신",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "close": 15010,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.05259467040673216,
+        "distance_ma20": 0.020324926925429976,
+        "rvol": 0.5258950325648328
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "011200",
+      "name": "HMM",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [],
+      "close": 22900,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.015521064301552201,
+        "distance_ma20": -0.006399826445384504,
+        "rvol": 0.6645783602815173
+      },
+      "historical_reference_only": {
+        "low": 21850,
+        "high": 22500,
+        "stop": 21400,
+        "r1": 24850,
+        "r2": null,
+        "risk_pct": 4.888888888888889,
+        "r1_headroom_pct": 10.444444444444434,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "012030",
+      "name": "DB",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 2140,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": -0.11387163561076608,
+        "distance_ma20": -0.10347716799329698,
+        "rvol": 3.448906203920368
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "013580",
+      "name": "계룡건설",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "STOP_STRUCTURE_INVALID",
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING"
+      ],
+      "close": 26350,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.015414258188824581,
+        "distance_ma20": -0.0316060271958839,
+        "rvol": 0.577050497898612
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "030190",
+      "name": "NICE평가정보",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 18040,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.08218356328734244,
+        "distance_ma20": 0.04205175600739364,
+        "rvol": 1.0297032837394051
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING"
+      ],
+      "close": 5800,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.04504504504504503,
+        "distance_ma20": 0.017008591969138953,
+        "rvol": 0.35594459842313136
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "039490",
+      "name": "키움증권",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "close": 232500,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.19475847893114073,
+        "distance_ma20": 0.039849724942975895,
+        "rvol": 0.491067421311085
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "053300",
+      "name": "한국정보인증",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 9230,
+      "heat_causes": [
+        "return20",
+        "distance_ma20"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": 0.6511627906976745,
+        "distance_ma20": 0.1968360995850622,
+        "rvol": 0.4738057503150276
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "close": 2520,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.08387096774193559,
+        "distance_ma20": 0.053291536050156685,
+        "rvol": 0.34942705231352994
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "close": 136800,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.09265175718849838,
+        "distance_ma20": -0.04795044888301203,
+        "rvol": 0.7091814196661085
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "079160",
+      "name": "CJ CGV",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_INVALIDATED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 4760,
+      "heat_causes": [
+        "rvol"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": -0.10694183864915574,
+        "distance_ma20": -0.1160631383472609,
+        "rvol": 6.317049276206853
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "classification": "REVIEW",
+      "chart_scope": "NATIVE_GEOMETRY_RESEARCH_SCORED",
+      "chart_score": 21.234,
+      "technical_reasons": [],
+      "close": 216500,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.06388206388206386,
+        "distance_ma20": 0.03506800851002789,
+        "rvol": 0.7216267286244785
+      },
+      "historical_reference_only": {
+        "low": 210000,
+        "high": 214000,
+        "stop": 205000,
+        "r1": 223500,
+        "r2": null,
+        "risk_pct": 4.205607476635514,
+        "r1_headroom_pct": 4.439252336448596,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "086670",
+      "name": "비엠티",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "RESISTANCE_AT_OR_BELOW_ENTRY",
+        "RECOVERY_PENDING"
+      ],
+      "close": 17970,
+      "heat_causes": [
+        "distance_ma20"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": 0.09439707673568809,
+        "distance_ma20": 0.08583340886431623,
+        "rvol": 0.320306823951437
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [],
+      "close": 138100,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": -0.03087719298245617,
+        "distance_ma20": -0.02454529401377359,
+        "rvol": 0.5211469795267061
+      },
+      "historical_reference_only": {
+        "low": 135500,
+        "high": 138300,
+        "stop": 131400,
+        "r1": 143400,
+        "r2": 151100,
+        "risk_pct": 4.989154013015185,
+        "r1_headroom_pct": 3.6876355748373113,
+        "above_band": false,
+        "within_band": true,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "close": 31250,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.031353135313531455,
+        "distance_ma20": 0.03924176920518785,
+        "rvol": 0.9603647170353959
+      },
+      "historical_reference_only": {
+        "low": 28400,
+        "high": 28900,
+        "stop": 27500,
+        "r1": 33600,
+        "r2": null,
+        "risk_pct": 4.844290657439446,
+        "r1_headroom_pct": 16.262975778546718,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "103590",
+      "name": "일진전기",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "close": 64600,
+      "heat_causes": [
+        "distance_ma20"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": 0.1515151515151516,
+        "distance_ma20": 0.08873346254318704,
+        "rvol": 0.6086167109763244
+      },
+      "historical_reference_only": {
+        "low": 58200,
+        "high": 58800,
+        "stop": 55900,
+        "r1": 69500,
+        "r2": null,
+        "risk_pct": 4.931972789115647,
+        "r1_headroom_pct": 18.197278911564617,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "108490",
+      "name": "로보티즈",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "close": 272500,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.07283464566929143,
+        "distance_ma20": -0.03274469784364187,
+        "rvol": 0.347446363630851
+      },
+      "historical_reference_only": {
+        "low": 252500,
+        "high": 254500,
+        "stop": 242000,
+        "r1": 299500,
+        "r2": null,
+        "risk_pct": 4.911591355599215,
+        "r1_headroom_pct": 17.681728880157177,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "122640",
+      "name": "예스티",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 30650,
+      "heat_causes": [
+        "distance_ma20"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": 0.24593495934959342,
+        "distance_ma20": 0.2355134535926635,
+        "rvol": 2.9825811141214564
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "140430",
+      "name": "카티스",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "EMPTY_EXECUTABLE_INTERSECTION",
+        "RECOVERY_PENDING"
+      ],
+      "close": 2550,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.06029106029106024,
+        "distance_ma20": -0.022426682001150056,
+        "rvol": 0.14730793636307016
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "190510",
+      "name": "나무가",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "close": 19230,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.16616130988477873,
+        "distance_ma20": 0.046217458719838955,
+        "rvol": 0.2556042934244305
+      },
+      "historical_reference_only": {
+        "low": 17310,
+        "high": 17510,
+        "stop": 16640,
+        "r1": 21950,
+        "r2": null,
+        "risk_pct": 4.9685893774985725,
+        "r1_headroom_pct": 25.356938892061677,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [],
+      "close": 75100,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": -0.06007509386733412,
+        "distance_ma20": -0.034083601286173604,
+        "rvol": 0.5912682023474867
+      },
+      "historical_reference_only": {
+        "low": 72500,
+        "high": 74100,
+        "stop": 70400,
+        "r1": 79400,
+        "r2": 83200,
+        "risk_pct": 4.993252361673414,
+        "r1_headroom_pct": 7.1524966261808265,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "280360",
+      "name": "롯데웰푸드",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW_HISTORICAL_REFERENCE_ONLY",
+      "chart_score": null,
+      "technical_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "close": 144200,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.03443328550932567,
+        "distance_ma20": 0.045041127658803415,
+        "rvol": 0.7764091591395694
+      },
+      "historical_reference_only": {
+        "low": 124100,
+        "high": 125300,
+        "stop": 119100,
+        "r1": 153000,
+        "r2": null,
+        "risk_pct": 4.948124501197127,
+        "r1_headroom_pct": 22.106943335993613,
+        "above_band": true,
+        "within_band": false,
+        "expiry": "2026-12-18T15:30:00+09:00",
+        "status": "EXPIRED_RESEARCH_ONLY"
+      },
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "298050",
+      "name": "HS효성첨단소재",
+      "classification": "EXCLUDED",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "NO_CONFIRMED_R1"
+      ],
+      "close": 186700,
+      "heat_causes": [
+        "distance_ma20"
+      ],
+      "pre_signal_heat_metrics": {
+        "return20": 0.15175817396668734,
+        "distance_ma20": 0.0812532576591185,
+        "rvol": 0.9948249921465535
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "classification": "WATCH",
+      "chart_scope": "INDEPENDENT_NO_NATIVE_ROW",
+      "chart_score": null,
+      "technical_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "close": 39400,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.05630026809651478,
+        "distance_ma20": 0.025507548152004178,
+        "rvol": 0.8101564549741642
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    },
+    {
+      "code": "462870",
+      "name": "시프트업",
+      "classification": "WATCH",
+      "chart_scope": "NATIVE_NO_VALID_GEOMETRY",
+      "chart_score": null,
+      "technical_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "close": 28250,
+      "heat_causes": [],
+      "pre_signal_heat_metrics": {
+        "return20": 0.04629629629629628,
+        "distance_ma20": 0.01783462439200134,
+        "rvol": 0.8113868814829179
+      },
+      "historical_reference_only": null,
+      "current_fillable_entry": null,
+      "trade_approved": false
+    }
+  ],
+  "sector_score_status": "DATA_PENDING",
+  "decision": "HOLD",
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "reproduction_python": "from collections import Counter\nfrom statistics import mean\nimport json,zipfile,re,hashlib\nfrom pathlib import Path\n\npins={'actual.zip':'da5fad9167b0fe1574b6c54bb35511474c257d0e1de95246e2ef0c766805f207',\n'intake.zip':'17b3887603967ddd5b01d36bc4da99c41581bf737edd52f9a1d28d09462e6f8c',\n'raw.zip':'cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68'}\nfor p,s in pins.items():\n assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==s\ndef read(f,k):\n with zipfile.ZipFile(f) as z:\n  assert z.testzip() is None\n  return json.loads(z.read(k))\na=read('actual.zip','actual_classification.json')\nd=read('intake.zip','intake.json')\nassert a['asof']==d['asof']=='20261217' and a['decision']=='HOLD' and a['trade_approved'] is False\nsrc={r['code']:r for r in d['rows']}\nrows=a['candidate_disposition']\nassert len(rows)==len(src)==31 and set(src)=={r['code'] for r in rows}\nbars={c:[] for c in src}\nwith zipfile.ZipFile('raw.zip') as z:\n n=sorted(k for k in z.namelist() if re.fullmatch(r'krx_live_attempt/(stk|ksq)_bydd_trd_\\d{8}\\.json',k))\n days=sorted({k[-13:-5] for k in n})\n assert len(days)==60 and days[-1]=='20261217'\n for k in n:\n  day=k[-13:-5]\n  if day not in days[-21:]:continue\n  for b in json.loads(z.read(k))['OutBlock_1']:\n   if b['ISU_CD'] in src:\n    def num(key):return int(str(b[key]).replace(',',''))\n    bars[b['ISU_CD']].append((day,num('TDD_CLSPRC'),num('ACC_TRDVOL')))\nlimits={'return20':.35,'distance_ma20':.08,'rvol':4}\nout=[];cats=Counter();heat_counts=Counter()\nfor r in rows:\n c=r['code'];v=src[c];t=v.get('technical') or {};g=v.get('growth') or {}\n hist=(g.get('reference_geometry') or None)\n scores=r['research_score']['components']\n missing=scores['structure'] is None\n group=('NATIVE_GEOMETRY_RESEARCH_SCORED' if not missing else 'NATIVE_NO_VALID_GEOMETRY' if t else 'INDEPENDENT_NO_NATIVE_ROW')\n if missing and hist:group+='_HISTORICAL_REFERENCE_ONLY'\n cats[group]+=1\n bs=[(p,vol) for _,p,vol in sorted(bars[c])]\n assert len(bs)==21 and len(set(k for k,_,_ in bars[c]))==21 and bs[-1][0]==r['close']\n p,vol=bs[-1]\n m={'return20':p/bs[0][0]-1,'distance_ma20':p/mean(z[0] for z in bs[-20:])-1,'rvol':vol/mean(z[1] for z in bs[:-1])}\n hits=[k for k,x in m.items() if x>limits[k]]\n ex='OVERHEAT_OR_UNVERIFIED' in r['veto_reasons']\n assert bool(hits)==ex,(c,hits,r['veto_reasons'])\n if ex:heat_counts.update(hits)\n out.append(dict(code=c,name=r['name'],classification=r['bucket'],chart_scope=group,chart_score=scores['structure'],\n   technical_reasons=t.get('diagnostic_reasons') or t.get('rejection_reasons') or g.get('nextgen_reasons') or [],\n   close=p,heat_causes=hits,pre_signal_heat_metrics=m,historical_reference_only=hist,\n   current_fillable_entry=None,trade_approved=False))\nassert sum(v for k,v in cats.items() if k!='NATIVE_GEOMETRY_RESEARCH_SCORED')==28\nassert sum(bool(r['heat_causes']) for r in out)==7 and all(r['entry_valid_until'] is None for r in rows)\nprint(json.dumps(dict(groups=dict(cats),heat_counts=dict(heat_counts),rows=out),ensure_ascii=False,allow_nan=False))\n"
+}
