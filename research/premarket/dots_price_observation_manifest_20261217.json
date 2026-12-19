@@ -1,0 +1,532 @@
+{
+  "schema": "DOTS_DEC17_COHORT_PRICE_OBSERVATION_V1",
+  "signal_asof": "20261217",
+  "prepared_kst_date": "2026-12-19",
+  "scope": "RETROSPECTIVE_DIAGNOSTIC_PRICE_OBSERVATIONS_ONLY_NOT_PROSPECTIVELY_REGISTERED_FOR_DEC18",
+  "classification_artifact": 17279164826,
+  "source_artifact": 17200497416,
+  "next_session_number_one": "2026-12-18",
+  "weights": {
+    "chart": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "counts": {
+    "OVERLAP": 9,
+    "INDEPENDENT_GROWTH_WATCH": 19,
+    "TECHNICAL_ONLY": 3
+  },
+  "registries": {
+    "selection_matches": 0,
+    "followup_matches": 0,
+    "join_keys": [
+      "ticker",
+      "signal_asof"
+    ],
+    "audit_ref": "5ab973861ff86297d8464ddef122c7eb769987f5"
+  },
+  "horizons": [
+    {
+      "horizon": 5,
+      "expected_session": "2026-12-24",
+      "earliest_source_check_kst": "2026-12-25T08:00:00+09:00",
+      "status": "NOT_MATURED",
+      "certified": false
+    },
+    {
+      "horizon": 10,
+      "expected_session": "2027-01-05",
+      "earliest_source_check_kst": "2027-01-06T08:00:00+09:00",
+      "status": "NOT_MATURED",
+      "certified": false
+    },
+    {
+      "horizon": 20,
+      "expected_session": "2027-01-19",
+      "earliest_source_check_kst": "2027-01-20T08:00:00+09:00",
+      "status": "NOT_MATURED",
+      "certified": false
+    }
+  ],
+  "measurement": {
+    "reference": "frozen signal close",
+    "metric": "100 * (same-basis certified target-close / signal-close - 1), only where both ends and corporate-action continuity are verified",
+    "on_missing_price_or_scope_after_horizon": "SOURCE_PENDING",
+    "execution_status": "NO_ELIGIBLE_ENTRY",
+    "separate_from_trade_results": true
+  },
+  "latest_restore_note": "FDR-dependent prefetch/restore lacks dated archive. Does not establish failure of official KRX publication.",
+  "official_sector": "DATA_PENDING",
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "decision": "HOLD",
+  "rows": [
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "market": "KOSPI",
+      "cohort": "OVERLAP",
+      "reference_close": 28750,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "002840",
+      "name": "미원상사",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 141000,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "002900",
+      "name": "TYM",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 6700,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "005430",
+      "name": "한국공항",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 97900,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "007340",
+      "name": "DN오토모티브",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 45000,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "market": "KOSPI",
+      "cohort": "OVERLAP",
+      "reference_close": 64200,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "010170",
+      "name": "대한광통신",
+      "market": "KOSDAQ",
+      "cohort": "OVERLAP",
+      "reference_close": 15010,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "011200",
+      "name": "HMM",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 22900,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "012030",
+      "name": "DB",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 2140,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "013580",
+      "name": "계룡건설",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 26350,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "030190",
+      "name": "NICE평가정보",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 18040,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "market": "KOSDAQ",
+      "cohort": "OVERLAP",
+      "reference_close": 5800,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "039490",
+      "name": "키움증권",
+      "market": "KOSPI",
+      "cohort": "TECHNICAL_ONLY",
+      "reference_close": 232500,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "053300",
+      "name": "한국정보인증",
+      "market": "KOSDAQ",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 9230,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "market": "KOSPI",
+      "cohort": "OVERLAP",
+      "reference_close": 2520,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "market": "KOSPI",
+      "cohort": "TECHNICAL_ONLY",
+      "reference_close": 136800,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "079160",
+      "name": "CJ CGV",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 4760,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "market": "KOSPI",
+      "cohort": "OVERLAP",
+      "reference_close": 216500,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "086670",
+      "name": "비엠티",
+      "market": "KOSDAQ",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 17970,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 138100,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "market": "KOSDAQ",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 31250,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "103590",
+      "name": "일진전기",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 64600,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "108490",
+      "name": "로보티즈",
+      "market": "KOSDAQ",
+      "cohort": "OVERLAP",
+      "reference_close": 272500,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "122640",
+      "name": "예스티",
+      "market": "KOSDAQ",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 30650,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "140430",
+      "name": "카티스",
+      "market": "KOSDAQ",
+      "cohort": "TECHNICAL_ONLY",
+      "reference_close": 2550,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "190510",
+      "name": "나무가",
+      "market": "KOSDAQ",
+      "cohort": "OVERLAP",
+      "reference_close": 19230,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "market": "KOSDAQ",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 75100,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "280360",
+      "name": "롯데웰푸드",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 144200,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "298050",
+      "name": "HS효성첨단소재",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 186700,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "market": "KOSPI",
+      "cohort": "INDEPENDENT_GROWTH_WATCH",
+      "reference_close": 39400,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    },
+    {
+      "code": "462870",
+      "name": "시프트업",
+      "market": "KOSPI",
+      "cohort": "OVERLAP",
+      "reference_close": 28250,
+      "eligible_entry": false,
+      "evidenced_fill": false,
+      "price_observation_pct": {
+        "5": null,
+        "10": null,
+        "20": null
+      },
+      "strategy_return_pct": null
+    }
+  ]
+}
