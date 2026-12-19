@@ -76,6 +76,8 @@ def main():
     if pool['asof']!=day or pool['source_id']!=pin: raise ValueError('pool identity')
     native={x['code']:x for x in pool['candidates']}
     if len(native)!=len(pool['candidates']): raise ValueError('duplicate native')
+    from dots_feed import sync
+    sync(day,key,pin,tech)
     grow,sectors=overlays(day,pin,key)
     if grow:
         from chat_finance_compat import WEIGHTS
@@ -93,7 +95,6 @@ def main():
     Path('intake.json').write_text(json.dumps(ctx,ensure_ascii=False,allow_nan=False))
     from reuse import completed
     if completed(ctx): return
-    if read(Path(__file__).with_name("request.json"))["request"]==3 and day=="20261218": raise ValueError("Reuse probe failed; do not reclassify")
     import classify_daily
     classify_daily.run(ctx)
     with zipfile.ZipFile('classified.zip','w') as z: z.write('actual_classification.json')

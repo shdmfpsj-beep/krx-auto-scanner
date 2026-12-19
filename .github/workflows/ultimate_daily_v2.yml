@@ -73,7 +73,24 @@ jobs:
             /receipts/c3_top5_daily/
             /reports/c3_paper/paper_ledger.json
           sparse-checkout-cone-mode: false
+      - name: Verify recovery and DOTS inputs on installation
+        if: github.run_attempt == 1 && startsWith(github.event.head_commit.message, '[install-v2]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17293847010/zip > fixture.zip
+          python "$D/outage_test.py"
+          python "$D/dots_feed.py"
+      - name: Select daily execution
+        id: mode
+        run: |
+          if [[ "${{ github.run_attempt == 1 && startsWith(github.event.head_commit.message, '[install-v2]') }}" == true ]]; then
+            echo '설치 점검 완료 · 다음 거래일에는 Re-run all jobs로 무발송 실행' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'daily=true' >> "$GITHUB_OUTPUT"
+          fi
       - id: source
+        if: steps.mode.outputs.daily == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
@@ -91,6 +108,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - id: pool
+        if: steps.mode.outputs.daily == 'true'
         name: Calculate technical pool
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,20 +118,21 @@ jobs:
           echo "HISTORY_SHA=$(git -C history rev-parse HEAD)" >> "$GITHUB_ENV"
           python "$D/pipeline.py" technical
       - uses: actions/upload-artifact@v4
-        if: steps.pool.outputs.cached == ''
+        if: steps.mode.outputs.daily == 'true' && steps.pool.outputs.cached == ''
         id: tech
         with:
           name: ultimate-technical-${{ github.run_id }}-${{ github.run_attempt }}
           path: tech/
           if-no-files-found: error
       - id: finish
+        if: steps.mode.outputs.daily == 'true'
         name: Classify and render without delivery
         env:
           GH_TOKEN: ${{ github.token }}
           TECH_ID: ${{ steps.pool.outputs.cached || steps.tech.outputs.artifact-id }}
         run: python "$D/pipeline.py" render
       - uses: actions/upload-artifact@v4
-        if: steps.finish.outputs.cached == ''
+        if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
         with:
           name: ultimate-mobile-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
