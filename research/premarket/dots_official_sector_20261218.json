@@ -1,0 +1,49 @@
+{
+  "schema": "DOTS_DAILY_OFFICIAL_SECTOR_V1",
+  "asof": "20261218",
+  "source_artifact": 17293847010,
+  "source_sha256": "deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988",
+  "status": "DATA_PENDING",
+  "score": null,
+  "scope": "No certified same-date KRX 12025 membership in available sources; empty rows mean unknown, not score zero or no leading industry.",
+  "required_market_day_exports": 80,
+  "missing_market_day_exports": [
+    {
+      "date": "20261215",
+      "market": "KOSPI"
+    },
+    {
+      "date": "20261215",
+      "market": "KOSDAQ"
+    },
+    {
+      "date": "20261216",
+      "market": "KOSPI"
+    },
+    {
+      "date": "20261216",
+      "market": "KOSDAQ"
+    },
+    {
+      "date": "20261217",
+      "market": "KOSPI"
+    },
+    {
+      "date": "20261217",
+      "market": "KOSDAQ"
+    },
+    {
+      "date": "20261218",
+      "market": "KOSPI"
+    },
+    {
+      "date": "20261218",
+      "market": "KOSDAQ"
+    }
+  ],
+  "prior_coverage_audit": "da7530801e12233c4445c143a934ca08dcecca21",
+  "basis": "existing 40-session same-market peer specification; no date substitution",
+  "rows": [],
+  "trade_approved": false,
+  "delivery_authorized": false
+}
