@@ -1,0 +1,51 @@
+{
+  "status": "REPRODUCED",
+  "chat_commit": "200d20512897b8b5502c5c722322d70347e42994",
+  "synthetic_only": true,
+  "defect": "STOP_ON_HORIZON_LAST_CLOSE_SUBSTITUTES_UNEXECUTABLE_CLOSE_FOR_NEXT_OPEN",
+  "suggested_contract": "Load N+1 when available; if stop is first observed at N close, show close mark separately and price liquidation at the next open, or mark liquidation pending.",
+  "outcomes": {
+    "5": {
+      "existing": {
+        "close_stop": true,
+        "exit_basis": "HORIZON_CLOSE",
+        "gross_pct": -5.0,
+        "high_reached_10": false,
+        "high_reached_20": false
+      },
+      "expected_liquidation": {
+        "pct": -10.0,
+        "stop": true
+      },
+      "next_open_missing": null
+    },
+    "10": {
+      "existing": {
+        "close_stop": true,
+        "exit_basis": "HORIZON_CLOSE",
+        "gross_pct": -5.0,
+        "high_reached_10": false,
+        "high_reached_20": false
+      },
+      "expected_liquidation": {
+        "pct": -10.0,
+        "stop": true
+      },
+      "next_open_missing": null
+    },
+    "20": {
+      "existing": {
+        "close_stop": true,
+        "exit_basis": "HORIZON_CLOSE",
+        "gross_pct": -5.0,
+        "high_reached_10": false,
+        "high_reached_20": false
+      },
+      "expected_liquidation": {
+        "pct": -10.0,
+        "stop": true
+      },
+      "next_open_missing": null
+    }
+  }
+}
