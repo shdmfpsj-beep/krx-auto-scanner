@@ -1,0 +1,71 @@
+name: Chat split classification research
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths:
+      - '.github/workflows/chat_split_classify.yml'
+      - 'research/premarket/chat_split_classify.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/chat_finance_compat.py
+            /research/premarket/chat_split_classify.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
+          path: pinned-work
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/c3_*.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 81d4e3c6d634ed0050acc856a4415f4f8d5a3571
+          path: pinned-dots
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.2.6 exchange-calendars==4.13.2 requests PyYAML matplotlib pillow
+      - name: Retrieve pinned research artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/17200497416/zip > raw.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/17223091012/zip > intake.zip
+          echo 'cf473f2b64e016a1533e0007df89b028cf567a1bada96ec1d1257cd286728a68  raw.zip' | sha256sum -c
+          echo '17b3887603967ddd5b01d36bc4da99c41581bf737edd52f9a1d28d09462e6f8c  intake.zip' | sha256sum -c
+      - name: Execute actual pinned classifier
+        env:
+          PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts:pinned-dots/research/premarket
+        run: python research/premarket/chat_split_classify.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-split-classification-research
+          path: actual_classification.json
+          if-no-files-found: error
+          retention-days: 30
