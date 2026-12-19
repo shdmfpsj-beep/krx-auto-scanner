@@ -1,0 +1,691 @@
+{
+  "schema": "dots.daily.entry_gap.research.v1",
+  "asof": "20261218",
+  "source_artifact": 17293847010,
+  "source_sha256": "deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988",
+  "technical_artifact": 17293647445,
+  "technical_sha256": "5fec3e8a22d5f2188759a415388c0d0844fa7191cd7ee31a8947b3732008031c",
+  "classified_artifact": 17307720854,
+  "classified_sha256": "313437768d5ddfceb244c9e7fb7e86a0964d60ff87f6cf3d791dd3f74e6fa1e0",
+  "automatic_input_validation_run": 50483834473,
+  "automatic_input_run_emits_no_artifact": true,
+  "counts": {
+    "NOT_IN_NATIVE_POOL": 17,
+    "NATIVE_GEOMETRY_NOT_VALIDATED": 10,
+    "NATIVE_VERIFIED_INPUT": 1
+  },
+  "classifications": {
+    "EXCLUDED": 6,
+    "WATCH": 22
+  },
+  "reference_only_count": 12,
+  "inside_at_close_reference_codes": [
+    "002790",
+    "002840",
+    "090430"
+  ],
+  "official_sector_state": "DATA_PENDING",
+  "formal_scores_changed": false,
+  "forward_performance": "NOT_MATURED",
+  "decision": "HOLD",
+  "research_only": true,
+  "trade_approved": false,
+  "delivery_authorized": false,
+  "rows": [
+    {
+      "code": "002790",
+      "name": "아모레퍼시픽홀딩스",
+      "close": 28050.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 28050,
+        "high": 28550,
+        "stop": 27500,
+        "r1": 29500,
+        "r2": null,
+        "high_band_to_r1_over_risk": 0.9048,
+        "inside_at_close": true,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 15.180297,
+      "final_bucket": "EXCLUDED",
+      "native_reasons": [],
+      "veto_reasons": [
+        "DUPLICATE_WITHIN_20_SESSIONS"
+      ],
+      "turnover_lead_verified": false,
+      "rs20_pp": -4.586030678655561,
+      "trade_approved": false
+    },
+    {
+      "code": "002840",
+      "name": "미원상사",
+      "close": 138900.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 138700,
+        "high": 141800,
+        "stop": 136300,
+        "r1": 141900,
+        "r2": null,
+        "high_band_to_r1_over_risk": 0.0182,
+        "inside_at_close": true,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 18.518128,
+      "final_bucket": "WATCH",
+      "native_reasons": [],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 8.63554867195605,
+      "trade_approved": false
+    },
+    {
+      "code": "002900",
+      "name": "TYM",
+      "close": 6790.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 21.641555,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -10.555419961909518,
+      "trade_approved": false
+    },
+    {
+      "code": "005430",
+      "name": "한국공항",
+      "close": 110200.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 12.46197,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -3.9299093480474334,
+      "trade_approved": false
+    },
+    {
+      "code": "007340",
+      "name": "DN오토모티브",
+      "close": 45450.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 21.869678,
+      "final_bucket": "EXCLUDED",
+      "native_reasons": [
+        "NO_CONFIRMED_R1"
+      ],
+      "veto_reasons": [
+        "OVERHEAT_OR_UNVERIFIED"
+      ],
+      "turnover_lead_verified": false,
+      "rs20_pp": 15.9149500925026,
+      "trade_approved": false
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "close": 63200.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 61300,
+        "high": 62300,
+        "stop": 60300,
+        "r1": 66500,
+        "r2": null,
+        "high_band_to_r1_over_risk": 2.1,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 21.980273,
+      "final_bucket": "WATCH",
+      "native_reasons": [],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -0.6608551699023413,
+      "trade_approved": false
+    },
+    {
+      "code": "011200",
+      "name": "HMM",
+      "close": 22750.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 21850,
+        "high": 22500,
+        "stop": 21400,
+        "r1": 24850,
+        "r2": null,
+        "high_band_to_r1_over_risk": 2.1364,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 25,
+      "final_bucket": "WATCH",
+      "native_reasons": [],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -2.4148614755195585,
+      "trade_approved": false
+    },
+    {
+      "code": "012030",
+      "name": "DB",
+      "close": 2060.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 14.619509,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -18.203833863629015,
+      "trade_approved": false
+    },
+    {
+      "code": "013580",
+      "name": "계룡건설",
+      "close": 26300.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 16.245399,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "STOP_STRUCTURE_INVALID",
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 1.786904018433344,
+      "trade_approved": false
+    },
+    {
+      "code": "030190",
+      "name": "NICE평가정보",
+      "close": 17790.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 12.820935,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 2.890906861740461,
+      "trade_approved": false
+    },
+    {
+      "code": "038500",
+      "name": "삼표시멘트",
+      "close": 5780.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 3.399512,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER",
+        "SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER",
+        "RECOVERY_PENDING"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 3.593263781362288,
+      "trade_approved": false
+    },
+    {
+      "code": "053300",
+      "name": "한국정보인증",
+      "close": 9810.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 18.985855,
+      "final_bucket": "EXCLUDED",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [
+        "OVERHEAT_OR_UNVERIFIED"
+      ],
+      "turnover_lead_verified": false,
+      "rs20_pp": 77.53375725015763,
+      "trade_approved": false
+    },
+    {
+      "code": "058850",
+      "name": "KTcs",
+      "close": 2520.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 5.885628,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 5.160798807709465,
+      "trade_approved": false
+    },
+    {
+      "code": "071050",
+      "name": "한국금융지주",
+      "close": 138500.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": null,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "NO_FRESH_CONFIRMED_PATTERN",
+        "RECOVERY_PENDING"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 9.244625581610999,
+      "trade_approved": false
+    },
+    {
+      "code": "079160",
+      "name": "CJ CGV",
+      "close": 4900.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 19.128904,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_INVALIDATED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -13.018401929362977,
+      "trade_approved": false
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "close": 222500.0,
+      "native": true,
+      "chart_score": 12.766,
+      "chart_state": "NATIVE_VERIFIED_INPUT",
+      "reference_only": {
+        "low": 210000,
+        "high": 213500,
+        "stop": 203000,
+        "r1": 223500,
+        "r2": null,
+        "high_band_to_r1_over_risk": 0.9524,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 8.670726,
+      "final_bucket": "WATCH",
+      "native_reasons": [],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 3.6782909029623334,
+      "trade_approved": false
+    },
+    {
+      "code": "086670",
+      "name": "비엠티",
+      "close": 17990.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 21.708419,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "RESISTANCE_AT_OR_BELOW_ENTRY",
+        "RECOVERY_PENDING"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 10.17501972175696,
+      "trade_approved": false
+    },
+    {
+      "code": "090430",
+      "name": "아모레퍼시픽",
+      "close": 137000.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 135500,
+        "high": 138300,
+        "stop": 131400,
+        "r1": 143400,
+        "r2": 151100,
+        "high_band_to_r1_over_risk": 0.7391,
+        "inside_at_close": true,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 16.460639,
+      "final_bucket": "EXCLUDED",
+      "native_reasons": [],
+      "veto_reasons": [
+        "DUPLICATE_WITHIN_20_SESSIONS"
+      ],
+      "turnover_lead_verified": false,
+      "rs20_pp": -6.845329362723995,
+      "trade_approved": false
+    },
+    {
+      "code": "093520",
+      "name": "매커스",
+      "close": 33100.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 28400,
+        "high": 28900,
+        "stop": 27500,
+        "r1": 33600,
+        "r2": null,
+        "high_band_to_r1_over_risk": 3.3571,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 18.788008,
+      "final_bucket": "EXCLUDED",
+      "native_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "veto_reasons": [
+        "OVERHEAT_OR_UNVERIFIED"
+      ],
+      "turnover_lead_verified": false,
+      "rs20_pp": 6.380897834056576,
+      "trade_approved": false
+    },
+    {
+      "code": "103590",
+      "name": "일진전기",
+      "close": 62600.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": {
+        "low": 58200,
+        "high": 58800,
+        "stop": 55900,
+        "r1": 69500,
+        "r2": null,
+        "high_band_to_r1_over_risk": 3.6897,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 22.949366,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 11.449891709762772,
+      "trade_approved": false
+    },
+    {
+      "code": "108490",
+      "name": "로보티즈",
+      "close": 268000.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": {
+        "low": 252500,
+        "high": 254500,
+        "stop": 242000,
+        "r1": 300000,
+        "r2": null,
+        "high_band_to_r1_over_risk": 3.64,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 8,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 7.2145782270878644,
+      "trade_approved": false
+    },
+    {
+      "code": "122640",
+      "name": "예스티",
+      "close": 32050.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 25,
+      "final_bucket": "EXCLUDED",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [
+        "OVERHEAT_OR_UNVERIFIED"
+      ],
+      "turnover_lead_verified": false,
+      "rs20_pp": 36.48436144774085,
+      "trade_approved": false
+    },
+    {
+      "code": "190510",
+      "name": "나무가",
+      "close": 19590.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": {
+        "low": 17310,
+        "high": 17530,
+        "stop": 16660,
+        "r1": 21950,
+        "r2": null,
+        "high_band_to_r1_over_risk": 5.0805,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 1.368357,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 18.82651440170968,
+      "trade_approved": false
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "close": 75500.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 72500,
+        "high": 74200,
+        "stop": 70500,
+        "r1": 79400,
+        "r2": 83200,
+        "high_band_to_r1_over_risk": 1.4054,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 18.127225,
+      "final_bucket": "WATCH",
+      "native_reasons": [],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -9.76265491134397,
+      "trade_approved": false
+    },
+    {
+      "code": "280360",
+      "name": "롯데웰푸드",
+      "close": 138300.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": {
+        "low": 124100,
+        "high": 125200,
+        "stop": 119000,
+        "r1": 153000,
+        "r2": null,
+        "high_band_to_r1_over_risk": 4.4839,
+        "inside_at_close": false,
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "sector_score": null,
+      "growth_score": 13.818409,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "TOO_FAR_ABOVE"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": -8.071033508310343,
+      "trade_approved": false
+    },
+    {
+      "code": "298050",
+      "name": "HS효성첨단소재",
+      "close": 182300.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 13.631543,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "NO_CONFIRMED_R1"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 11.96047107202295,
+      "trade_approved": false
+    },
+    {
+      "code": "298690",
+      "name": "에어부산",
+      "close": 2100.0,
+      "native": true,
+      "chart_score": null,
+      "chart_state": "NATIVE_GEOMETRY_NOT_VALIDATED",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": null,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "NO_CONFIRMED_R1",
+        "RECOVERY_PENDING"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 4.823978891799873,
+      "trade_approved": false
+    },
+    {
+      "code": "439260",
+      "name": "대한조선",
+      "close": 40400.0,
+      "native": false,
+      "chart_score": null,
+      "chart_state": "NOT_IN_NATIVE_POOL",
+      "reference_only": null,
+      "sector_score": null,
+      "growth_score": 21.80407,
+      "final_bucket": "WATCH",
+      "native_reasons": [
+        "MAJOR_UP_STRUCTURE_NOT_CONFIRMED",
+        "NO_FRESH_CONFIRMED_PATTERN"
+      ],
+      "veto_reasons": [],
+      "turnover_lead_verified": false,
+      "rs20_pp": 5.865345901753283,
+      "trade_approved": false
+    }
+  ]
+}
