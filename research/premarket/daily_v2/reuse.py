@@ -15,16 +15,20 @@ def candidates(prefix):
             path,_=download(a)
             with zipfile.ZipFile(path) as z:
                 if z.testzip() or len(z.namelist())!=len(set(z.namelist())): raise ValueError('corrupt cache')
-                yield a['id'],z
+                yield a['id'],z,run['id']
         if len(items)<100: break
 
-def hit(key):
+def hit(key,run_id):
     with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('cached='+str(key),file=f)
+    if 'GITHUB_STEP_SUMMARY' in os.environ:
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+            url='https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+str(run_id)+'/artifacts/'+str(key)
+            print(f'기존 결과 재사용 · [{key}]({url})',file=f)
     print('REUSED_ARTIFACT',key)
     return True
 
 def technical(day,pin):
-    for key,z in candidates('ultimate-technical-'):
+    for key,z,run_id in candidates('ultimate-technical-'):
         pool=json.loads(z.read('qualified_chart_pool.json'))
         if (pool['asof'],pool['source_id'])!=(day,pin): continue
         meta=json.loads(z.read('summary.json'))
@@ -32,11 +36,11 @@ def technical(day,pin):
         Path('tech').mkdir(exist_ok=True)
         for name in ('qualified_chart_pool.json','summary.json'):
             Path('tech',name).write_bytes(z.read(name))
-        return hit(key)
+        return hit(key,run_id)
     return False
 
 def completed(ctx):
-    for key,z in candidates('ultimate-mobile-'):
+    for key,z,run_id in candidates('ultimate-mobile-'):
         old=json.loads(z.read('intake.json'))
         if old!=ctx: continue
         result=json.loads(z.read('actual_classification.json'))
@@ -45,5 +49,5 @@ def completed(ctx):
         if json.loads(z.read('mobile/audit.json'))['missing']: raise ValueError('missing chart')
         if z.read('mobile/mobile.html').count(b'data:image/png;base64,')!=len(ctx['rows']): raise ValueError('images')
         for row in ctx['rows']: z.getinfo('mobile/charts/'+row['code']+'.png')
-        return hit(key)
+        return hit(key,run_id)
     return False
