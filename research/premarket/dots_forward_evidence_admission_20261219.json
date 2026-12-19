@@ -1,0 +1,131 @@
+{
+  "schema": "DOTS_FORWARD_EVIDENCE_ADMISSION_V1",
+  "asof": "20261217",
+  "source_cutoff_policy": "EXACT_SIGNAL_DATE_AND_CODE_WITH_CERTIFIED_FORWARD_DATA_NO_HINDSIGHT",
+  "weights": {
+    "structure": 35,
+    "growth": 25,
+    "sector": 20,
+    "turnover": 15,
+    "relative_strength": 5
+  },
+  "proof_artifacts": [
+    {
+      "id": 17252072284,
+      "sha256": "9910ef7dd22fb7b0efc3d53c60246bb4438b1869be20b0b146e3dbde777f7598",
+      "zip_test": "PASS"
+    },
+    {
+      "id": 17254538730,
+      "sha256": "7b504bee59d42ed8268c78928ddfbda7fe508f28daf4ab57befb073f6c77faeb",
+      "zip_test": "PASS"
+    },
+    {
+      "id": 17254375475,
+      "sha256": "e24fe727fbf97c1b8d881b9f849072276122169d67cde03b80446654fe23471e",
+      "zip_test": "PASS"
+    }
+  ],
+  "checks": {
+    "paper": [
+      {
+        "ticker": "271560",
+        "source_selection_date": "2026-10-30",
+        "status": "OPEN",
+        "held_sessions": 4,
+        "official_regular_close_verified": false,
+        "real_trade_executed": false,
+        "net_return_after_5_sessions_pct": null,
+        "net_return_after_10_sessions_pct": null,
+        "net_return_after_20_sessions_pct": null,
+        "ticker_in_dots": false,
+        "exact_dots_cohort_match": false
+      },
+      {
+        "ticker": "026960",
+        "source_selection_date": "2026-10-30",
+        "status": "OPEN",
+        "held_sessions": 4,
+        "official_regular_close_verified": false,
+        "real_trade_executed": false,
+        "net_return_after_5_sessions_pct": null,
+        "net_return_after_10_sessions_pct": null,
+        "net_return_after_20_sessions_pct": null,
+        "ticker_in_dots": false,
+        "exact_dots_cohort_match": false
+      }
+    ],
+    "v63": [
+      {
+        "date": "2026-11-23",
+        "matches_dots_date": false,
+        "history_days": 5,
+        "required": 7,
+        "official_forward_trades": 0,
+        "hindsight_selected_universe": true
+      },
+      {
+        "date": "2026-11-25",
+        "matches_dots_date": false,
+        "history_days": 3,
+        "required": 7,
+        "official_forward_trades": 0,
+        "hindsight_selected_universe": true
+      },
+      {
+        "date": "2026-11-26",
+        "matches_dots_date": false,
+        "history_days": 2,
+        "required": 7,
+        "official_forward_trades": 0,
+        "hindsight_selected_universe": true
+      },
+      {
+        "date": "2026-11-27",
+        "matches_dots_date": false,
+        "history_days": 1,
+        "required": 7,
+        "official_forward_trades": 0,
+        "hindsight_selected_universe": true
+      },
+      {
+        "date": "2026-11-30",
+        "matches_dots_date": false,
+        "history_days": 0,
+        "required": 7,
+        "official_forward_trades": 0,
+        "hindsight_selected_universe": true
+      }
+    ],
+    "sector": {
+      "audit_target": "2026-12-18",
+      "evidence_asof": "2026-12-17",
+      "status": "DATA_PENDING",
+      "reason": "SOURCE_WORKFLOW_FAILED_EVEN_IF_ARTIFACT_EXISTS",
+      "certified": false
+    }
+  },
+  "results": {
+    "matched_dots_followup_plans": 0,
+    "official_forward_trades_from_reviewed_artifacts": 0,
+    "returns_5_10_20": {
+      "5": null,
+      "10": null,
+      "20": null
+    },
+    "null_means": "NOT_ESTABLISHED_NOT_ZERO",
+    "sector_score": null,
+    "sector_status": "DATA_PENDING",
+    "current_entry_count": 0,
+    "research_only": true
+  },
+  "established_controls": {
+    "independent_technical_only_holdout_commit": "0f2137855d35dc5b07dde56b9544c5f93e7f94b7",
+    "case_study_commit": "5c0f9729c0faa9524d91888d094f5a6e0f31ae38",
+    "final_classification_actions_run_verified": false,
+    "previous_growth_27_recomputed": false
+  },
+  "decision": "HOLD",
+  "trade_approved": false,
+  "delivery_authorized": false
+}
