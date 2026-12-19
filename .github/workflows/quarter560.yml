@@ -1,0 +1,34 @@
+name: Same filing Q3 CFS supplement
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/quarter560.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+            /research/premarket/daily_v2/quarter560.py
+            /research/premarket/daily_v2/scope560.json
+      - run: gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17314700242/zip > finance.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 research/premarket/daily_v2/quarter560.py
+        env:
+          PYTHONPATH: scripts
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('quarter.json') != ''
+        with:
+          name: ultimate-quarter560
+          path: quarter.json
