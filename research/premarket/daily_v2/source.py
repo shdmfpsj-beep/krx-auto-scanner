@@ -83,6 +83,7 @@ def main():
         Path('raw.zip').write_bytes(Path(first[4]).read_bytes())
         with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('reuse='+first[3],file=f)
         return
+    if day=="20261218": raise ValueError("Existing Dec18 archive required")
     root=Path('evidence')
     diagnostics={'requests':[]}
     def defer(_): raise ValueError('KRX_TRANSPORT_RETRY_DEFERRED')

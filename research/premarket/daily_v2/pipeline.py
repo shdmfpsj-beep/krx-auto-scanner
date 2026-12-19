@@ -19,15 +19,20 @@ def history(days):
     prior=days[-21:-1]
     blocked=set()
     try:
-        for d in prior:
-            r=read(repo/FOLDER/(d+'.json'))
+        for path in (repo/FOLDER).glob('*.json'):
+            d=path.stem
+            if d not in prior: continue
+            r=read(path)
+            if r.get('status')!='RESERVED_BEFORE_SEND' or not isinstance(r.get('selected_codes'),list):
+                raise ValueError('invalid reservation')
             if r['asof']!=d: raise ValueError('receipt date')
             blocked.update(r['selected_codes'])
         for x in read(repo/LEDGER)['positions'].values():
             p=x['plan']
             if str(p['selection_date']).replace('-','') in prior: blocked.add(p['ticker'])
         scope=dict(asof=days[-1],calendar_sessions=prior,blocked_codes=sorted(blocked))
-        return history_check(repo,os.environ['HISTORY_SHA'],datetime.now(timezone.utc),scope,blocked)
+        result=history_check(repo,os.environ['HISTORY_SHA'],datetime.now(timezone.utc),scope,blocked)
+        return dict(result,sessions=prior,reservations=[x for x in prior if (repo/FOLDER/(x+'.json')).exists()])
     except (OSError,KeyError,ValueError,TypeError) as err:
         return dict(verified=False,reason=str(err)[:100])
 
@@ -56,6 +61,9 @@ def main():
     key=int(os.environ['RAW_ID'])
     pin=snapshot(key,'raw.zip')
     if sys.argv[1]=='technical':
+        from reuse import technical
+        if technical(day,pin): return
+        if day=="20261218": raise ValueError("Existing Dec18 technical pool required")
         from chat_incremental_technical import run
         run(Path('raw.zip'),pin,day,scope['expiry'],Path('tech'))
         return
@@ -78,6 +86,8 @@ def main():
     h=history(expected_sessions(day))
     ctx=dict(**scope,source_artifact=key,source_sha256=pin,technical_artifact=tech,technical_sha256=tp,rows=rows,history=h,sectors=sectors,growth_status='AVAILABLE' if grow else 'DATA_PENDING',trade_approved=False,delivery_authorized=False)
     Path('intake.json').write_text(json.dumps(ctx,ensure_ascii=False,allow_nan=False))
+    from reuse import completed
+    if completed(ctx): return
     import classify_daily
     classify_daily.run(ctx)
     with zipfile.ZipFile('classified.zip','w') as z: z.write('actual_classification.json')

@@ -19,7 +19,7 @@ LABELS={
 'CAPITAL_REVIEW':'자본 검토 필요',
 'ABOVE_BAND':'매수구간 상회','BELOW_BAND':'매수구간 하회'}
 def explain(row):
-    return ' · '.join(LABELS.get(k,'추가 확인 ('+k+')') for k in row.get('reasons',[])) or '세부 근거 미기재'
+    return ' · '.join(LABELS.get(k,'추가 확인 ('+k+')') for k in dict.fromkeys(row.get('native_reasons',[])+row.get('reasons',[]))) or '세부 근거 미기재'
 def validity(row,d):
     t=datetime.fromisoformat(d['expiry']).astimezone(ZoneInfo('Asia/Seoul'))
     return t.strftime('%Y-%m-%d %H:%M KST')+(' (만료)' if datetime.now(t.tzinfo)>=t else ' (연구용)' if row.get('entry_valid_until') else ' (매수구간 미승인)')
@@ -36,3 +36,13 @@ LABELS.update({
 'INSOLVENCY_UNVERIFIED':'지급불능 여부 미확인',
 'RIGHTS_UNVERIFIED':'권리변동 미확인',
 'TOO_FAR_ABOVE_BAND':'매수구간 상단과 이격 과다 · 추격 금지'})
+
+LABELS.update({
+'STOP_STRUCTURE_INVALID':'구조손절 기준 미충족',
+'PLAN_HYPOTHESIS_INVALIDATED_AFTER_TRIGGER':'신호 이후 기존 매매 근거 무효',
+'SUPPORT_ZONE_CLOSED_BELOW_AFTER_TRIGGER':'신호 이후 지지구간 아래에서 마감',
+'RECOVERY_PENDING':'회복 확인 대기',
+'NO_FRESH_CONFIRMED_PATTERN':'신규 패턴 미확정',
+'RESISTANCE_AT_OR_BELOW_ENTRY':'진입가 이하에 저항 존재',
+'TOO_FAR_ABOVE':'진입구간 이격 과다',
+'NO_CONFIRMED_R1':'첫 저항선 미확정'})

@@ -90,7 +90,8 @@ jobs:
             evidence/resume_source_diagnostics.json
           if-no-files-found: error
           retention-days: 30
-      - name: Calculate technical pool
+      - id: pool
+        name: Calculate technical pool
         env:
           GH_TOKEN: ${{ github.token }}
           RAW_ID: ${{ steps.source.outputs.reuse || steps.raw.outputs.artifact-id }}
@@ -99,17 +100,20 @@ jobs:
           echo "HISTORY_SHA=$(git -C history rev-parse HEAD)" >> "$GITHUB_ENV"
           python "$D/pipeline.py" technical
       - uses: actions/upload-artifact@v4
+        if: steps.pool.outputs.cached == ''
         id: tech
         with:
           name: ultimate-technical-${{ github.run_id }}-${{ github.run_attempt }}
           path: tech/
           if-no-files-found: error
-      - name: Classify and render without delivery
+      - id: finish
+        name: Classify and render without delivery
         env:
           GH_TOKEN: ${{ github.token }}
-          TECH_ID: ${{ steps.tech.outputs.artifact-id }}
+          TECH_ID: ${{ steps.pool.outputs.cached || steps.tech.outputs.artifact-id }}
         run: python "$D/pipeline.py" render
       - uses: actions/upload-artifact@v4
+        if: steps.finish.outputs.cached == ''
         with:
           name: ultimate-mobile-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
