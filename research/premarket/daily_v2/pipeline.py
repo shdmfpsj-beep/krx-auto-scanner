@@ -93,6 +93,7 @@ def main():
     Path('intake.json').write_text(json.dumps(ctx,ensure_ascii=False,allow_nan=False))
     from reuse import completed
     if completed(ctx): return
+    if read(Path(__file__).with_name("request.json"))["request"]==3 and day=="20261218": raise ValueError("Reuse probe failed; do not reclassify")
     import classify_daily
     classify_daily.run(ctx)
     with zipfile.ZipFile('classified.zip','w') as z: z.write('actual_classification.json')
