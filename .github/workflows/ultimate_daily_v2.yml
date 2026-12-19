@@ -1,0 +1,120 @@
+name: ULTIMATE daily research only
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: ['research/premarket/daily_v2/request.json', '.github/workflows/ultimate_daily_v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: chat-ultimate-daily-v2
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      D: research/premarket/daily_v2
+      PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts:pinned-dots/research/premarket:research/premarket
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/chat_finance_compat.py
+            /research/premarket/daily_v2/
+            /research/premarket/chat_incremental_technical.py
+            /research/premarket/dots_growth_overlay_*.json
+            /research/premarket/dots_official_sector_*.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
+          path: pinned-work
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: pinned-nextgen
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/c3_*.py
+            /scripts/dart_financial_screen.py
+            /scripts/dart_interim_periods.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 81d4e3c6d634ed0050acc856a4415f4f8d5a3571
+          path: pinned-dots
+          persist-credentials: false
+          sparse-checkout: |
+            /research/premarket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas==2.2.3 numpy==2.2.6 exchange-calendars==4.13.2 requests PyYAML matplotlib pillow
+
+      - name: Check request and calendar boundaries
+        run: |
+          python "$D/tests.py"
+          python -c 'import json,os; r=json.load(open(os.environ["D"]+"/request.json")); assert r["no_send"] is True and r["asof"]=="auto"'
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: history
+          persist-credentials: false
+          sparse-checkout: |
+            /receipts/c3_top5_daily/
+            /reports/c3_paper/paper_ledger.json
+          sparse-checkout-cone-mode: false
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+        run: python "$D/source.py"
+      - uses: actions/upload-artifact@v4
+        id: raw
+        if: always() && hashFiles('evidence/receipt.json') != ''
+        with:
+          name: ultimate-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/receipt.json
+            evidence/krx_live_attempt/*.json
+            evidence/krx_source_manifest.json
+            evidence/resume_source_diagnostics.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Calculate technical pool
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAW_ID: ${{ steps.source.outputs.reuse || steps.raw.outputs.artifact-id }}
+        run: |
+          echo "RAW_ID=$RAW_ID" >> "$GITHUB_ENV"
+          echo "HISTORY_SHA=$(git -C history rev-parse HEAD)" >> "$GITHUB_ENV"
+          python "$D/pipeline.py" technical
+      - uses: actions/upload-artifact@v4
+        id: tech
+        with:
+          name: ultimate-technical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tech/
+          if-no-files-found: error
+      - name: Classify and render without delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TECH_ID: ${{ steps.tech.outputs.artifact-id }}
+        run: python "$D/pipeline.py" render
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultimate-mobile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            scope.json
+            intake.json
+            actual_classification.json
+            mobile/
+          if-no-files-found: error

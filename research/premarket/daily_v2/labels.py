@@ -1,0 +1,25 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+LABELS={
+'MISSING_DUPLICATE_SCOPE_VERIFIED':'20거래일 중복 이력 미확인',
+'MISSING_REGULAR_SESSION_CERTIFIED':'정규장 자료 미인증',
+'EXPIRED_SIGNAL':'매수 유효기간 종료',
+'OBSERVATION_ONLY_IN_ARCHIVE':'관찰 전용',
+'NO_CONFIRMED_ENTRY_BAND':'매수구간 미확정',
+'OVERHEAT_OR_UNVERIFIED':'과열 또는 과열 여부 미확인',
+'UNVERIFIED_OR_INACTIVE_ORIGINAL_STRUCTURE':'기존 가격 구조 미확인 또는 비활성',
+'INVALID_GEOMETRY':'매수·손절 가격 구조 부적합',
+'STOP_RISK_ABOVE_5PCT':'손절 위험 5% 초과',
+'DUPLICATE_WITHIN_20_SESSIONS':'20거래일 이내 중복',
+'PHARMA_BIO_OR_SCREEN_UNVERIFIED':'제약·바이오 또는 제외 여부 미확인',
+'PHARMA_BIO_OFFICIAL_PRODUCT':'제약·바이오 제품 확인',
+'OFFICIAL_KRX_RESTRICTION':'거래소 제한 종목',
+'EXISTING_CORE_RISK_VETO':'기존 핵심 위험 기준 해당',
+'INCONSISTENT_EVIDENCE':'근거 자료 불일치',
+'CAPITAL_REVIEW':'자본 검토 필요',
+'ABOVE_BAND':'매수구간 상회','BELOW_BAND':'매수구간 하회'}
+def explain(row):
+    return ' · '.join(LABELS.get(k,'추가 확인 ('+k+')') for k in row.get('reasons',[])) or '세부 근거 미기재'
+def validity(row,d):
+    t=datetime.fromisoformat(d['expiry']).astimezone(ZoneInfo('Asia/Seoul'))
+    return t.strftime('%Y-%m-%d %H:%M KST')+(' (만료)' if datetime.now(t.tzinfo)>=t else ' (연구용)' if row.get('entry_valid_until') else ' (매수구간 미승인)')
