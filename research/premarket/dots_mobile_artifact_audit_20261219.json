@@ -1,0 +1,39 @@
+{
+  "schema": "DOTS_DEC17_MOBILE_ARTIFACT_AUDIT_V1",
+  "asof": "20261217",
+  "mobile_run": 50421459433,
+  "mobile_job": 155572530997,
+  "mobile_artifact": 17282090864,
+  "classification_artifact": 17279164826,
+  "attestation": {
+    "rows": 31,
+    "html_sha256": "b0d53ae2bf4aafcb7bb14af543f6f30d9d28fba36074f54a9b21379d80f32cd6",
+    "html_bytes": 4351524,
+    "file_count": 33,
+    "independent_png": 31,
+    "original_png": 0,
+    "classification_match": {
+      "REVIEW": 2,
+      "WATCH": 22,
+      "EXCLUDED": 7
+    },
+    "embedded_png_matches": 31,
+    "all_png_decodable": true,
+    "all_rows_expired_and_unapproved_label": true,
+    "unverified_sector_rows": 31,
+    "technical_format": "RESEARCH_DAILY_AND_WEEKLY_NOT_PRODUCTION_C3",
+    "trade_approved": false
+  },
+  "dated_price_prefetch": {
+    "run": 50423730439,
+    "artifact": 17282138712,
+    "asof": "20261218",
+    "rows": 0,
+    "status": "PREFETCH_HELD_SOURCE_NOT_READY"
+  },
+  "official_sector": "DATA_PENDING",
+  "valid_entry_count": 0,
+  "decision": "HOLD",
+  "delivery_authorized": false,
+  "reproduction_python": "import base64,hashlib,re,json,zipfile,html,io\nfrom collections import Counter\nfrom pathlib import Path\nfrom PIL import Image\ndef sha(b):return hashlib.sha256(b).hexdigest()\nassert sha(Path('mobile.zip').read_bytes())=='8f24d6edb19e426f28a8c13f61ceff7d3c711970f8f82da0f8613f983cc4c0c3'\nassert sha(Path('../ci-classification-0944/actual.zip').read_bytes())=='da5fad9167b0fe1574b6c54bb35511474c257d0e1de95246e2ef0c766805f207'\nwith zipfile.ZipFile('../ci-classification-0944/actual.zip') as z:\n ref=json.loads(z.read('actual_classification.json'))\nrs={r['code']:r for r in ref['candidate_disposition']}\nassert ref['decision']=='HOLD' and not ref['trade_approved'] and len(rs)==31\nwith zipfile.ZipFile('mobile.zip') as z:\n assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))==33\n b=z.read('mobile.html'); s=b.decode(); audit=json.loads(z.read('audit.json'))\n assert audit=={'rows':31,'original_png':0,'independent_png':31,'missing':[],'trade_approved':False}\n cards=re.findall(r'<article>(.*?)</article>',s,re.S); assert len(cards)==31\n codes=[]; counts=Counter(); imgs=set()\n for card in cards:\n  c,klass=re.search(r'\\(([0-9]{6})\\) · (WATCH|REVIEW|EXCLUDED)</h2>',card).groups()\n  rr=rs[c]; assert rr['bucket']==klass and str(f\"{rr['close']:,}원\") in card\n  assert '실전 매수 미승인' in card and '유효기간: 2026-12-18 15:30 KST (만료)' in card and '주도 섹터 미확인' in card\n  assert f'성장성 {rr[\"research_score\"][\"components\"].get(\"growth\")} / 25' in card\n  enc=re.search(r'<img alt=\"'+c+r' chart\" src=\"data:image/png;base64,([A-Za-z0-9+/=]+)\">',card)[1]\n  bmp=base64.b64decode(enc,validate=True)\n  assert bmp==z.read('charts/'+c+'.png')\n  with Image.open(io.BytesIO(bmp)) as im:\n   assert im.format=='PNG'\n   im.verify()\n  imgs.add(sha(bmp)); codes.append(c); counts[klass]+=1\n assert set(codes)==set(rs) and len(imgs)==31 and dict(counts)==ref['disposition_counts']\n assert '연구용 HOLD' in s and '실전 승인 0' in s\n print(json.dumps(dict(rows=len(codes),html_sha256=sha(b),html_bytes=len(b),file_count=len(z.namelist()),independent_png=31,original_png=0,\n    classification_match=dict(counts),embedded_png_matches=31,all_png_decodable=True,all_rows_expired_and_unapproved_label=True,\n    unverified_sector_rows=31,technical_format='RESEARCH_DAILY_AND_WEEKLY_NOT_PRODUCTION_C3',trade_approved=False),ensure_ascii=False))\n"
+}
