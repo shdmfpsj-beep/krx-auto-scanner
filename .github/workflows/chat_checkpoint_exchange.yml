@@ -1,0 +1,50 @@
+name: Isolated checkpoint exchange
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [research/premarket/daily_v2/exchange.txt]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exchange:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket/daily_v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7415c92f3123dcbb52c14d570621667b7630c4
+          path: work
+          persist-credentials: false
+          sparse-checkout: research/premarket
+      - uses: actions/checkout@v4
+        with:
+          ref: d61f0912dba95361e2ab8a04149a0114b6c8c1d9
+          path: ng
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/c3_source_archive.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          if grep -q resume research/premarket/daily_v2/exchange.txt; then pip install pandas==2.2.3 exchange-calendars==4.13.2; fi
+      - run: python research/premarket/daily_v2/cross_run.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: ng/scripts:work/research/premarket
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('checkpoint/receipt.json') != ''
+        with:
+          name: isolated-v2-checkpoint-119
+          path: checkpoint/
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('exchange.json') != ''
+        with:
+          name: isolated-v2-recovery
+          path: exchange.json
