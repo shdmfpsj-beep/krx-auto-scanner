@@ -1,0 +1,31 @@
+name: Check Q3 filing metadata for unresolved evidence
+on:
+  push:
+    branches: [work/chat-ultimate-handoff-20261214]
+    paths: [.github/workflows/chat_filing_history.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/premarket/daily_v2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for item in audit:17316486604 quarter:17316735542 finance:17314700242; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${item#*:}/zip" > "${item%:*}.zip"
+          done
+      - run: python3 research/premarket/daily_v2/filing_history.py
+        env:
+          DART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-filing-history
+          path: filing_history.json
+          if-no-files-found: error
