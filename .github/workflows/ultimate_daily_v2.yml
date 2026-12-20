@@ -23,6 +23,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            /research/premarket/dots_v3_phone_20261218.json
             /research/premarket/dots_structure_diagnostics_20261218.json
             /research/premarket/chat_finance_compat.py
             /research/premarket/daily_v2/
@@ -95,25 +96,25 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y fonts-noto-cjk
           fi
-      - name: Load existing outputs for the first V3 brief
+      - name: Reuse frozen V3 outputs for structure detail
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for pair in raw:17293847010 mobile:17316706229 evidence:17316486604 dec17:17200497416; do
+          for pair in raw:17293847010 evidence:17316486604 v3:17345444837; do
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair#*:}/zip" > "${pair%:*}.zip"
           done
       - name: Verify V3 phone brief using frozen decisions
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         run: |
-          python "$D/brief_v3.py" --frozen
+          python "$D/phone_layers.py" --frozen
           pip install playwright
-          python "$D/phone_check.py"
+          python "$D/focus_check.py"
       - uses: actions/upload-artifact@v4
-        if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1 && always() && hashFiles('v3/brief.json') != ''
+        if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         with:
-          name: ultimate-v3-dec18
-          path: v3/
+          name: ultimate-v3-focus
+          path: layers/
           if-no-files-found: error
       - name: Report manual rerun before next eligible session
         if: steps.mode.outputs.daily != 'true' && github.run_attempt > 1
@@ -162,7 +163,9 @@ jobs:
         run: python "$D/pipeline.py" render
       - name: Build the daily V3 decision brief and photo-only previews
         if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
-        run: python "$D/brief_v3.py"
+        run: |
+          python "$D/brief_v3.py"
+          python "$D/phone_layers.py"
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
         with:
@@ -173,5 +176,6 @@ jobs:
             actual_classification.json
             mobile/
             v3/
+            layers/
           if-no-files-found: error
 
