@@ -78,5 +78,38 @@ def run(frozen):
     stem=out/('V3_WATCH_'+day)
     stem.with_suffix('.html').write_text('\n'.join(parts))
     stem.with_suffix('.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2,allow_nan=False))
+    from build_v3_watch_context import build
+    context_input=dict(schema='DOTS_V3_WATCH_FOCUS_V1',asof=day,observation_only=True,
+        raw_sha256=pin,focus_sha256=digest('focus.zip' if frozen else 'layers/decision.json'),
+        sector_state=meta['sector'],rows=[])
+    for r,item in zip(chosen,meta['rows']):
+        g=r['g'] or {}
+        context_input['rows'].append(dict(code=r['code'],name=r['name'],entry_plan=r['plan'],
+            lows_by_5_sessions=item['lows'],latest_bar={'close':r['close']},existing_diagnostics=r['diag'],
+            recovery_compression=item['recovery_compression'],trend_observation=r['trend'],
+            historical_levels=dict(g,expiry=g.get('expiry') or r['expiry_iso']),
+            upper_to_r1_pct=item['upper_to_r1_pct'],close_vs_historical_band='INSIDE' if r['inside'] else None))
+    context=build(context_input,day)
+    if frozen:
+        official=json.loads(Path(__file__).with_name('dots_v3_watch_context_20261218.json').read_bytes())
+        for obj in (official,context):
+            for key in ('rows','in_band_historical_references'):obj[key].sort(key=lambda row:row['code'])
+        assert official==context
+    context['focus_source']='focus.zip' if frozen else 'layers/decision.json'
+    name=out/('V3_context_'+day)
+    name.with_suffix('.json').write_text(json.dumps(context,ensure_ascii=False,indent=2))
+    labels={'UP_CANDIDATE':'상승 전환 후보','DOWNTREND':'하락 추세','RANGE':'횡보','UPTREND':'상승 추세'}
+    cards=[parts[0].split('<header>')[0],f'<header>{title} 종가 · WATCH<h2>지지 회복과 압축 이후 저점 상승</h2>{len(context["rows"])}종목 · {sector} · 관찰 전용</header><p>저항 구간 하단까지의 거리는 종가 기준입니다. 목표수익률이나 진입 신호로 해석하지 마세요.</p>']
+    for q in context['rows']:
+        gap=q['close_to_resistance_lower_pct']
+        distance='미확인' if gap is None else f'{gap:.2f}%'
+        trend=labels.get(q['engine_direction'],'추세 미확인')
+        gates=' · '.join(q['technical_gates']) or '기술 기본 조건 충족'
+        cards.append(f"""<article><small>{q['code']} · {trend}</small><h3>{escape(q['name'])}　{q['close']:,}원</h3>
+        <b>5일 저점 {q['prior_5_low']:,.0f} → {q['recent_5_low']:,.0f}원</b>
+        <section>저항 구간 하단까지 {distance}<br>시장 대비 {q['market_relative_pp']:+.2f}%p</section>
+        {escape(q['trend_context'])}<p><strong>{escape(gates)}</strong></p></article>""")
+    name.with_suffix('.html').write_text(''.join(cards)+'</html>')
+    print('WATCH_CONTEXT',day,len(context['rows']))
     print('WATCH_DAILY',day,len(chosen),meta['sector'],finance.get('retained'))
 if __name__=='__main__':run('--frozen' in sys.argv)

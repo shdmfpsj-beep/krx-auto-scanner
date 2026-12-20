@@ -113,6 +113,7 @@ jobs:
           python "$D/test_v3_decision.py"
           python "$D/watch13.py"
           python "$D/watch_daily.py" --frozen
+          test -s watch/V3_context_20261218.html
           pip install playwright
           python "$D/watch_view_test.py"
       - uses: actions/upload-artifact@v4

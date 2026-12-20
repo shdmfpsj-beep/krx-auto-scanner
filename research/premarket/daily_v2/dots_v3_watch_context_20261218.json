@@ -1,0 +1,124 @@
+{
+  "schema": "DOTS_V3_WATCH_CONTEXT_V1",
+  "asof": "20261218",
+  "raw_sha256": "deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988",
+  "focus_sha256": "a02293e7ec87ba5de2a3e5191c99c66caee440b069d4f11f6fc71d04317bb421",
+  "sector_state": "DATA_PENDING",
+  "observation_only": true,
+  "rows": [
+    {
+      "code": "003200",
+      "name": "일신방직",
+      "bucket": "WATCH",
+      "prior_5_low": 10200,
+      "recent_5_low": 10840,
+      "close": 11140,
+      "resistance_zone_observed": [
+        11608.39,
+        12006.96
+      ],
+      "close_to_resistance_lower_pct": 4.2046,
+      "engine_direction": "UP_CANDIDATE",
+      "engine_state": null,
+      "technical_scope": false,
+      "technical_gates": [
+        "20일 평균 거래대금 10억원 미만"
+      ],
+      "turnover_20": 527637465.25,
+      "market_relative_pp": 5.173,
+      "price_plan": null,
+      "r1": null,
+      "r2": null,
+      "trend_context": "MA20 변화 +2.76% · 5일 변동폭 16.67 → 8.12% · 거래량 -57.84% · 거래대금 -57.98%"
+    },
+    {
+      "code": "073240",
+      "name": "금호타이어",
+      "bucket": "WATCH",
+      "prior_5_low": 4895,
+      "recent_5_low": 4930,
+      "close": 5040,
+      "resistance_zone_observed": [
+        5304.38,
+        5395.62
+      ],
+      "close_to_resistance_lower_pct": 5.2456,
+      "engine_direction": "DOWNTREND",
+      "engine_state": null,
+      "technical_scope": false,
+      "technical_gates": [
+        "시장 대비 상대강도 0 이하"
+      ],
+      "turnover_20": 3380930067.75,
+      "market_relative_pp": -6.494,
+      "price_plan": null,
+      "r1": null,
+      "r2": null,
+      "trend_context": "MA20 변화 -0.62% · 5일 변동폭 9.30 → 5.88% · 거래량 -26.89% · 거래대금 -27.97%"
+    },
+    {
+      "code": "078070",
+      "name": "유비쿼스홀딩스",
+      "bucket": "WATCH",
+      "prior_5_low": 8250,
+      "recent_5_low": 8410,
+      "close": 8650,
+      "resistance_zone_observed": [
+        8867.32,
+        9173.93
+      ],
+      "close_to_resistance_lower_pct": 2.5124,
+      "engine_direction": "RANGE",
+      "engine_state": null,
+      "technical_scope": false,
+      "technical_gates": [
+        "20일 평균 거래대금 10억원 미만"
+      ],
+      "turnover_20": 162040499.75,
+      "market_relative_pp": 4.197,
+      "price_plan": null,
+      "r1": null,
+      "r2": null,
+      "trend_context": "MA20 변화 +2.66% · 5일 변동폭 9.09 → 6.78% · 거래량 -42.29% · 거래대금 -42.99%"
+    },
+    {
+      "code": "368770",
+      "name": "파이버프로",
+      "bucket": "WATCH",
+      "prior_5_low": 11480,
+      "recent_5_low": 11730,
+      "close": 12080,
+      "resistance_zone_observed": [
+        12582.68,
+        13082.32
+      ],
+      "close_to_resistance_lower_pct": 4.1613,
+      "engine_direction": "UPTREND",
+      "engine_state": "RECOVERY_PENDING",
+      "technical_scope": true,
+      "technical_gates": [],
+      "turnover_20": 4006631972.75,
+      "market_relative_pp": 16.083,
+      "price_plan": null,
+      "r1": null,
+      "r2": null,
+      "trend_context": "MA20 변화 +5.01% · 5일 변동폭 21.52 → 9.46% · 거래량 -70.31% · 거래대금 -71.20%"
+    }
+  ],
+  "in_band_historical_references": [
+    {
+      "code": "002840",
+      "name": "미원상사",
+      "old_upper_to_r1_pct": 0.0705,
+      "expiry": "2026-12-21T15:30:00+09:00",
+      "reference_only": true
+    },
+    {
+      "code": "092300",
+      "name": "현우산업",
+      "old_upper_to_r1_pct": 1.6155,
+      "expiry": "2026-12-21T15:30:00+09:00",
+      "reference_only": true
+    }
+  ]
+}
