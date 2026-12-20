@@ -1,0 +1,87 @@
+name: V3 frozen evidence check
+on:
+  push:
+    branches: [integration/v3-private-input-20261220]
+    paths: [.github/workflows/v3_frozen_check.yml]
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 70e1909b3b55679e3fc64c083b12aaafc4c70246
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/dots_v3_pattern_gaps_20261218.json
+            /research/premarket/dots_v3_session_sector_handoff_20261218.json
+      - name: Cross-check DOTS decisions with dated evidence
+        shell: python
+        run: |
+          import json, pathlib, collections
+          def read(stem):
+              return json.loads(pathlib.Path('research/premarket/dots_v3_'+stem+'_20261218.json').read_bytes())
+          g=read('pattern_gaps')
+          h=read('session_sector_handoff')
+          assert h['source_sha256']==g['raw_sha256']=='deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988'
+          assert h['asof']==g['asof']=='20261218' and h['classification']=='CASH'
+          assert not h['delivery_authorized'] and not h['trade_approved'] and g['observation_only']
+          assert len(g['rows'])==len({r['code'] for r in g['rows']})==65
+          assert not any(r['real_entry'] for r in g['rows'])
+          missing=[r for r in g['rows'] if r['generic_double_missing']]
+          assert collections.Counter(r['direction'] for r in missing)==dict(UP_CANDIDATE=24,DOWNTREND=28)
+          assert all(not r['geometry_calculated'] for r in missing)
+          print('Frozen DOTS snapshot only. Private archive check is separate.')
+  private:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      HAS_PRIVATE_INPUT: ${{ secrets.V3_BASELINE_URL != '' }}
+    steps:
+      - name: Report missing input
+        if: env.HAS_PRIVATE_INPUT != 'true'
+        run: echo "::warning::Private check skipped. No private input configured."
+      - name: Check private evidence
+        if: env.HAS_PRIVATE_INPUT == 'true'
+        env:
+          SOURCE: ${{ secrets.V3_BASELINE_URL }}
+        shell: python
+        run: |
+          import hashlib,io,json,zipfile
+          def verify(payload):
+              def digest(b):return hashlib.sha256(b).hexdigest()
+              def require(value):
+                  if not value: raise ValueError("Input mismatch")
+              require(digest(payload)=='b93329e6102bc9757e4ac07adab757c4c6b0a07cf096e936f1605ed7c83b3bca')
+              with zipfile.ZipFile(io.BytesIO(payload)) as z:
+                  base='bridge_20261218/'
+                  idx=json.loads(z.read(base+'index.json'))
+                  data=json.loads(z.read('V3_session_classification_20261218.json'))
+                  require(idx['asof']==data['asof']=='20261218' and idx['price_set']==data['source_sha256'])
+                  for key in ['history','session']:
+                      blob=z.read(base+key+'.zip')
+                      require(digest(blob)==idx[key])
+                      with zipfile.ZipFile(io.BytesIO(blob)) as arc:
+                          if key=='session':
+                              m=json.loads(arc.read('manifest.json'))
+                              require(m['price_set']==idx['price_set'] and digest(arc.read(idx['receipt']))==idx['receipt'])
+                          else:
+                              audit=json.loads(arc.read('audit.json'))
+                              require(len(audit)==80 and len(set(idx['dates']))==40)
+                              require({(x['day'],x['market']) for x in audit}=={(d,k) for d in idx['dates'] for k in ('KOSPI','KOSDAQ')})
+                              for x in audit:
+                                  require(digest(arc.read("sector_history/{day}/{market}.csv".format(**x)))==x['sha256'])
+          import os,urllib.request,urllib.parse
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          try:
+              url=os.environ['SOURCE']
+              if urllib.parse.urlsplit(url).scheme!='https':raise ValueError()
+              with urllib.request.build_opener(NoRedirect).open(url,timeout=40) as f:
+                  verify(f.read(10000000))
+          except Exception:
+              raise SystemExit("Private baseline unavailable or invalid") from None
