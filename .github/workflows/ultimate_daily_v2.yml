@@ -23,6 +23,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            /scripts/c3_telegram_notify.py
+            /scripts/c3_telegram_inputs.py
             /research/premarket/dots_v3_phone_20261218.json
             /research/premarket/dots_structure_diagnostics_20261218.json
             /research/premarket/chat_finance_compat.py
@@ -90,31 +92,29 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('daily='+str(day>'20261218').lower(),file=f)
           PY
       - name: Install Korean typeface
-        if: steps.mode.outputs.daily == 'true' || github.run_attempt == 1
+        if: steps.mode.outputs.daily == 'true'
         run: |
           if ! test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; then
             sudo apt-get update -qq
             sudo apt-get install -y fonts-noto-cjk
           fi
-      - name: Reuse frozen V3 outputs for structure detail
+      - name: Reuse existing V3 decisions and photos
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for pair in raw:17293847010 evidence:17316486604 v3:17345444837; do
+          for pair in focus:17346764943 v3:17345444837; do
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair#*:}/zip" > "${pair%:*}.zip"
           done
-      - name: Verify V3 phone brief using frozen decisions
+      - name: Join DOTS observations and validate C3 offline previews
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         run: |
-          python "$D/phone_layers.py" --frozen
-          pip install playwright
-          python "$D/focus_check.py"
+          python "$D/dispatch_preview.py" --frozen
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         with:
-          name: ultimate-v3-focus
-          path: layers/
+          name: ultimate-v3-handoff
+          path: handoff/
           if-no-files-found: error
       - name: Report manual rerun before next eligible session
         if: steps.mode.outputs.daily != 'true' && github.run_attempt > 1
@@ -166,6 +166,7 @@ jobs:
         run: |
           python "$D/brief_v3.py"
           python "$D/phone_layers.py"
+          python "$D/dispatch_preview.py"
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
         with:
@@ -177,5 +178,6 @@ jobs:
             mobile/
             v3/
             layers/
+            handoff/
           if-no-files-found: error
 
