@@ -40,15 +40,34 @@ def run(d):
         valid=bool(p.get('geometry_validated'))
         rows.append(dict(code=c,name=s['name'],close=close,band=[p['entry_low'],p['entry_high']] if valid else None,stop=p.get('stop_ref') if valid else None,r1=p.get('r1_ref') if valid else None,r2=p.get('r2_ref') if valid else None,route=p.get('pattern'),signal_date=DAY,native_reasons=p.get('rejection_reasons',q.get('nextgen_reasons',[])),reasons=[],growth=gr,sector_evidence=sectors.get(c,{}).get('sector_evidence'),core_state='UNKNOWN',issuer_findings={},work_finance=dict(local_flags=[],finance=dict(weight=25 if gr else 0,points=q.get('score') if gr else None,evidence=()),statement=None),source_growth=q,legacy_observation_only=not valid))
     assert len(rows)==len(raw)==len(d['rows'])
-    proof=dict(regular_session_certified=False,duplicate_scope_verified=verified)
+    from work_krx_dated import reviewed
+    now=datetime.now(timezone.utc)
+    evidence,_=reviewed(DAY,PIN,days,min(now,datetime.fromisoformat(EXPIRY)))
+    prices=evidence.get('price_scope') or {}
+    certified=(prices.get('asof')==DAY and prices.get('asof_ohlc') is True
+               and evidence.get('price_set')==PIN)
+    proof=dict(regular_session_certified=certified,duplicate_scope_verified=verified)
     result=classify(rows,scan,raw,blocked,{}, {},proof,DAY,PIN,EXPIRY,datetime.now(timezone.utc).isoformat())
-    assert result['decision']=='HOLD' and not result['top'] and len(result['candidate_disposition'])==len(d['rows'])
+    validate_decision(result, proof, len(d['rows']))
     meta=d.get('expanded',{})
     checks=meta.get('prior_support',{})
     if isinstance(checks,dict):
         for row in result['candidate_disposition']:
             row['prior_support_observation']=checks.get(row['code'])
     result['finance_seed']={k:v for k,v in meta.items() if k!='prior_support'}
-    result.update(asof=DAY,source_artifact=d['source_artifact'],source_sha256=PIN,intake_sha256=hashlib.sha256(Path('intake.json').read_bytes()).hexdigest(),expiry=EXPIRY,history=hist,growth_status=d['growth_status'],trade_approved=False,delivery_authorized=False,duplicate_scope_verified=verified,official_sector_certified=False)
+    result.update(asof=DAY,source_artifact=d['source_artifact'],source_sha256=PIN,intake_sha256=hashlib.sha256(Path('intake.json').read_bytes()).hexdigest(),expiry=EXPIRY,history=hist,growth_status=d['growth_status'],trade_approved=False,delivery_authorized=False,duplicate_scope_verified=verified,official_sector_certified=bool(rows) and all(r["code"] in sectors and sectors[r["code"]].get("official") is True and type(sectors[r["code"]].get("sector_evidence")) is bool and sectors[r["code"]].get("source_url") and sectors[r["code"]].get("basis") for r in rows))
     Path('actual_classification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False))
     print(result['disposition_counts'])
+
+
+def validate_decision(result, proof, count):
+    rows=result['candidate_disposition']
+    top=[r['code'] for r in result['top']]
+    selected=[r['code'] for r in rows if r['bucket'] in ('TOP A','TOP B')]
+    if len(rows)!=count or len(top)>5 or len(set(top))!=len(top) or sorted(top)!=sorted(selected):
+        raise ValueError('unexpected WORK selection')
+    state=result['decision']
+    if state not in ('HOLD','CASH','RESEARCH_TOP') or bool(top)!=(state=='RESEARCH_TOP'):
+        raise ValueError('inconsistent WORK decision')
+    if state!='HOLD' and not (proof['regular_session_certified'] and proof['duplicate_scope_verified']):
+        raise ValueError('missing market evidence')

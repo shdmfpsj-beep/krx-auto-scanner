@@ -69,7 +69,7 @@ def run(frozen):
         exp=datetime.fromisoformat(r['expiry_iso'])
         assert exp.tzinfo
         parts.append(f"""<article><small>{escape(r['code'])} · {' / '.join(tags)}</small>
-<h3>{escape(r['name'])}　{r['close']:,}원</h3><b>5일 저점 {lo:,} → {hi:,}원</b>
+<h3>{escape(r['name'])}　{r['close']:,}원</h3><b>5일 저점 {lo:,.0f} → {hi:,.0f}원</b>
 <p>{escape(gate)}</p><section>{escape(r['prices'])}<br>{escape(r['targets'])}<br>{line}</section>
 <strong>{escape(r['condition'])}</strong><details><summary>선정 근거와 추세</summary>{escape(r['reason'])}<br>{escape(r['score'])}<br>{escape(r['trend'])}</details>
 <small data-end="{int(exp.timestamp()*1000)}">분석 시한 {escape(r['expiry'])}</small></article>""")

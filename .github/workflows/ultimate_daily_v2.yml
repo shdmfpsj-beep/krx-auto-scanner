@@ -93,7 +93,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('daily='+str(day>'20261218').lower(),file=f)
           PY
       - name: Install Korean typeface
-        if: steps.mode.outputs.daily == 'true'
+        if: steps.mode.outputs.daily == 'true' || github.run_attempt == 1
         run: |
           if ! test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; then
             sudo apt-get update -qq
@@ -110,6 +110,7 @@ jobs:
       - name: Compare dated WATCH against the DOTS snapshot
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         run: |
+          python "$D/test_v3_decision.py"
           python "$D/watch13.py"
           python "$D/watch_daily.py" --frozen
           pip install playwright

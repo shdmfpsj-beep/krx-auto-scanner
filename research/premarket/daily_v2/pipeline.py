@@ -106,5 +106,5 @@ def main():
     assert (out/'mobile.html').read_text().count('data:image/png;base64,')==len(rows)
     for row in rows:
         with Image.open(out/'charts'/(row['code']+'.png')) as im: im.load()
-    print('RESEARCH_HOLD',day,len(rows),ctx['growth_status'],len(sectors),h.get('verified'))
+    print(read('actual_classification.json')['decision'],day,len(rows),ctx['growth_status'],len(sectors),h.get('verified'))
 if __name__=='__main__': main()
