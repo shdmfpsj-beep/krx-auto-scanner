@@ -1,0 +1,128 @@
+name: ULTIMATE SWING · 수동 실행
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "최신 C3 저장 자료 분석 또는 12월 18일 비공개 SWING 재검증"
+        type: choice
+        required: true
+        default: latest-C3
+        options:
+          - latest-C3
+          - SWING-20261218
+permissions: {}
+jobs:
+  latest:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'latest-C3'
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1e0ba8d169e27563e04bb97f7b6517e52d1a09f2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/v3_swing.py
+            /research/premarket/v3_select.py
+            /research/premarket/v3_daily_join.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
+          path: base
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /research/premarket/ultimate_v3_confirmed_score.py
+      - name: Read existing successful main archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          rid=$(gh api "$api/workflows/c3_top5_daily_telegram.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          [[ "$rid" =~ ^[0-9]+$ ]]
+          id=$(gh api "$api/runs/$rid/artifacts" --jq '.artifacts[]|select(.name=="c3-top5-daily-classic-per-stock" and .expired==false)|.id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "$api/artifacts/$id/zip" > c3.zip
+          echo "C3 run $rid · artifact $id" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check swing structures without sending
+        env:
+          PYTHONPATH: research/premarket:base/research/premarket
+        run: |
+          python - <<'PY'
+          import json,zipfile,hashlib,os,re
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from v3_swing import plan,evaluate,require
+          z=zipfile.ZipFile('c3.zip')
+          def read(n):return json.loads(z.read(n+'.json'))
+          m=read('krx_source_manifest')
+          a=read('entry_geometry_audit')
+          o=read('execution_outcome')
+          day=m['asof']
+          dates=m['session_dates']
+          require(m['verification']['valid'] is True and dates==sorted(set(dates)) and len(dates)==60 and dates[-1]==day==a['asof']==o['asof'])
+          require(o['program_status']=='COMPLETED')
+          files={x['file']:x['sha256'] for x in m['files']}
+          rows=a['candidates']
+          hist={r['code']:[] for r in rows}
+          require(len(hist)==len(rows))
+          for d in dates:
+              for market in ('stk','ksq'):
+                  name=f'{market}_bydd_trd_{d}.json'
+                  blob=z.read('krx_live_attempt/'+name)
+                  require(hashlib.sha256(blob).hexdigest()==files[name])
+                  for t in json.loads(blob)['OutBlock_1']:
+                      c=t['ISU_CD']
+                      if c in hist:
+                          require(t['BAS_DD']==d)
+                          hist[c].append([d]+[int(t[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL')])
+          now=datetime.now(ZoneInfo('Asia/Seoul'))
+          status='유효기간 경과' if now>=datetime.fromisoformat(a['entry_valid_until']) else '관찰 전용'
+          results=[]
+          for r in rows:
+              c=r['code']
+              b=hist[c]
+              require([x[0] for x in b]==dates and b[-1][4]==r['close'])
+              early=r['structure_state']=='UP_CANDIDATE'
+              case=plan(b,early) if early or r['structure_state']=='UPTREND' else None
+              x=evaluate(b,dict(code=c,close=b[-1][4],band=None,bucket='WATCH'),dict(points={'sector':None}),early)
+              if case:
+                  kind,(lo,hi,stop,res)=case
+                  require(0<stop<lo<=hi<res and 20*(hi-stop)<=hi)
+              results.append((x['parts'][0],bool(case)))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print(f'## SWING · {day} · {status}',file=f)
+              print(f"기존 C3 후보 {len(rows)}개 · 60거래일 검증 · 참고 구간 {sum(v for _,v in results)}개",file=f)
+              print("공개 저장소에는 집계만 표시합니다. 신규 수집 및 TOP 선정은 수행하지 않았습니다.",file=f)
+          PY
+  replay:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'SWING-20261218'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: write
+    steps:
+      - name: Replay only the approved integration push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50682460026"
+          gh api "$api" > old.json
+          jq -e '.head_sha=="d199d8a27d99121bb8f5e8782e901a7251c90d3f" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          prev=$(jq .run_attempt old.json)
+          gh api -X POST "$api/rerun"
+          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50682460026)' >> "$GITHUB_STEP_SUMMARY"
+          for i in {1..60}; do
+            sleep 6
+            gh api "$api" > latest.json
+            if jq -e --argjson n "$prev" '.run_attempt>$n and .status=="completed"' latest.json; then
+              jq -e '.conclusion=="success"' latest.json
+              exit 0
+            fi
+          done
+          exit 1
