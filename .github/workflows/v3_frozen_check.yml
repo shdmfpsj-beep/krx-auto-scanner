@@ -68,13 +68,16 @@ jobs:
     needs: snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    permissions:
+      contents: read
+      id-token: write
     env:
-      HAS_PRIVATE_INPUT: ${{ secrets.V3_BASELINE_URL != '' }}
+      HAS_PRIVATE_INPUT: ${{ vars.V3_GCP_NUMBER != '' && vars.V3_GCP_PROJECT != '' && vars.V3_DRIVE_FILE_ID != '' }}
     steps:
       - name: Report missing input
         if: env.HAS_PRIVATE_INPUT != 'true'
         run: |
-          echo "::error::Private input unavailable. No private verification completed."
+          echo "::error::Drive authentication configuration missing. No private verification completed."
           exit 1
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: env.HAS_PRIVATE_INPUT == 'true'
@@ -85,10 +88,23 @@ jobs:
           sparse-checkout: |
             /research/premarket/v3_confirmed_weight_intake.py
             /research/premarket/stage_v3_sector.py
+      - name: Obtain short-lived Drive reader credentials
+        if: env.HAS_PRIVATE_INPUT == 'true'
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/${{ vars.V3_GCP_NUMBER }}/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@${{ vars.V3_GCP_PROJECT }}.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
       - name: Check private evidence
         if: env.HAS_PRIVATE_INPUT == 'true'
         env:
-          SOURCE: ${{ secrets.V3_BASELINE_URL }}
+          DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
+          DRIVE_FILE: ${{ vars.V3_DRIVE_FILE_ID }}
         shell: python
         run: |
           import hashlib,io,json,zipfile
@@ -154,9 +170,13 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args):return None
           try:
-              url=os.environ['SOURCE']
-              if urllib.parse.urlsplit(url).scheme!='https':raise ValueError()
-              with urllib.request.build_opener(NoRedirect).open(url,timeout=40) as f:
+              import re
+              file_id=os.environ['DRIVE_FILE']
+              if not re.fullmatch('[a-zA-Z0-9_-]{10,200}',file_id) or not os.environ['DRIVE_TOKEN']:
+                  raise ValueError('invalid Drive credentials')
+              req=urllib.request.Request('https://www.googleapis.com/drive/v3/files/'+file_id+'?alt=media',
+                  headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as f:
                   payload=f.read(10000000)
                   verify(payload)
                   result=join(payload)
