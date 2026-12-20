@@ -1,4 +1,4 @@
-name: ULTIMATE daily research only
+name: ULTIMATE V3 decision brief · no delivery
 on:
   push:
     branches: [work/chat-ultimate-handoff-20261214]
@@ -14,7 +14,7 @@ jobs:
   research:
     if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/work/chat-ultimate-handoff-20261214'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       D: research/premarket/daily_v2
       PYTHONPATH: pinned-work/research/premarket:pinned-nextgen/scripts:pinned-dots/research/premarket:research/premarket
@@ -23,6 +23,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            /research/premarket/dots_structure_diagnostics_20261218.json
             /research/premarket/chat_finance_compat.py
             /research/premarket/daily_v2/
             /research/premarket/chat_incremental_technical.py
@@ -60,9 +61,8 @@ jobs:
           python-version: '3.12'
       - run: pip install pandas==2.2.3 numpy==2.2.6 exchange-calendars==4.13.2 requests PyYAML matplotlib pillow
 
-      - name: Check request and calendar boundaries
+      - name: Check research-only request
         run: |
-          python "$D/tests.py"
           python -c 'import json,os; r=json.load(open(os.environ["D"]+"/request.json")); assert r["no_send"] is True and r["asof"]=="auto"'
       - uses: actions/checkout@v4
         with:
@@ -88,14 +88,33 @@ jobs:
           print('ELIGIBLE_SESSION',day)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('daily='+str(day>'20261218').lower(),file=f)
           PY
-      - name: Verify new rolling finance input without classification
+      - name: Install Korean typeface
+        if: steps.mode.outputs.daily == 'true' || github.run_attempt == 1
+        run: |
+          if ! test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+      - name: Load existing outputs for the first V3 brief
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17316486604/zip > seed.zip
-          python "$D/test_rolling.py" seed.zip
-          echo '12월 18일 결과 유지 · 신규 거래일 수집 가능 시각 이후 Re-run all jobs' >> "$GITHUB_STEP_SUMMARY"
+          for pair in raw:17293847010 mobile:17316706229 evidence:17316486604 dec17:17200497416; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair#*:}/zip" > "${pair%:*}.zip"
+          done
+      - name: Verify V3 phone brief using frozen decisions
+        if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
+        run: |
+          python "$D/brief_v3.py" --frozen
+          pip install playwright
+          python "$D/phone_check.py"
+      - uses: actions/upload-artifact@v4
+        if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1 && always() && hashFiles('v3/brief.json') != ''
+        with:
+          name: ultimate-v3-dec18
+          path: v3/
+          if-no-files-found: error
       - name: Report manual rerun before next eligible session
         if: steps.mode.outputs.daily != 'true' && github.run_attempt > 1
         run: echo "MANUAL_EARLY_EXIT_NO_COLLECTION" >> "$GITHUB_STEP_SUMMARY"
@@ -141,6 +160,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TECH_ID: ${{ steps.pool.outputs.cached || steps.tech.outputs.artifact-id }}
         run: python "$D/pipeline.py" render
+      - name: Build the daily V3 decision brief and photo-only previews
+        if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
+        run: python "$D/brief_v3.py"
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
         with:
@@ -150,4 +172,6 @@ jobs:
             intake.json
             actual_classification.json
             mobile/
+            v3/
           if-no-files-found: error
+

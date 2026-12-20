@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>강현AI PRO · ULTIMATE V3</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f0f4f7;color:#152c43;font:15px/1.55 system-ui;max-width:760px;padding:12px}header{background:#102940;color:white;padding:18px;border-radius:18px}h1{font-size:22px;margin:4px 0}header small{color:#8ae4d0;letter-spacing:1px}#stats{margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap}#stats span{background:#25435c;padding:6px 9px;border-radius:8px}nav{position:sticky;top:0;background:#f0f4f7;padding:8px 0;z-index:1}input,button,select{background:white;border:1px solid #c8d2de;border-radius:10px;padding:10px;font:inherit;color:inherit}input{width:100%;margin-bottom:6px}select{max-width:74%}button{cursor:pointer}article,details{margin:10px 0;background:white;border-radius:14px;padding:15px;overflow-wrap:anywhere}h2{font-size:19px;margin:0}article small{color:#56697a}p{margin:8px 0}.pill{color:#046257;font-weight:700}section{background:#edf6f5;border-radius:9px;padding:10px;margin:10px 0}.warn{color:#923811;font-weight:650}article button{width:100%;margin-top:8px}img{width:100%;height:auto}#more{width:100%}summary{cursor:pointer}#n{padding-left:8px}
+</style>
+<header><small>강현AI PRO　/　ULTIMATE V3.0</small><h1 id="day"></h1>투자 판단 참고용 · 매수 미승인 · 무발송<div id="stats"></div></header>
+<details><summary>관찰 기준과 확인할 사항</summary>
+<p>전일 지지구간을 시험한 뒤 하단 이상, 전일 종가 초과, 당일 고저 중간값 이상으로 마감하면 회복으로 표시합니다. 여러 구간이 상충하면 혼재입니다.</p>
+<p>최근 5거래일과 직전 5거래일의 변동폭과 거래량이 모두 줄어든 종목을 별도로 볼 수 있습니다. VCP 확정이나 매수 신호를 의미하지 않습니다. MA20 변화는 5거래일 전 대비입니다.</p>
+<p>참고구간은 정식 진입 조건을 충족하지 않은 연구 가격입니다. 구간 미도달 PASS · 추격 및 분할매수 금지 · 종가 손절. 위험률은 상단 기준 계획치입니다. R1·R2는 저항선이며 수익 보장이 없습니다.</p>
+<p>공시 정정 이력 및 정규장 인증 미완료. 미확인 항목은 점수에서 제외했습니다. 실적은 9개월 누적 기준입니다. 수익성 입증은 열람 조건에 포함하지 않습니다.</p></details>
+<nav><input id="q" placeholder="종목명 또는 코드 검색 · 전체 등급에서 찾기" aria-label="종목 검색"><select id="mode" aria-label="조회 조건"></select><span id="n"></span></nav><main></main><button id="more">더 보기</button>
+<script>
+const data=__REPORT__,charts=__CHARTS__,el=id=>document.getElementById(id),main=document.querySelector('main')
+function put(parent,tag,txt,cls=''){const x=document.createElement(tag);x.textContent=txt;x.className=cls;parent.appendChild(x);return x}
+const modes={'전체':r=>true,'TOP A':r=>r.bucket==='TOP A','TOP B':r=>r.bucket==='TOP B','WATCH':r=>r.bucket==='WATCH','REVIEW':r=>r.bucket==='REVIEW','제외':r=>r.bucket==='EXCLUDED','지지 회복 · WATCH':r=>r.recovery,'구간 내부 · WATCH':r=>r.inside,'가격폭·거래량 감소 · WATCH':r=>r.compression,'가격구간 있음 · WATCH':r=>r.bucket==='WATCH'&&r.g}
+el('day').textContent=data.asof.slice(0,4)+'.'+data.asof.slice(4,6)+'.'+data.asof.slice(6)+' 기준 · '+data.rows.length+'종목'
+for(const [k,f] of Object.entries(modes)){let count=data.rows.filter(f).length;let o=put(el('mode'),'option',k+'  '+count);o.value=k;if(['TOP A','TOP B','WATCH','REVIEW','제외'].includes(k))put(el('stats'),'span',k+' '+count)}
+el('mode').value=data.rows.some(r=>r.bucket.startsWith('TOP '))?'전체':data.rows.some(r=>r.recovery)?'지지 회복 · WATCH':'전체'
+let subset=[],pos=0
+function next(){for(const r of subset.slice(pos,pos+15)){
+const a=put(main,'article','');put(a,'small',r.bucket+'  ·  '+r.code);put(a,'h2',r.name+'　'+r.close.toLocaleString('ko-KR')+'원')
+put(a,'p',r.support,'pill');put(a,'p',r.reason)
+const box=put(a,'section','');put(box,'b',r.prices);put(box,'div',r.targets);put(box,'div',r.condition,'warn')
+put(a,'p',r.score);put(a,'p',r.trend)
+put(a,'small','분석 시한 '+r.expiry+' · '+(r.bucket.startsWith('TOP ')?'직접 판단 필요':'매수 신호 없음'))
+const btn=put(a,'button','일봉·주봉 차트 열기');btn.onclick=()=>{let im=a.querySelector('img');if(im){im.remove();btn.textContent='일봉·주봉 차트 열기';return}im=put(a,'img','');im.alt=r.name+' 거래량과 가격 차트';im.src='data:image/png;base64,'+charts[r.code];btn.textContent='차트 닫기'}
+}pos+=15;el('more').hidden=pos>=subset.length}
+function refresh(){let q=el('q').value.trim().toLowerCase();subset=data.rows.filter(r=>modes[el('mode').value](r)&&(r.name+r.code).toLowerCase().includes(q)).sort((a,b)=>a.code.localeCompare(b.code));main.replaceChildren();pos=0;el('n').textContent=subset.length+'건';next();if(!subset.length)put(main,'p','해당 조건에 맞는 종목이 없습니다.');window.scrollTo(0,0)}
+el('q').oninput=()=>{el('mode').value='전체';refresh()};el('mode').onchange=refresh;el('more').onclick=next;refresh()
+</script></html>
