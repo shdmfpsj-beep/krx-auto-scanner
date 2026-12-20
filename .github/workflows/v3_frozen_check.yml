@@ -80,6 +80,21 @@ jobs:
           sparse-checkout: |
             /research/premarket/v3_confirmed_weight_intake.py
             /research/premarket/stage_v3_sector.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b648ed11f4b05d91ef7104cf54c18c5ebd42e3bc
+          path: daily
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/v3_daily_join.py
+            /research/premarket/private_evidence_bridge.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: request-data
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /research/premarket/daily_v2/private_check_request.json
       - name: Obtain short-lived Drive reader credentials
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
@@ -162,21 +177,25 @@ jobs:
           try:
               import re
               auth={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']}
-              query=urllib.parse.urlencode(dict(q="trashed=false and name='V3_private_20261218.zip'",fields='nextPageToken,files(id,sha256Checksum)',pageSize=10))
-              listing=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+query,headers=auth)
-              with urllib.request.build_opener(NoRedirect).open(listing,timeout=30) as resp:
-                  listing=json.load(resp)
-              phase='archive selection'
-              if listing.get('nextPageToken') or len(listing['files'])!=1:
-                  raise ValueError('archive selection')
-              file_id=listing['files'][0]['id']
-              if not re.fullmatch('[a-zA-Z0-9_-]{10,200}',file_id) or not os.environ['DRIVE_TOKEN']:
-                  raise ValueError('invalid Drive credentials')
-              phase='Drive download'
-              req=urllib.request.Request('https://www.googleapis.com/drive/v3/files/'+file_id+'?alt=media',
-                  headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
-              with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as f:
-                  payload=f.read(10000000)
+              def download(name):
+                  global phase
+                  query=urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id,sha256Checksum)',pageSize=10))
+                  listing=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+query,headers=auth)
+                  with urllib.request.build_opener(NoRedirect).open(listing,timeout=30) as resp:
+                      listing=json.load(resp)
+                  phase='archive selection'
+                  if listing.get('nextPageToken') or len(listing['files'])!=1:
+                      raise ValueError('archive selection')
+                  file_id=listing['files'][0]['id']
+                  if not re.fullmatch('[a-zA-Z0-9_-]{10,200}',file_id) or not os.environ['DRIVE_TOKEN']:
+                      raise ValueError('invalid Drive credentials')
+                  phase='Drive download'
+                  req=urllib.request.Request('https://www.googleapis.com/drive/v3/files/'+file_id+'?alt=media',
+                      headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
+                  with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as f:
+                      return f.read(10000000)
+              payload=download('V3_private_20261218.zip')
+              with io.BytesIO(payload) as data:
                   phase='archive digest and contents'
                   verify(payload)
                   phase='issuer linkage'
@@ -196,7 +215,23 @@ jobs:
                   require_weights(intake['expected_weights'])
                   if len(intake['rows'])!=351 or any(intake[k] for k in ('ranking_ready','score_applied','trade_approved','delivery_authorized')):
                       raise ValueError('invalid frozen intake')
-                  print("Private evidence verified. Scores not applied.",result["counts"])
+                  phase='approved calculation'
+                  from pathlib import Path
+                  sys.path.insert(0,'daily/research/premarket')
+                  from v3_daily_join import score_snapshot,increment
+                  with zipfile.ZipFile(data) as bundle:
+                      snapshot=json.loads(bundle.read('V3_session_classification_20261218.json'))
+                  scored=score_snapshot(snapshot,intake)
+                  print('Verified score coverage',scored['asof'],scored['coverage'],'ranked',scored['ranked'])
+                  request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
+                  phase='increment scope'
+                  if request['trade_approved'] is not False or request['delivery_authorized'] is not False:
+                      raise ValueError('invalid flags')
+                  idx,history=increment(payload,request.get('deltas',[]),download)
+                  if request['asof']!=idx['asof']:
+                      raise ValueError('missing incremental evidence')
+                  print('History staged',idx['asof'],len(idx['dates']),'sessions')
+                  print("Private evidence verified.",result["counts"])
           except urllib.error.HTTPError as exc:
               raise SystemExit(f'{phase} HTTP {exc.code}') from None
           except Exception as exc:
