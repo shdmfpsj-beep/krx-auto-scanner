@@ -18,6 +18,55 @@ def retest(b):
         if resistance:return [level,upper,stop,min(resistance)]
     return None
 
+def plan(b,early):
+    # Use observed prices only. Require a rebound from a recent higher low.
+    old=retest(b) if early else None
+    if old:return ('돌파 재확인',old)
+    closes=[t[4] for t in b]
+    last=closes[-1]
+    if last<=closes[-2] or last<=b[-1][1]:return
+    if not early and not (last>=mean(closes[-20:])>mean(closes[-25:-5])
+                          and max(t[2] for t in b[-10:-1])>last):return
+    j=min(range(55,60),key=lambda i:b[i][3])
+    stop=b[j][3]
+    if stop<=min(t[3] for t in b[40:55]):return
+    # Lower end is the trough session body, upper end the previous high.
+    low=min(b[j][1],b[j][4])
+    high=b[-2][2]
+    if not 0<stop<low<=high or 20*(high-stop)>high:return
+    if min(closes[j:])<low:return
+    peaks=[b[i][2] for i in range(1,j) if b[i][2]>max(b[i-1][2],b[i+1][2],last,high)]
+    if peaks:return ('상승 초기 반등' if early else '상승 추세 눌림목',[low,high,stop,min(peaks)])
+
+def integrate(s,hist,early,gaps):
+    from copy import deepcopy
+    out=deepcopy(s)
+    plans={}
+    for r in out['candidate_disposition']:
+        c=r['code']
+        if r['bucket']!='WATCH' or r['band']:continue
+        result=plan(hist[c],c in early)
+        if not result:continue
+        name,(low,high,stop,r1)=result
+        trial=dict(r,band=[low,high],stop=stop,r1=r1,r2=None)
+        state=valid_prices(trial,r['close'])
+        blocks=[]
+        if r.get('legacy_observation_only') is not False:blocks.append('관찰 전용')
+        if r.get('core_pass') is not True or r['core_risk_reasons']:blocks.append('핵심 심사 미통과')
+        if r['veto_reasons'] or not r.get('duplicate_clear_20d'):blocks.append('제외 또는 중복 제한')
+        if not r.get('entry_valid_until') or r.get('signal_date')!=s['asof']:blocks.append('신호 유효기간 미확인')
+        if state!='ENTRY_READY':blocks.append('구간 밖 또는 가격 조건 미충족')
+        left=[v for v in r['technical_reasons'] if v!='NO_CONFIRMED_ENTRY_BAND']
+        if c in gaps and 'RECOVERY_PENDING' in gaps[c]['reasons']:blocks.append('회복 확인 대기')
+        if left or set(r['reasons'])-{'NO_CONFIRMED_ENTRY_BAND','BELOW_SHARED_TOP5_CAP'}:blocks.append('기존 제한 유지')
+        plans[c]=(name,[low,high,stop,r1],blocks)
+        if not blocks:
+            # Re-enter the existing shared-cap queue only after all gates pass.
+            trial.update(technical_reasons=[],price_state=state,route=name,outside_band=False,
+                         reasons=[],risk_pct=100*(high-stop)/high)
+            r.update(trial)
+    return out,plans
+
 def evaluate(b,r,x,early):
     require(len(b)==60 and b[-1][4]==r['close'])
     prices=[t[4] for t in b]
@@ -82,8 +131,13 @@ def run(payload,s,d,gaps,raw,now=None):
     for c,b in hist.items():assert b[-1][4]==p[c]['close'] and b[-1][0]==dates[-1]
 
     require(len(early)==24 and early<=p.keys())
+    s,plans=integrate(s,hist,early,{x['code']:x for x in gaps['rows']})
+    p={r['code']:r for r in s['candidate_disposition']}
+    print('Entry plans',len(plans),'early',len(early & plans.keys()),'submitted',sum(not v[2] for v in plans.values()))
     scored=[evaluate(hist[x['code']],p[x['code']],x,x['code'] in early) for x in rows]
-    chosen=select(s,dict(d,rows=scored),now)
+    for item in scored:
+        item['draft']=plans.get(item['code'])
+    chosen=select(s,dict(d,rows=scored),now,eligible_plans={c for c,v in plans.items() if not v[2]})
     scored.sort(key=lambda x:(x['watch'] is None,-(x['watch'] or 0),x['code']))
     print("Swing",chosen["decision"],"TOP",len(chosen["top"]),"early",sum(x['early'] for x in scored),
           "draft",sum(bool(x['draft']) for x in scored),"watch",sum(x['watch']!=None for x in scored),
@@ -93,9 +147,9 @@ def run(payload,s,d,gaps,raw,now=None):
     emit(s.split('<header>')[0].replace('항목별 점수','관찰 후보'))
     emit("""<style>svg{display:block;width:100%}section{padding:12px;margin:12px 0;background:white;border-left:4px solid #9cb8c9}section[data-kind=full]{border-color:#007362}section p{margin:6px 0}select{max-width:100%}h2{font-size:21px}summary{font-weight:bold}header b{color:#8be8ce}</style>
 
-    <header>ULTIMATE　/　SWING　·　2026.12.18<h1>"""+esc(chosen['decision'])+"""　·　TOP """+str(len(chosen['top']))+"""</h1>상승 초기 후보 24종목 · 과거 종가 기준<br>관찰용 자료 · 매매 승인 없음</header>
+    <header>ULTIMATE　/　SWING　·　2026.12.18<h1>"""+esc(chosen['decision'])+"""　·　TOP """+str(len(chosen['top']))+"""</h1>신규 구간 검토 필터에서 보류 사유 확인 · 상승 초기 24종목 · 과거 종가 기준<br>관찰용 자료 · 매매 승인 없음</header>
     <section>관찰점수 85점은 기술 구조 35점과 거래대금·상대강도·섹터 합계입니다. 정식 구간이 있으면 접근성 5점과 손익비 10점을 더합니다. 대시는 미확인입니다. 재무는 참고용입니다.</section>
-    <small>KRX 원시 일봉 · 빨강 상승, 파랑 하락 · 60일선은 마지막 값만 점으로 표시합니다. 과거 기준 자료이며 12월 21일 15시 30분 이후 매매 판단에 사용하지 마세요.</small><input id="query" placeholder="현재 필터에서 종목명 또는 코드 검색" oninput="filterRows()"><select id="group" onchange="filterRows()"><option value="early">상승 초기 24</option><option value="compare">관찰 비교 85점</option><option value="full">정식 총점</option><option value="draft">돌파 재확인 참고 구간</option><option value="WATCH">전체 WATCH</option><option value="EXCLUDED">제외 종목</option><option value="">전체 종목</option></select>　<span id="count"></span>""")
+    <small>KRX 원시 일봉 · 빨강 상승, 파랑 하락 · 60일선은 마지막 값만 점으로 표시합니다. 과거 기준 자료이며 12월 21일 15시 30분 이후 매매 판단에 사용하지 마세요.</small><input id="query" placeholder="현재 필터에서 종목명 또는 코드 검색" oninput="filterRows()"><select id="group" onchange="filterRows()"><option value="early">상승 초기 24</option><option value="compare">관찰 비교 85점</option><option value="full">정식 총점</option><option value="draft">신규 구간 검토</option><option value="WATCH">전체 WATCH</option><option value="EXCLUDED">제외 종목</option><option value="">전체 종목</option></select>　<span id="count"></span>""")
     def n(v):return '—' if v is None else f'{v:.2f}'
 
     if any(len(t)!=60 for t in hist.values()):raise ValueError("incomplete chart")
@@ -137,13 +191,13 @@ def run(payload,s,d,gaps,raw,now=None):
      emit(f"""<section data-early="{int(x['early'])}" data-b="{b}" data-kind="{kind}" data-comparable="{int(score!=None)}"><strong>{esc(r['name'])} · {c}</strong><br><small>{b} · 종가 {r['close']:,}원</small>""")
      if score!=None:emit(f'<div>관찰 비교<b>{n(score)} / 85</b></div>')
      if kind=='full':emit(f'<div>정식 총점<b>{n(x["total"])} / 100</b></div>')
-     if c in a:emit('<p>'+esc(a[c]['reason'])+' · '+esc(a[c]['condition'])+'</p>')
+     if c in a and not r['band']:emit('<p>'+esc(a[c]['reason'])+' · '+esc(a[c]['condition'])+'</p>')
      chart(c,r,x['early'] and opened<5)
      opened+=int(x['early'])
 
      if x['draft']:
-      low,high,stop,res=x['draft']
-      emit(f'<p>참고 전용 · 돌파 재확인 {low:,}~{high:,}원 · 저점 {stop:,}원 · 저항 {res:,}원</p>')
+      name,(low,high,stop,res),blocks=x['draft']
+      emit(f'<p>{name} · 참고용 {low:,}~{high:,}원 · 저점 {stop:,}원 · 저항 {res:,}원<br>{esc(" · ".join(blocks) or "선정 심사 제출")}</p>')
      emit('<p>추세 / 고저점 / 압축·눌림 / 지지·돌파<br>'+ ' · '.join(map(str,x['detail']))+'</p>')
      emit('<details><summary>점수 내역과 공시</summary>')
      for title,val,cap in zip(['차트 구조','거래량·대금','상대강도','주도 섹터','접근성','손익비'],x['parts'],[35,20,15,15,5,10]):
