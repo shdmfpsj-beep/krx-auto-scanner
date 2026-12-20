@@ -158,6 +158,7 @@ jobs:
           import os,urllib.request,urllib.parse
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args):return None
+          phase='Drive lookup'
           try:
               import re
               auth={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']}
@@ -165,17 +166,22 @@ jobs:
               listing=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+query,headers=auth)
               with urllib.request.build_opener(NoRedirect).open(listing,timeout=30) as resp:
                   listing=json.load(resp)
+              phase='archive selection'
               if listing.get('nextPageToken') or len(listing['files'])!=1:
                   raise ValueError('archive selection')
               file_id=listing['files'][0]['id']
               if not re.fullmatch('[a-zA-Z0-9_-]{10,200}',file_id) or not os.environ['DRIVE_TOKEN']:
                   raise ValueError('invalid Drive credentials')
+              phase='Drive download'
               req=urllib.request.Request('https://www.googleapis.com/drive/v3/files/'+file_id+'?alt=media',
                   headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
               with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as f:
                   payload=f.read(10000000)
+                  phase='archive digest and contents'
                   verify(payload)
+                  phase='issuer linkage'
                   result=join(payload)
+                  phase='DOTS import'
                   import sys
                   sys.path.insert(0,'research/premarket')
                   from stage_v3_sector import stage
@@ -183,11 +189,15 @@ jobs:
                   with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
                       handoff=json.loads(bundle.read('dots.json'))
                   scope=(result['asof'],result['source_artifact'],result['source_sha256'])
+                  phase='sector staging'
                   sector,context=stage(handoff,*scope)
+                  phase='weight intake'
                   intake=prepare(result,*scope,sector)
                   require_weights(intake['expected_weights'])
                   if len(intake['rows'])!=351 or any(intake[k] for k in ('ranking_ready','score_applied','trade_approved','delivery_authorized')):
                       raise ValueError('invalid frozen intake')
                   print("Private evidence verified. Scores not applied.",result["counts"])
-          except Exception:
-              raise SystemExit("Private baseline unavailable or invalid") from None
+          except urllib.error.HTTPError as exc:
+              raise SystemExit(f'{phase} HTTP {exc.code}') from None
+          except Exception as exc:
+              raise SystemExit(f'{phase} failed ({type(exc).__name__})') from None
