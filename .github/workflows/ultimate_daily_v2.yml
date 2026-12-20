@@ -93,34 +93,25 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('daily='+str(day>'20261218').lower(),file=f)
           PY
       - name: Install Korean typeface
-        if: steps.mode.outputs.daily == 'true' || github.run_attempt == 1
+        if: steps.mode.outputs.daily == 'true'
         run: |
           if ! test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc; then
             sudo apt-get update -qq
             sudo apt-get install -y fonts-noto-cjk
           fi
-      - name: Load frozen decisions and saved bars for dated WATCH
+      - name: Check dated inputs and report existing WATCH reasons
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for pair in focus:17346764943 raw:17293847010; do
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair#*:}/zip" > "${pair%:*}.zip"
-          done
-      - name: Compare dated WATCH against the DOTS snapshot
-        if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
-        run: |
-          python "$D/test_v3_decision.py"
-          python "$D/watch13.py"
-          python "$D/watch_daily.py" --frozen
-          test -s watch/V3_context_20261218.html
-          pip install playwright
-          python "$D/watch_view_test.py"
+          python "$D/test_dated.py"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17316486604/zip" > evidence.zip
+          python "$D/watch_audit.py" --frozen
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         with:
-          name: ultimate-v3-watch-20261218
-          path: watch/
+          name: ultimate-v3-reasons-20261218
+          path: audit/
           if-no-files-found: error
       - name: Report manual rerun before next eligible session
         if: steps.mode.outputs.daily != 'true' && github.run_attempt > 1
@@ -174,6 +165,7 @@ jobs:
           python "$D/phone_layers.py"
           python "$D/dispatch_preview.py"
           python "$D/watch_daily.py"
+          python "$D/watch_audit.py"
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily == 'true' && steps.finish.outputs.cached == ''
         with:
@@ -187,5 +179,6 @@ jobs:
             layers/
             handoff/
             watch/
+            audit/
           if-no-files-found: error
 

@@ -40,14 +40,11 @@ def run(d):
         valid=bool(p.get('geometry_validated'))
         rows.append(dict(code=c,name=s['name'],close=close,band=[p['entry_low'],p['entry_high']] if valid else None,stop=p.get('stop_ref') if valid else None,r1=p.get('r1_ref') if valid else None,r2=p.get('r2_ref') if valid else None,route=p.get('pattern'),signal_date=DAY,native_reasons=p.get('rejection_reasons',q.get('nextgen_reasons',[])),reasons=[],growth=gr,sector_evidence=sectors.get(c,{}).get('sector_evidence'),core_state='UNKNOWN',issuer_findings={},work_finance=dict(local_flags=[],finance=dict(weight=25 if gr else 0,points=q.get('score') if gr else None,evidence=()),statement=None),source_growth=q,legacy_observation_only=not valid))
     assert len(rows)==len(raw)==len(d['rows'])
-    from work_krx_dated import reviewed
-    now=datetime.now(timezone.utc)
-    evidence,_=reviewed(DAY,PIN,days,min(now,datetime.fromisoformat(EXPIRY)))
-    prices=evidence.get('price_scope') or {}
-    certified=(prices.get('asof')==DAY and prices.get('asof_ohlc') is True
-               and evidence.get('price_set')==PIN)
+    from dated_evidence import resolve
+    certified,listing,risk,audit=resolve(d,days,payloads)
     proof=dict(regular_session_certified=certified,duplicate_scope_verified=verified)
-    result=classify(rows,scan,raw,blocked,{}, {},proof,DAY,PIN,EXPIRY,datetime.now(timezone.utc).isoformat())
+    result=classify(rows,scan,raw,blocked,listing,risk,proof,DAY,PIN,EXPIRY,datetime.now(timezone.utc).isoformat())
+    result["evidence_audit"]=audit
     validate_decision(result, proof, len(d['rows']))
     meta=d.get('expanded',{})
     checks=meta.get('prior_support',{})

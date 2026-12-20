@@ -94,6 +94,9 @@ def main():
         rows.append(dict(code=c,close=close,technical=p,growth=q))
     h=history(expected_sessions(day))
     ctx=dict(**scope,expanded=expanded,source_artifact=key,source_sha256=pin,technical_artifact=tech,technical_sha256=tp,rows=rows,history=h,sectors=sectors,growth_status='AVAILABLE' if grow else 'DATA_PENDING',trade_approved=False,delivery_authorized=False)
+    from dated_evidence import reference
+    ref=reference(day,pin)
+    if ref:ctx['dated_evidence']=ref
     Path('intake.json').write_text(json.dumps(ctx,ensure_ascii=False,allow_nan=False))
     from reuse import completed
     if completed(ctx): return
