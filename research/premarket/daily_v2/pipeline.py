@@ -84,6 +84,8 @@ def main():
         meta=read(f"research/premarket/dots_growth_overlay_{day}.json")
         if meta["technical_artifact"]!=tech or meta["weights"]!=WEIGHTS: raise ValueError("growth source or weights")
         if any(q.get("trade_approved") is not False or q.get("approved") is not False for q in grow.values()): raise ValueError("unexpected approval")
+    from rolling import attach
+    grow,expanded=attach(day,expected_sessions(day),native,grow)
     rows=[]
     for c in sorted(native.keys()|grow.keys()):
         p,q=native.get(c),grow.get(c)
@@ -91,7 +93,7 @@ def main():
         if any(x is not None and x['close']!=close for x in (p,q)): raise ValueError('close mismatch')
         rows.append(dict(code=c,close=close,technical=p,growth=q))
     h=history(expected_sessions(day))
-    ctx=dict(**scope,source_artifact=key,source_sha256=pin,technical_artifact=tech,technical_sha256=tp,rows=rows,history=h,sectors=sectors,growth_status='AVAILABLE' if grow else 'DATA_PENDING',trade_approved=False,delivery_authorized=False)
+    ctx=dict(**scope,expanded=expanded,source_artifact=key,source_sha256=pin,technical_artifact=tech,technical_sha256=tp,rows=rows,history=h,sectors=sectors,growth_status='AVAILABLE' if grow else 'DATA_PENDING',trade_approved=False,delivery_authorized=False)
     Path('intake.json').write_text(json.dumps(ctx,ensure_ascii=False,allow_nan=False))
     from reuse import completed
     if completed(ctx): return

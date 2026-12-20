@@ -57,3 +57,6 @@ def geometry(growth):
         return f'{v:,}원' if isinstance(v,(int,float)) else '미확인'
     return (f"구간 {price('low')}~{price('high')} · 구조손절 {price('stop')} · "
             f"R1 {price('r1')} · R2 {price('r2')}")
+
+LABELS.update(P5_INITIAL_PHASE_ENDED_AFTER_OBSERVED_PULLBACK='눌림목 이후 P5 초기 구간 종료',EMPTY_EXECUTABLE_INTERSECTION='동시에 충족하는 진입구간 없음',SUPPORT_EVIDENCE_OUTSIDE_CONFIRMED_WINDOW='확인 기간 밖의 지지 근거')
+SUPPORT={'NO_ZONE':'전일 활성 지지구간 없음','NO_TEST':'전일 지지구간 미접촉','RECOVERY':'접촉 후 회복 조건 충족','UNRESOLVED':'접촉 후 회복 미확인','CLOSE_BELOW':'지지구간 하단 아래 마감','GAP_BELOW':'지지구간 아래 갭 하락','MIXED':'구간별 결과 혼재'}

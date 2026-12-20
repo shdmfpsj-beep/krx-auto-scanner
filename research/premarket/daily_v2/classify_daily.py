@@ -28,6 +28,10 @@ def run(d):
     for x in d['rows']:
         c=x['code']; s=index[c]; p=x.get('technical') or {}; q=x.get('growth') or {}
         t=analyze_symbol(s['bars'],s['market'],c,s['name'],med[s['market']],PIN)
+        if q.get('finance_artifact'):
+            from technical560 import inspect
+            current=inspect(s,t,EXPIRY,DAY)
+            q=dict(q,nextgen_reasons=t['reasons'],reference_geometry=current['reference_geometry'])
         scan[c]=t; close=int(s['bars'][-1]['close']); assert close==x['close']
         raw[c]=(s['market'],close)
         basis=q.get('score_basis') or {}; stmt=q.get('official_statement_rows') or {}; gr={}
@@ -39,6 +43,12 @@ def run(d):
     proof=dict(regular_session_certified=False,duplicate_scope_verified=verified)
     result=classify(rows,scan,raw,blocked,{}, {},proof,DAY,PIN,EXPIRY,datetime.now(timezone.utc).isoformat())
     assert result['decision']=='HOLD' and not result['top'] and len(result['candidate_disposition'])==len(d['rows'])
+    meta=d.get('expanded',{})
+    checks=meta.get('prior_support',{})
+    if isinstance(checks,dict):
+        for row in result['candidate_disposition']:
+            row['prior_support_observation']=checks.get(row['code'])
+    result['finance_seed']={k:v for k,v in meta.items() if k!='prior_support'}
     result.update(asof=DAY,source_artifact=d['source_artifact'],source_sha256=PIN,intake_sha256=hashlib.sha256(Path('intake.json').read_bytes()).hexdigest(),expiry=EXPIRY,history=hist,growth_status=d['growth_status'],trade_approved=False,delivery_authorized=False,duplicate_scope_verified=verified,official_sector_certified=False)
     Path('actual_classification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False))
     print(result['disposition_counts'])

@@ -26,7 +26,7 @@ def inputs():
         t=analyze_symbol(s['bars'],s['market'],code,s['name'],med[s['market']],PIN)
         yield code,s,t
 
-def inspect(s,t,expiry):
+def inspect(s,t,expiry,day=DAY):
     m=t['metrics']
     close=int(m['close'])
     p=t.get('representative_plan') or {}
@@ -41,7 +41,7 @@ def inspect(s,t,expiry):
             recovery=low<=hi and close>=lo and close>s['bars'][-2]['close'] and 2*close>=s['bars'][-1]['high']+low
             g=dict(low=lo,high=hi,stop=stop,r1=r1,r2=r2,within_band=lo<=close<=hi,risk_pct=100*(hi-stop)/hi,recovered=recovery,expiry=expiry,status='REFERENCE_ONLY')
     native=candidate(t,expiry)
-    product=excluded_product(s['code'],s['name'],DAY,s['market'],datetime.fromisoformat('2026-12-18T15:30:00+09:00'))
+    product=excluded_product(s['code'],s['name'],day,s['market'],datetime.strptime(day,'%Y%m%d').replace(hour=15,minute=30,tzinfo=datetime.fromisoformat(expiry).tzinfo))
     return dict(code=s['code'],name=s['name'],close=close,market=s['market'],reference_geometry=g,native_verified=bool(native and native['geometry_validated']),kind_exclusion=product,overheated=t['overheated'],nextgen_reasons=t['reasons'],metrics={k:m[k] for k in ('rs','value20','rvol','atr14')})
 if __name__=='__main__':
     with zipfile.ZipFile('prior.zip') as z:expiry=json.loads(z.read('scope.json'))['expiry']

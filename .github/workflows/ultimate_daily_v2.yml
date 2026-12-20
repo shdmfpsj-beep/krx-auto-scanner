@@ -73,22 +73,32 @@ jobs:
             /receipts/c3_top5_daily/
             /reports/c3_paper/paper_ledger.json
           sparse-checkout-cone-mode: false
-      - name: Verify recovery and DOTS inputs on installation
-        if: github.run_attempt == 1 && startsWith(github.event.head_commit.message, '[install-v2]')
+      - id: mode
+        name: Enable only sessions after the frozen Dec18 run
+        run: |
+          python - <<'PY'
+          import datetime as dt, os, sys
+          from zoneinfo import ZoneInfo
+          sys.path.insert(0,os.environ['D'])
+          import exchange_calendars as xc
+          from source import target
+          now=dt.datetime.now(ZoneInfo('Asia/Seoul'))
+          cal=xc.get_calendar('XKRX',start=str(now.date()-dt.timedelta(days=160)),end=str(now.date()+dt.timedelta(days=30)))
+          day,_=target(now,[s.strftime('%Y%m%d') for s in cal.sessions])
+          print('ELIGIBLE_SESSION',day)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('daily='+str(day>'20261218').lower(),file=f)
+          PY
+      - name: Verify new rolling finance input without classification
+        if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17293847010/zip > fixture.zip
-          python "$D/outage_test.py"
-          python "$D/dots_feed.py"
-      - name: Select daily execution
-        id: mode
-        run: |
-          if [[ "${{ github.run_attempt == 1 && startsWith(github.event.head_commit.message, '[install-v2]') }}" == true ]]; then
-            echo '설치 점검 완료 · 다음 거래일에는 Re-run all jobs로 무발송 실행' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'daily=true' >> "$GITHUB_OUTPUT"
-          fi
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17316486604/zip > seed.zip
+          python "$D/test_rolling.py" seed.zip
+          echo '12월 18일 결과 유지 · 신규 거래일 수집 가능 시각 이후 Re-run all jobs' >> "$GITHUB_STEP_SUMMARY"
+      - name: Report manual rerun before next eligible session
+        if: steps.mode.outputs.daily != 'true' && github.run_attempt > 1
+        run: echo "MANUAL_EARLY_EXIT_NO_COLLECTION" >> "$GITHUB_STEP_SUMMARY"
       - id: source
         if: steps.mode.outputs.daily == 'true'
         env:
