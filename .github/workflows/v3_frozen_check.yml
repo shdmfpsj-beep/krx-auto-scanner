@@ -70,6 +70,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -83,7 +84,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6b3710b8dcfdc9b07ae9e8d79dd52ab6daef9b13
+          ref: 4d1e88b2aff475207c5fe5b66e84a790cc325e09
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -91,6 +92,7 @@ jobs:
             /research/premarket/v3_daily_join.py
             /research/premarket/v3_operating.py
             /research/premarket/v3_select.py
+            /research/premarket/v3_mobile.py
             /research/premarket/private_evidence_bridge.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -111,6 +113,7 @@ jobs:
           export_environment_variables: false
       - name: Check private evidence
         env:
+          GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
         shell: python
         run: |
@@ -235,6 +238,14 @@ jobs:
                   print('Observation coverage',scored['watch65'],scored['reference_count'],scored['decision'])
                   print('Verified score coverage',scored['asof'],scored['coverage'],'ranked',scored['ranked'])
                   request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
+                  phase='mobile render'
+                  import subprocess
+                  from v3_mobile import render
+                  raw=subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/17293847010/zip'],capture_output=True,check=True).stdout
+                  page=render(payload,snapshot,scored,chosen,raw)
+                  if page.count('<svg')!=351 or page.count('data-comparable="1"')!=261:
+                      raise ValueError('chart coverage')
+                  print('Mobile charts',page.count('<svg'),hashlib.sha256(page.encode()).hexdigest())
                   phase='increment scope'
                   if request['trade_approved'] is not False or request['delivery_authorized'] is not False:
                       raise ValueError('invalid flags')
