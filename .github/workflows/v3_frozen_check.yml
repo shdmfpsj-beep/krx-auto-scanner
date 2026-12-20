@@ -12,10 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 8016389d9ac18e67668b125f3ab5cf8fb8651d57
+          ref: ea1a523787fc83318f32eca6f95fc4676b1440bd
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /research/premarket/v3_confirmed_weight_intake.py
             /research/premarket/stage_v3_sector.py
             /research/premarket/dots_v3_pattern_gaps_20261218.json
             /research/premarket/dots_v3_session_sector_handoff_20261218.json
@@ -46,6 +47,14 @@ jobs:
           sys.path[:0]=[str(root/'research/premarket'),str(root/'integration/research/premarket/daily_v2')]
           from stage_v3_sector import stage
           from pipeline import overlays
+          from v3_confirmed_weight_intake import require_weights
+          require_weights(dict(structure=35,growth=25,profitability=20,sector=15,turnover_relative_strength=5))
+          try:
+              require_weights(dict(structure=35,growth=25,sector=20,turnover=15,relative_strength=5))
+          except ValueError:
+              print("Legacy axes rejected. Confirmed weight contract only.")
+          else:
+              raise ValueError("Incompatible legacy axes accepted")
           overlay,context=stage(h,h['asof'],17293847010,h['source_sha256'])
           target=root/'research/premarket/dots_official_sector_20261218.json'
           with target.open('x') as out:
@@ -67,6 +76,15 @@ jobs:
         run: |
           echo "::error::Private input unavailable. No private verification completed."
           exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: env.HAS_PRIVATE_INPUT == 'true'
+        with:
+          ref: ea1a523787fc83318f32eca6f95fc4676b1440bd
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/v3_confirmed_weight_intake.py
+            /research/premarket/stage_v3_sector.py
       - name: Check private evidence
         if: env.HAS_PRIVATE_INPUT == 'true'
         env:
@@ -142,6 +160,18 @@ jobs:
                   payload=f.read(10000000)
                   verify(payload)
                   result=join(payload)
+                  import sys
+                  sys.path.insert(0,'research/premarket')
+                  from stage_v3_sector import stage
+                  from v3_confirmed_weight_intake import prepare,require_weights
+                  with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                      handoff=json.loads(bundle.read('dots.json'))
+                  scope=(result['asof'],result['source_artifact'],result['source_sha256'])
+                  sector,context=stage(handoff,*scope)
+                  intake=prepare(result,*scope,sector)
+                  require_weights(intake['expected_weights'])
+                  if len(intake['rows'])!=351 or any(intake[k] for k in ('ranking_ready','score_applied','trade_approved','delivery_authorized')):
+                      raise ValueError('invalid frozen intake')
                   print("Private evidence verified. Scores not applied.",result["counts"])
           except Exception:
               raise SystemExit("Private baseline unavailable or invalid") from None
