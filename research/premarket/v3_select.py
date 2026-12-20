@@ -46,7 +46,7 @@ def valid_prices(row,close):
 
 
 
-def select(snapshot,scored,now=None):
+def select(snapshot,scored,now=None,*,eligible_plans=frozenset()):
     now=now or datetime.now(timezone.utc)
     require(all(snapshot[k]==scored[k] for k in ('asof','source_sha256','source_artifact')))
     rows={r['code']:r for r in scored['rows']}
@@ -68,7 +68,7 @@ def select(snapshot,scored,now=None):
         if r['bucket']=='REVIEW' or not r['core_pass'] or r['core_risk_reasons']:
             review=True
             continue
-        if r['bucket'] not in ('TOP A','TOP B') and r.get('reasons')!=['BELOW_SHARED_TOP5_CAP']:continue
+        if not (code in eligible_plans and state=='ENTRY_READY' and r['bucket']=='WATCH' and not r['reasons']) and r['bucket'] not in ('TOP A','TOP B') and r.get('reasons')!=['BELOW_SHARED_TOP5_CAP']:continue
         if r['technical_reasons'] or r.get('legacy_observation_only') or not r.get('duplicate_clear_20d'):continue
         if r.get('entry_valid_until') is None or now>=datetime.fromisoformat(r['entry_valid_until']):continue
         if item['total'] is None or item['missing']:
