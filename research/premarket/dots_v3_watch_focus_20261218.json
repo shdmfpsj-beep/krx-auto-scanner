@@ -1,0 +1,783 @@
+{
+  "schema": "DOTS_V3_WATCH_FOCUS_V1",
+  "asof": "20261218",
+  "raw_sha256": "deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988",
+  "focus_sha256": "a02293e7ec87ba5de2a3e5191c99c66caee440b069d4f11f6fc71d04317bb421",
+  "sector_state": "DATA_PENDING",
+  "observation_only": true,
+  "rows": [
+    {
+      "code": "002840",
+      "name": "미원상사",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P3",
+        "state": "ENTRY_READY",
+        "support": [
+          138644.64,
+          141955.36
+        ],
+        "resistance": [
+          141933.93,
+          145705.36
+        ],
+        "gates": [
+          "20일 평균 거래대금 10억원 미만"
+        ],
+        "turnover_20": 460013707.5,
+        "rs_pp": 8.636
+      },
+      "observation": {
+        "active_count": 4,
+        "state": "UNRESOLVED",
+        "tests": [
+          {
+            "low": 138644.64285714287,
+            "high": 141955.35714285713,
+            "role": "BOS_RETEST",
+            "state": "UNRESOLVED"
+          }
+        ]
+      },
+      "historical_levels": {
+        "low": 138700,
+        "high": 141800,
+        "stop": 136300,
+        "r1": 141900,
+        "r2": null,
+        "risk_pct": 3.8787023977433006,
+        "r1_headroom_pct": 0.07052186177716191,
+        "above_band": false,
+        "within_band": true,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "close_vs_historical_band": "INSIDE",
+      "day_low_above_band": false,
+      "upper_to_r1_pct": 0.0705,
+      "latest_bar": {
+        "open": 141000,
+        "high": 141200,
+        "low": 138200,
+        "close": 138900
+      },
+      "lows_by_5_sessions": [
+        134800,
+        137800
+      ],
+      "trend_observation": "MA20 변화 +4.55% · 5일 변동폭 6.08 → 3.92% · 거래량 -29.98% · 거래대금 -30.17%"
+    },
+    {
+      "code": "009450",
+      "name": "경동나비엔",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P2",
+        "state": "NEAR_ENTRY",
+        "support": [
+          61266.07,
+          62333.93
+        ],
+        "resistance": [
+          66551.79,
+          67648.21
+        ],
+        "gates": [
+          "시장 대비 상대강도 0 이하"
+        ],
+        "turnover_20": 1338274912.5,
+        "rs_pp": -0.661
+      },
+      "observation": {
+        "active_count": 2,
+        "state": "NO_TEST",
+        "tests": []
+      },
+      "historical_levels": {
+        "low": 61300,
+        "high": 62300,
+        "stop": 60300,
+        "r1": 66500,
+        "r2": null,
+        "risk_pct": 3.2102728731942216,
+        "r1_headroom_pct": 6.741573033707859,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "close_vs_historical_band": "ABOVE",
+      "day_low_above_band": true,
+      "upper_to_r1_pct": 6.7416,
+      "latest_bar": {
+        "open": 64200,
+        "high": 64200,
+        "low": 63200,
+        "close": 63200
+      },
+      "lows_by_5_sessions": [
+        62700,
+        61600
+      ],
+      "trend_observation": "MA20 변화 +1.02% · 5일 변동폭 7.02 → 4.22% · 거래량 -52.43% · 거래대금 -54.12%"
+    },
+    {
+      "code": "011200",
+      "name": "HMM",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P4",
+        "state": "NEAR_ENTRY",
+        "support": [
+          21435.71,
+          21864.29
+        ],
+        "resistance": [
+          24894.64,
+          25305.36
+        ],
+        "gates": [
+          "시장 대비 상대강도 0 이하"
+        ],
+        "turnover_20": 28341599860.0,
+        "rs_pp": -2.415
+      },
+      "observation": {
+        "active_count": 3,
+        "state": "NO_TEST",
+        "tests": []
+      },
+      "historical_levels": {
+        "low": 21850,
+        "high": 22500,
+        "stop": 21400,
+        "r1": 24850,
+        "r2": null,
+        "risk_pct": 4.888888888888889,
+        "r1_headroom_pct": 10.444444444444434,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "close_vs_historical_band": "ABOVE",
+      "day_low_above_band": false,
+      "upper_to_r1_pct": 10.4444,
+      "latest_bar": {
+        "open": 22850,
+        "high": 22900,
+        "low": 22200,
+        "close": 22750
+      },
+      "lows_by_5_sessions": [
+        23450,
+        21650
+      ],
+      "trend_observation": "MA20 변화 +0.63% · 5일 변동폭 7.04 → 10.16% · 거래량 -22.12% · 거래대금 -28.10%"
+    },
+    {
+      "code": "086280",
+      "name": "현대글로비스",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": true,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": true,
+        "formal_candidate": true,
+        "direction": "UPTREND",
+        "pattern": "P2",
+        "state": "WATCH",
+        "support": [
+          209713.39,
+          214286.61
+        ],
+        "resistance": [
+          223876.79,
+          228123.21
+        ],
+        "gates": [],
+        "turnover_20": 29955337887.5,
+        "rs_pp": 3.678
+      },
+      "observation": {
+        "active_count": 3,
+        "state": "NO_TEST",
+        "tests": []
+      },
+      "historical_levels": {
+        "low": 210000,
+        "high": 213500,
+        "stop": 203000,
+        "r1": 223500,
+        "r2": null
+      },
+      "close_vs_historical_band": "ABOVE",
+      "day_low_above_band": true,
+      "upper_to_r1_pct": 4.6838,
+      "latest_bar": {
+        "open": 218000,
+        "high": 224500,
+        "low": 215000,
+        "close": 222500
+      },
+      "lows_by_5_sessions": [
+        203000,
+        207500
+      ],
+      "trend_observation": "MA20 변화 +1.52% · 5일 변동폭 11.33 → 8.19% · 거래량 -6.21% · 거래대금 -6.49%"
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P4",
+        "state": "NEAR_ENTRY",
+        "support": [
+          71476.79,
+          74523.21
+        ],
+        "resistance": [
+          79450.0,
+          82866.07
+        ],
+        "gates": [
+          "시장 대비 상대강도 0 이하"
+        ],
+        "turnover_20": 4398673400.0,
+        "rs_pp": -9.763
+      },
+      "observation": {
+        "active_count": 2,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 71476.78571428571,
+            "high": 74523.21428571429,
+            "role": "PIVOT_CLUSTER",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": {
+        "low": 72500,
+        "high": 74200,
+        "stop": 70500,
+        "r1": 79400,
+        "r2": 83200,
+        "risk_pct": 4.986522911051213,
+        "r1_headroom_pct": 7.008086253369261,
+        "above_band": true,
+        "within_band": false,
+        "status": "REFERENCE_ONLY_SOURCE_NOT_REGULAR_CERTIFIED",
+        "expiry": "2026-12-21T15:30:00+09:00"
+      },
+      "close_vs_historical_band": "ABOVE",
+      "day_low_above_band": false,
+      "upper_to_r1_pct": 7.0081,
+      "latest_bar": {
+        "open": 76000,
+        "high": 76100,
+        "low": 73000,
+        "close": 75500
+      },
+      "lows_by_5_sessions": [
+        73100,
+        73000
+      ],
+      "trend_observation": "MA20 변화 -0.46% · 5일 변동폭 10.12 → 11.51% · 거래량 -20.85% · 거래대금 -21.95%"
+    },
+    {
+      "code": "001340",
+      "name": "PKC",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P3",
+        "state": "NEAR_ENTRY",
+        "support": [
+          4548.66,
+          4651.34
+        ],
+        "resistance": [
+          4839.38,
+          4950.62
+        ],
+        "gates": [
+          "20일 평균 거래대금 10억원 미만"
+        ],
+        "turnover_20": 232590229.7,
+        "rs_pp": 11.315
+      },
+      "observation": {
+        "active_count": 4,
+        "state": "NO_TEST",
+        "tests": []
+      },
+      "historical_levels": {
+        "low": 4550,
+        "high": 4650,
+        "stop": 4445,
+        "r1": 4835,
+        "r2": 5110,
+        "within_band": false,
+        "risk_pct": 4.408602150537634,
+        "recovered": false,
+        "expiry": "2026-12-21T15:30:00+09:00",
+        "status": "REFERENCE_ONLY"
+      },
+      "close_vs_historical_band": "ABOVE",
+      "day_low_above_band": true,
+      "upper_to_r1_pct": 3.9785,
+      "latest_bar": {
+        "open": 4700,
+        "high": 4785,
+        "low": 4655,
+        "close": 4675
+      },
+      "lows_by_5_sessions": [
+        4050,
+        4395
+      ],
+      "trend_observation": "MA20 변화 +3.09% · 5일 변동폭 12.84 → 8.87% · 거래량 +29.19% · 거래대금 +34.67%"
+    },
+    {
+      "code": "001440",
+      "name": "대한전선",
+      "structure_observed": false,
+      "recovery_compression": true,
+      "technical_scope": true,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": false,
+        "technical_scope": true,
+        "formal_candidate": false,
+        "direction": "UP_CANDIDATE",
+        "pattern": null,
+        "state": null,
+        "support": [
+          19990.36,
+          20809.64
+        ],
+        "resistance": [
+          21499.11,
+          22300.89
+        ],
+        "gates": [],
+        "turnover_20": 55947882109.5,
+        "rs_pp": 15.982
+      },
+      "observation": {
+        "active_count": 2,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 19990.35714285714,
+            "high": 20809.64285714286,
+            "role": "RECENT_PIVOT",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": null,
+      "close_vs_historical_band": null,
+      "day_low_above_band": null,
+      "upper_to_r1_pct": null,
+      "latest_bar": {
+        "open": 20600,
+        "high": 20800,
+        "low": 20400,
+        "close": 20600
+      },
+      "lows_by_5_sessions": [
+        20050,
+        19700
+      ],
+      "trend_observation": "MA20 변화 +3.62% · 5일 변동폭 11.22 → 6.35% · 거래량 -41.09% · 거래대금 -43.31%"
+    },
+    {
+      "code": "003200",
+      "name": "일신방직",
+      "structure_observed": false,
+      "recovery_compression": true,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": false,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UP_CANDIDATE",
+        "pattern": null,
+        "state": null,
+        "support": [
+          10999.82,
+          11220.18
+        ],
+        "resistance": [
+          11608.39,
+          12006.96
+        ],
+        "gates": [
+          "20일 평균 거래대금 10억원 미만"
+        ],
+        "turnover_20": 527637465.25,
+        "rs_pp": 5.173
+      },
+      "observation": {
+        "active_count": 3,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 10999.82142857143,
+            "high": 11220.17857142857,
+            "role": "RECENT_PIVOT",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": null,
+      "close_vs_historical_band": null,
+      "day_low_above_band": null,
+      "upper_to_r1_pct": null,
+      "latest_bar": {
+        "open": 11080,
+        "high": 11160,
+        "low": 10970,
+        "close": 11140
+      },
+      "lows_by_5_sessions": [
+        10200,
+        10840
+      ],
+      "trend_observation": "MA20 변화 +2.76% · 5일 변동폭 16.67 → 8.12% · 거래량 -57.84% · 거래대금 -57.98%"
+    },
+    {
+      "code": "073240",
+      "name": "금호타이어",
+      "structure_observed": false,
+      "recovery_compression": true,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": false,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "DOWNTREND",
+        "pattern": null,
+        "state": null,
+        "support": null,
+        "resistance": [
+          5304.38,
+          5395.62
+        ],
+        "gates": [
+          "시장 대비 상대강도 0 이하"
+        ],
+        "turnover_20": 3380930067.75,
+        "rs_pp": -6.494
+      },
+      "observation": {
+        "active_count": 1,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 4786.339285714285,
+            "high": 4957.232142857143,
+            "role": "PIVOT_CLUSTER",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": null,
+      "close_vs_historical_band": null,
+      "day_low_above_band": null,
+      "upper_to_r1_pct": null,
+      "latest_bar": {
+        "open": 5030,
+        "high": 5060,
+        "low": 4930,
+        "close": 5040
+      },
+      "lows_by_5_sessions": [
+        4895,
+        4930
+      ],
+      "trend_observation": "MA20 변화 -0.62% · 5일 변동폭 9.30 → 5.88% · 거래량 -26.89% · 거래대금 -27.97%"
+    },
+    {
+      "code": "078070",
+      "name": "유비쿼스홀딩스",
+      "structure_observed": false,
+      "recovery_compression": true,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": false,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "RANGE",
+        "pattern": null,
+        "state": null,
+        "support": [
+          8430.89,
+          8649.11
+        ],
+        "resistance": [
+          8867.32,
+          9173.93
+        ],
+        "gates": [
+          "20일 평균 거래대금 10억원 미만"
+        ],
+        "turnover_20": 162040499.75,
+        "rs_pp": 4.197
+      },
+      "observation": {
+        "active_count": 4,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 8430.892857142857,
+            "high": 8649.107142857143,
+            "role": "RECENT_PIVOT",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": null,
+      "close_vs_historical_band": null,
+      "day_low_above_band": null,
+      "upper_to_r1_pct": null,
+      "latest_bar": {
+        "open": 8510,
+        "high": 8700,
+        "low": 8420,
+        "close": 8650
+      },
+      "lows_by_5_sessions": [
+        8250,
+        8410
+      ],
+      "trend_observation": "MA20 변화 +2.66% · 5일 변동폭 9.09 → 6.78% · 거래량 -42.29% · 거래대금 -42.99%"
+    },
+    {
+      "code": "092300",
+      "name": "현우산업",
+      "structure_observed": true,
+      "recovery_compression": false,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": true,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P3",
+        "state": "ENTRY_READY",
+        "support": [
+          3031.61,
+          3098.39
+        ],
+        "resistance": [
+          3147.68,
+          3212.32
+        ],
+        "gates": [
+          "20일 평균 거래대금 10억원 미만"
+        ],
+        "turnover_20": 278437622.3,
+        "rs_pp": 5.908
+      },
+      "observation": {
+        "active_count": 6,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 2903.125,
+            "high": 2966.875,
+            "role": "RECENT_PIVOT",
+            "state": "RECOVERY"
+          },
+          {
+            "low": 3031.6071428571427,
+            "high": 3098.3928571428573,
+            "role": "BOS_RETEST",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": {
+        "low": 3035,
+        "high": 3095,
+        "stop": 2965,
+        "r1": 3145,
+        "r2": null,
+        "within_band": true,
+        "risk_pct": 4.20032310177706,
+        "recovered": true,
+        "expiry": "2026-12-21T15:30:00+09:00",
+        "status": "REFERENCE_ONLY"
+      },
+      "close_vs_historical_band": "INSIDE",
+      "day_low_above_band": false,
+      "upper_to_r1_pct": 1.6155,
+      "latest_bar": {
+        "open": 3050,
+        "high": 3085,
+        "low": 2900,
+        "close": 3075
+      },
+      "lows_by_5_sessions": [
+        2885,
+        2900
+      ],
+      "trend_observation": "MA20 변화 +3.19% · 5일 변동폭 7.80 → 9.66% · 거래량 +23.57% · 거래대금 +26.70%"
+    },
+    {
+      "code": "108230",
+      "name": "톱텍",
+      "structure_observed": false,
+      "recovery_compression": true,
+      "technical_scope": false,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": false,
+        "technical_scope": false,
+        "formal_candidate": false,
+        "direction": "DOWNTREND",
+        "pattern": null,
+        "state": null,
+        "support": [
+          2372.41,
+          2450.27
+        ],
+        "resistance": [
+          2595.18,
+          2692.23
+        ],
+        "gates": [
+          "20일 평균 거래대금 10억원 미만"
+        ],
+        "turnover_20": 133558265.45,
+        "rs_pp": 0.955
+      },
+      "observation": {
+        "active_count": 2,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 2389.7321428571427,
+            "high": 2450.2678571428573,
+            "role": "RECENT_PIVOT",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": null,
+      "close_vs_historical_band": null,
+      "day_low_above_band": null,
+      "upper_to_r1_pct": null,
+      "latest_bar": {
+        "open": 2495,
+        "high": 2510,
+        "low": 2370,
+        "close": 2485
+      },
+      "lows_by_5_sessions": [
+        2420,
+        2370
+      ],
+      "trend_observation": "MA20 변화 +1.56% · 5일 변동폭 8.88 → 7.81% · 거래량 -28.93% · 거래대금 -31.45%"
+    },
+    {
+      "code": "368770",
+      "name": "파이버프로",
+      "structure_observed": false,
+      "recovery_compression": true,
+      "technical_scope": true,
+      "entry_plan": null,
+      "existing_diagnostics": {
+        "structure": false,
+        "technical_scope": true,
+        "formal_candidate": false,
+        "direction": "UPTREND",
+        "pattern": "P5",
+        "state": "RECOVERY_PENDING",
+        "support": [
+          11616.79,
+          11983.21
+        ],
+        "resistance": [
+          12582.68,
+          13082.32
+        ],
+        "gates": [],
+        "turnover_20": 4006631972.75,
+        "rs_pp": 16.083
+      },
+      "observation": {
+        "active_count": 4,
+        "state": "RECOVERY",
+        "tests": [
+          {
+            "low": 11616.785714285714,
+            "high": 11983.214285714286,
+            "role": "BOS_RETEST",
+            "state": "RECOVERY"
+          }
+        ]
+      },
+      "historical_levels": null,
+      "close_vs_historical_band": null,
+      "day_low_above_band": null,
+      "upper_to_r1_pct": null,
+      "latest_bar": {
+        "open": 12020,
+        "high": 12250,
+        "low": 11840,
+        "close": 12080
+      },
+      "lows_by_5_sessions": [
+        11480,
+        11730
+      ],
+      "trend_observation": "MA20 변화 +5.01% · 5일 변동폭 21.52 → 9.46% · 거래량 -70.31% · 거래대금 -71.20%"
+    }
+  ]
+}
