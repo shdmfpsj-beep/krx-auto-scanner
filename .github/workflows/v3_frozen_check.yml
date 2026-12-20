@@ -233,6 +233,8 @@ jobs:
                   if scored['trade_approved'] or scored['orders_enabled'] or scored['delivery_authorized']:
                       raise ValueError('trade enabled')
                   phase='TOP selection'
+                  import subprocess
+                  request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
                   phase='swing replay'
                   from v3_swing import run
                   gaps=json.loads(Path('research/premarket/dots_v3_pattern_gaps_20261218.json').read_bytes())
