@@ -2,7 +2,7 @@ name: V3 frozen evidence check
 on:
   push:
     branches: [integration/v3-private-input-20261220]
-    paths: [.github/workflows/v3_frozen_check.yml]
+    paths: [.github/workflows/v3_frozen_check.yml, research/premarket/daily_v2/private_check_request.json]
 permissions:
   contents: read
 jobs:
@@ -44,7 +44,9 @@ jobs:
     steps:
       - name: Report missing input
         if: env.HAS_PRIVATE_INPUT != 'true'
-        run: echo "::warning::Private check skipped. No private input configured."
+        run: |
+          echo "::error::Private input unavailable. No private verification completed."
+          exit 1
       - name: Check private evidence
         if: env.HAS_PRIVATE_INPUT == 'true'
         env:
@@ -75,6 +77,41 @@ jobs:
                               require({(x['day'],x['market']) for x in audit}=={(d,k) for d in idx['dates'] for k in ('KOSPI','KOSDAQ')})
                               for x in audit:
                                   require(digest(arc.read("sector_history/{day}/{market}.csv".format(**x)))==x['sha256'])
+          """Private V3 audit. No ranking, exports to GitHub, or delivery."""
+          import json,io,zipfile,hashlib
+          from collections import Counter
+          def join(payload):
+              if hashlib.sha256(payload).hexdigest()!='b93329e6102bc9757e4ac07adab757c4c6b0a07cf096e936f1605ed7c83b3bca':
+                  raise ValueError('archive identity')
+              with zipfile.ZipFile(io.BytesIO(payload)) as z:
+                  d=json.loads(z.read('V3_session_classification_20261218.json'))
+                  h=json.loads(z.read('dots.json'))
+                  i=json.loads(z.read('bridge_20261218/index.json'))
+              if not (d['asof']==h['asof']==i['asof']=='20261218' and
+                      d['source_sha256']==h['source_sha256']==i['price_set'] and
+                      h['session_receipt_sha256']==i['receipt'] and
+                      d['source_artifact']==17293847010 and not d['orders_enabled']):
+                  raise ValueError('scope')
+              candidates=d['candidate_disposition']
+              peers={r['code']:r for r in h['rows']}
+              codes={r['code'] for r in candidates}
+              if len(codes)!=len(candidates) or len(peers)!=len(h['rows']) or peers.keys()-codes:
+                  raise ValueError('unmatched identifiers')
+              out=[]
+              for r in candidates:
+                  c=r['code']
+                  p=peers.get(c,{})
+                  filing=(r.get('source_growth') or {}).get('source_url')
+                  prior=p.get('prior_filing_link')
+                  out.append(dict(code=c,name=r['name'],bucket=r['bucket'],filing=filing,prior_filing=prior,
+                      business=p.get('business_description'),industry=p.get('krx_industry'),
+                      peer=p.get('peer_coverage'),leading=p.get('multi_window_leading'),
+                      verified=p.get('business_relationship_verified') is True,
+                      sector_points=None))
+              counts={k:sum(bool(r[k]) for r in out) for k in ('filing','prior_filing','business','peer','verified')}
+              counts['joined']=sum(bool(r['business'] and r['prior_filing'] and r['peer']) for r in out)
+              return dict(asof=d['asof'],source_sha256=d['source_sha256'],source_artifact=d['source_artifact'],
+                          rows=out,counts=counts,score_applied=False,trade_approved=False,delivery_authorized=False)
           import os,urllib.request,urllib.parse
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args):return None
@@ -82,6 +119,9 @@ jobs:
               url=os.environ['SOURCE']
               if urllib.parse.urlsplit(url).scheme!='https':raise ValueError()
               with urllib.request.build_opener(NoRedirect).open(url,timeout=40) as f:
-                  verify(f.read(10000000))
+                  payload=f.read(10000000)
+                  verify(payload)
+                  result=join(payload)
+                  print("Private evidence verified. Scores not applied.",result["counts"])
           except Exception:
               raise SystemExit("Private baseline unavailable or invalid") from None
