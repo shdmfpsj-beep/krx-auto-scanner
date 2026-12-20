@@ -74,20 +74,22 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ea1a523787fc83318f32eca6f95fc4676b1440bd
+          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /research/premarket/ultimate_v3_confirmed_score.py
             /research/premarket/v3_confirmed_weight_intake.py
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b648ed11f4b05d91ef7104cf54c18c5ebd42e3bc
+          ref: c0ff9ca8b75ed363428d7ad68f5d918ec24c0655
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/premarket/v3_daily_join.py
+            /research/premarket/v3_operating.py
             /research/premarket/private_evidence_bridge.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -218,10 +220,14 @@ jobs:
                   phase='approved calculation'
                   from pathlib import Path
                   sys.path.insert(0,'daily/research/premarket')
-                  from v3_daily_join import score_snapshot,increment
+                  from v3_daily_join import increment
+                  from v3_operating import operating
                   with zipfile.ZipFile(data) as bundle:
                       snapshot=json.loads(bundle.read('V3_session_classification_20261218.json'))
-                  scored=score_snapshot(snapshot,intake)
+                  scored=operating(snapshot,intake,handoff)
+                  if scored['trade_approved'] or scored['orders_enabled'] or scored['delivery_authorized']:
+                      raise ValueError('trade enabled')
+                  print('Observation coverage',scored['watch65'],scored['reference_count'],scored['decision'])
                   print('Verified score coverage',scored['asof'],scored['coverage'],'ranked',scored['ranked'])
                   request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
                   phase='increment scope'
