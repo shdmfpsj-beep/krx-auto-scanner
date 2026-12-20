@@ -10,7 +10,7 @@ if '--frozen' in sys.argv:
 else:d=json.loads(Path('actual_classification.json').read_bytes())
 assert d['trade_approved'] is False and d['delivery_authorized'] is False
 rows=[r for r in d['candidate_disposition'] if r['bucket']=='WATCH']
-counts=Counter(k for r in rows for k in set(r['reasons']))
+counts=Counter(k for r in rows for k in dict.fromkeys(r['reasons']))
 day=d['asof']
 out=Path('audit')
 out.mkdir(exist_ok=True)

@@ -107,6 +107,7 @@ jobs:
           python "$D/test_dated.py"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17316486604/zip" > evidence.zip
           python "$D/watch_audit.py" --frozen
+          sha256sum audit/V3_reasons_20261218.*
       - uses: actions/upload-artifact@v4
         if: steps.mode.outputs.daily != 'true' && github.run_attempt == 1
         with:
