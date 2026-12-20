@@ -12,12 +12,19 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 70e1909b3b55679e3fc64c083b12aaafc4c70246
+          ref: 8016389d9ac18e67668b125f3ab5cf8fb8651d57
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /research/premarket/stage_v3_sector.py
             /research/premarket/dots_v3_pattern_gaps_20261218.json
             /research/premarket/dots_v3_session_sector_handoff_20261218.json
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 07febf4afa6be1b4040b1c5f4ff3ae1458647ae5
+          path: integration
+          persist-credentials: false
+          sparse-checkout: research/premarket/daily_v2
       - name: Cross-check DOTS decisions with dated evidence
         shell: python
         run: |
@@ -34,6 +41,19 @@ jobs:
           missing=[r for r in g['rows'] if r['generic_double_missing']]
           assert collections.Counter(r['direction'] for r in missing)==dict(UP_CANDIDATE=24,DOWNTREND=28)
           assert all(not r['geometry_calculated'] for r in missing)
+          import sys, os
+          root=pathlib.Path.cwd()
+          sys.path[:0]=[str(root/'research/premarket'),str(root/'integration/research/premarket/daily_v2')]
+          from stage_v3_sector import stage
+          from pipeline import overlays
+          overlay,context=stage(h,h['asof'],17293847010,h['source_sha256'])
+          target=root/'research/premarket/dots_official_sector_20261218.json'
+          with target.open('x') as out:
+              json.dump(overlay,out)
+          growth,sectors=overlays(h['asof'],h['source_sha256'],17293847010)
+          if sectors or context['reviewed_score_input_count'] or context['verified_peer_count']!=340:
+              raise RuntimeError('unexpected frozen sector input')
+          print('Sector staging and daily loader agree. No approved sector input.')
           print('Frozen DOTS snapshot only. Private archive check is separate.')
   private:
     needs: snapshot
