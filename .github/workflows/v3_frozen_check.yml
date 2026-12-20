@@ -83,13 +83,14 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c0ff9ca8b75ed363428d7ad68f5d918ec24c0655
+          ref: 6b3710b8dcfdc9b07ae9e8d79dd52ab6daef9b13
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/premarket/v3_daily_join.py
             /research/premarket/v3_operating.py
+            /research/premarket/v3_select.py
             /research/premarket/private_evidence_bridge.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -227,6 +228,10 @@ jobs:
                   scored=operating(snapshot,intake,handoff)
                   if scored['trade_approved'] or scored['orders_enabled'] or scored['delivery_authorized']:
                       raise ValueError('trade enabled')
+                  phase='TOP selection'
+                  from v3_select import select
+                  chosen=select(snapshot,scored)
+                  print('TOP outcome',chosen['asof'],chosen['decision'],len(chosen['top']),chosen['states'])
                   print('Observation coverage',scored['watch65'],scored['reference_count'],scored['decision'])
                   print('Verified score coverage',scored['asof'],scored['coverage'],'ranked',scored['ranked'])
                   request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
