@@ -79,12 +79,13 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /research/premarket/dots_v3_pattern_gaps_20261218.json
             /research/premarket/ultimate_v3_confirmed_score.py
             /research/premarket/v3_confirmed_weight_intake.py
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4d1e88b2aff475207c5fe5b66e84a790cc325e09
+          ref: 70bd7d3b2978dbd70b4a20a4a3a8c676645749c0
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -92,7 +93,7 @@ jobs:
             /research/premarket/v3_daily_join.py
             /research/premarket/v3_operating.py
             /research/premarket/v3_select.py
-            /research/premarket/v3_mobile.py
+            /research/premarket/v3_swing.py
             /research/premarket/private_evidence_bridge.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -232,18 +233,12 @@ jobs:
                   if scored['trade_approved'] or scored['orders_enabled'] or scored['delivery_authorized']:
                       raise ValueError('trade enabled')
                   phase='TOP selection'
-                  from v3_select import select
-                  chosen=select(snapshot,scored)
-                  print('TOP outcome',chosen['asof'],chosen['decision'],len(chosen['top']),chosen['states'])
-                  print('Observation coverage',scored['watch65'],scored['reference_count'],scored['decision'])
-                  print('Verified score coverage',scored['asof'],scored['coverage'],'ranked',scored['ranked'])
-                  request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
-                  phase='mobile render'
-                  import subprocess
-                  from v3_mobile import render
+                  phase='swing replay'
+                  from v3_swing import run
+                  gaps=json.loads(Path('research/premarket/dots_v3_pattern_gaps_20261218.json').read_bytes())
                   raw=subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/17293847010/zip'],capture_output=True,check=True).stdout
-                  page=render(payload,snapshot,scored,chosen,raw)
-                  if page.count('<svg')!=351 or page.count('data-comparable="1"')!=261:
+                  page,rows,chosen=run(payload,snapshot,scored,gaps,raw)
+                  if page.count('<svg')!=351 or page.count('data-comparable="1"')!=263 or sum(x['early'] and x['watch'] is not None for x in rows)!=23:
                       raise ValueError('chart coverage')
                   print('Mobile charts',page.count('<svg'),hashlib.sha256(page.encode()).hexdigest())
                   phase='increment scope'
