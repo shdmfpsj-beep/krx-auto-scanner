@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "SWING-latest 최신 보관자료 분석 / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
+        description: "SWING-latest 최신 분석·12/22 누락 시 하루 증분 / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
         type: choice
         required: true
         default: SWING-latest
@@ -144,6 +144,7 @@ jobs:
           exit 1
 
   current:
+    concurrency: swing-current-krx
     if: github.ref == 'refs/heads/main' && inputs.mode == 'SWING-latest'
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -155,10 +156,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50735603241"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50738100045"
           gh api "$api" > old.json
-          jq -e '.head_sha=="fcdaf8cea06e09f3713f1a9be8ebf48aa994cd94" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
-          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50735603241)" >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.head_sha=="95ba8d7dafb20517f93e794ab5303d8302d08112" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50738100045)" >> "$GITHUB_STEP_SUMMARY"
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
 
