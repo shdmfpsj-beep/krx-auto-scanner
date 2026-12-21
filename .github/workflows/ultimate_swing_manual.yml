@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "latest-C3 전체시장 1차 검사 / SWING-20261218 독립 TOP5 · 12월 18일 비공개 검증"
+        description: "latest-C3 전체시장 1차 검사 / SWING-20261218 기술 TOP5 및 정식 승인 분리 · 12월 18일"
         type: choice
         required: true
         default: latest-C3
@@ -22,13 +22,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7b4194605cb9f996a2283837ab00436508ecd166
+          ref: 3a4bb268cb4f582866080185b71f70e7960ba14c
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/premarket/v3_swing.py
             /research/premarket/v3_market_scan.py
             /research/premarket/swing_pool.py
+            /scripts/c3_nextgen_structure.py
+            /scripts/c3_nextgen_logic.py
+            /scripts/c3_nextgen_engine.py
+            /scripts/c3_nextgen_price.py
             /research/premarket/work_krx_kind_20261214.json
             /research/premarket/v3_select.py
             /research/premarket/v3_daily_join.py
@@ -53,7 +57,7 @@ jobs:
           echo "C3 run $rid · artifact $id" >> "$GITHUB_STEP_SUMMARY"
       - name: Check swing structures without sending
         env:
-          PYTHONPATH: research/premarket:base/research/premarket
+          PYTHONPATH: research/premarket:base/research/premarket:scripts
         run: |
           python - <<'PY'
           import json,zipfile,hashlib,os,re
@@ -104,11 +108,11 @@ jobs:
           PY
       - name: Compare all available KRX bars independently of C3 shortlist
         env:
-          PYTHONPATH: research/premarket:base/research/premarket
+          PYTHONPATH: research/premarket:base/research/premarket:scripts
         run: python research/premarket/v3_market_scan.py
       - name: Apply public technical exclusions without private issuer access
         env:
-          PYTHONPATH: research/premarket:base/research/premarket
+          PYTHONPATH: research/premarket:base/research/premarket:scripts
         run: python research/premarket/swing_pool.py
   replay:
     if: github.ref == 'refs/heads/main' && inputs.mode == 'SWING-20261218'
@@ -122,12 +126,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50705906879"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50709732352"
           gh api "$api" > old.json
-          jq -e '.head_sha=="c79ecfabe7fabf4bbd18a0a28bcefec6f9fc83c1" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          jq -e '.head_sha=="e3cd82eec213598e71fe7ec6f552457e2ff20915" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
-          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50705906879)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50709732352)' >> "$GITHUB_STEP_SUMMARY"
           for i in {1..60}; do
             sleep 6
             gh api "$api" > latest.json
