@@ -96,12 +96,57 @@ def weekly(dates,b):
         out.append((days[-1],(items[-1][0],sum(z[1] for z in items),sum(z[2] for z in items),max(z[3] for z in items),min(z[4] for z in items),items[0][5])))
     return list(zip(*out[1:][-26:])) # omit potentially truncated oldest week
 
+# Date-specific editorial notes. Never carry a historical event into a later scan.
+EVENTS = {
+    ('20261218','199430'): ('12/07  현대모비스 인도법인 시험장비 수주', 'https://www3.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01695766645676224'),
+    ('20261218','041020'): ('12/17  폴라리스AI파마 유상증자 참여 결정', 'https://www.yna.co.kr/view/AKR20261217174400008'),
+    ('20261218','368770'): ('12/07  UAE 관성측정기 공급계약 약 55억원', 'https://ir.newspim.com/news/view/20261207000833'),
+    ('20261218','173130'): ('12/17  입찰제한 취소소송 1심 승소 · 확정 여부 미확인', 'https://m.fntoday.co.kr/news/articleView.html?idxno=408630'),
+    ('20261218','211270'): ('12/09  달 착륙선 탑재컴퓨터 개발계약 210억원', 'https://www.hankyung.com/article/202612099873L'),
+}
+
+def timing(x,day):
+    """Report only. Preserve the original levels, score and formal selection."""
+    b=x['bars']
+    tr=[max(t[3]-t[4],abs(t[3]-p[0]),abs(t[4]-p[0])) for p,t in zip(b[-15:-1],b[-14:])]
+    atr=sum(tr)/14
+    distance=x['high']-x['stop']
+    ratio=distance/atr if atr else None
+    avg=sum(t[2] for t in b[-20:])/20
+    alerts=[]
+    if avg<5e9:alerts.append('50억 미만')
+    if not atr:alerts.append('ATR 미확인')
+    elif distance<max(.7*atr,.02*x['high']):alerts.append('손절 간격 좁음')
+    if 'NO_CONFIRMED_R1' in x['native_notes']:alerts.append('1차 저항 미확정')
+    if x['why']:alerts.append('증빙 미확인' if any('미확인' in item for item in x['why']) else '승인 보류')
+    if x['excluded'] or x['close']<=x['stop']:
+        status='PASS'
+    elif x['state']=='NEAR_ENTRY':
+        status='매수 대기'
+    elif x['state']!='ENTRY_READY':
+        status='PASS'
+    elif x['selected'] and x.get('signal_valid_until'):
+        status='실전 후보'
+    else:
+        status='관심 관찰'
+    if x['kind']=='돌파 재확인':
+        detail=f"돌파선 {x['low']:,}원 지지 관찰"
+    elif x['kind']=='상승 초기 반등':
+        detail='최근 5일 저점 상승 · 반등 관찰'
+    elif x['kind']=='상승 추세 눌림목':
+        detail='20일선 상승 · 눌림 후 반등 관찰'
+    else:
+        detail='패턴 확인 대기'
+    if 'RECOVERY_PENDING' in x['native_notes']:detail+=' · 회복 대기'
+    elif 'NO_FRESH_CONFIRMED_PATTERN' in x['native_notes']:detail+=' · 신호 미확정'
+    return status,detail,avg,ratio,alerts,EVENTS.get((day,x['code']))
+
 def card(x,day,p):
     b=x['bars'];dates=x['sessions']
     if dates[-1]!=day:raise ValueError('date mismatch')
     older=x.get('earlier',[])
     wd,w=weekly([d for d,_ in older]+dates,[v for _,v in older]+b)
-    im=Image.new('RGB',(1400,1990),'#faf9f5');d=ImageDraw.Draw(im)
+    im=Image.new('RGB',(1400,2160),'#faf9f5');d=ImageDraw.Draw(im)
     def t(a,y,s,n=32,c=INK,bold=False,anchor='lt'):
         d.text((a,y),s,font=font(n,bold),fill=c,anchor=anchor)
     def right(y,s,n=32,c=SUB,b=False,a=1344):t(a,y,s,n,c,b,'rt')
@@ -109,7 +154,8 @@ def card(x,day,p):
     t(48,30,'강현AI PRO   |   SWING',40,'white',True)
     right(32,day[:4]+'.'+day[4:6]+'.'+day[6:]+'  종가',32,'white')
     t(45,142,x['name'],62,INK,True);right(143,f"{x['close']:,}원",60,INK,True)
-    t(49,229,f"{x['code']}   ·   {x['kind']}   ·   관찰 후보",32,SUB)
+    status,detail,avg,ratio,alerts,event=timing(x,day)
+    t(49,229,f"{x['code']}   ·   {x['kind']}   ·   {status}",32,SUB)
     right(227,f"기술 {x['technical_rank']}위    {x['total']:.2f}점",34,GREEN,True)
     def chart(data,ds,top,bot,week=False):
         d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
@@ -163,11 +209,15 @@ def card(x,day,p):
         d.line((u+9,1578,u+309,1578),col,6)
         for y,s,n,c,bold in [(1606,label,29,SUB,False),(1655,val,35,col,True),(1712,note,27,SUB,False)]:
             t(u+159,y,s,n,c,bold,'mt')
-    t(48,1805,('상승 초기 후보' if x['direction']=='UP_CANDIDATE' else '상승 추세')+('  ·  가격 압축' if x['compressed'] else '')+f"  ·  거래대금 {x['trade_value_change']:+.1f}%",34,INK,True)
-    right(1807,('회복 대기' if 'RECOVERY_PENDING' in x['native_notes'] else '패턴 미확정')+'  ·  기업 증빙 미확인',29,RED)
-    d.line((48,1874,1350,1874),'#dad7cf',2)
-    t(48,1911,'관찰 기한   '+x['evidence']['expiry'][5:16].replace('T',' ').replace('-','/'),31,SUB)
-    right(1911,'매수 승인 전   ·   추격 및 분할매수 금지',31,INK,True)
+    t(48,1800,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
+    right(1800,f"손절 거리  {ratio:.2f} × ATR14" if ratio is not None else "ATR14 미확인",31)
+    t(48,1856,f"거래대금   20일 평균 {avg/1e8:,.1f}억    ·    직전 5일 대비 최근 5일 {x['trade_value_change']:+.1f}%",32,INK)
+    t(48,1912,'주의   '+'  ·  '.join(alerts) if alerts else '구간 미도달 시 PASS',31,RED,True)
+    if event:t(48,1968,'공개 정보   '+event[0],31,INK)
+    d.line((48,2026,1350,2026),'#dad7cf',2)
+    until=x.get('signal_valid_until') or x['evidence']['expiry']
+    t(48,2068,'기한   '+until[:16].replace('T',' ').replace('-','/'),30,SUB)
+    right(2068,'매수 승인 전   ·   추격 및 분할매수 금지',31,INK,True)
     im.save(p)
 
 def preview(records,stats,day,root):
