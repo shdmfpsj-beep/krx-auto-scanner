@@ -152,6 +152,50 @@ def independent(records):
               and 20*(x['high']-x['stop'])<=x['high']]
     return sorted(eligible,key=lambda r:(-r['total'],r['code']))[:5]
 
+def technical_rank(records,dates,context):
+    from c3_nextgen_structure import normalize,market_structure
+    eligible=[]
+    for r in records:
+        b=r['bars']
+        reasons=[]
+        try:
+            bars,ds=normalize([dict(date=d,open=t[5],high=t[3],low=t[4],close=t[0],volume=t[1],value=t[2]) for t,d in zip(b,dates)])
+            s=market_structure(bars,ds)
+            direction=s['latest']['direction']
+            peaks=[p for p in s['pivots'] if p['kind']=='H' and p['price']>r['r1'] and p['known']<len(b)]
+        except ValueError:
+            direction='UNKNOWN'
+            peaks=[]
+        r2=min(peaks,key=lambda p:p['price'],default=None)
+        last=r['high']
+        risk=last-r['stop']
+        source=(context or {}).get('index',{}).get(r['code'],{})
+        evidence=r['evidence']
+        if r['excluded']:reasons.append('기존 제외 조건')
+        if direction not in ('UPTREND','UP_CANDIDATE'):reasons.append('상승 구조 미충족')
+        if not (r['state']=='ENTRY_READY' and r['stop']<r['low']<=r['close']<=last<r['r1'] and 20*risk<=last):reasons.append('진입 조건 미충족')
+        if r['total'] is None or None in r['parts']:reasons.append('점수 미완성')
+        if evidence['duplicate_clear'] is not True or source.get('duplicate_clear_20d') is False:reasons.append('중복 확인 필요')
+        if source.get('veto_reasons') or any(not k.endswith('_UNVERIFIED') for k in evidence['core_missing']):reasons.append('위험·제외 기록')
+        if not evidence['expiry'] or not r['sector'] or not context or not context['verified']:reasons.append('시장 자료 미확인')
+        def target(v):
+            return dict(price=v,upside_pct=100*(v-last)/last,reward_risk=(v-last)/risk) if v else None
+        notes=source.get('native_reasons',[])
+        if not reasons:
+            from c3_nextgen_engine import analyze_symbol
+            raw=[dict(date=d,open=t[5],high=t[3],low=t[4],close=t[0],volume=t[1],value=t[2]) for t,d in zip(b,dates)]
+            native=analyze_symbol(raw,r['market'],r['code'],r['name'],b[-1][0]/b[-21][0]-1-r['rs'],dates[-1])
+            notes=list(dict.fromkeys(notes+native['reasons']))
+        r.update(direction=direction,technical_rank=None,technical_blocks=reasons,live_price=None,
+            native_notes=notes,risk_pct=100*risk/last,
+            targets=[target(r['r1']),target(int(r2['price']) if r2 else None)],
+            r2_date=r2['occurred_date'] if r2 else None,
+            compressed=max(t[3] for t in b[-5:])-min(t[4] for t in b[-5:])<max(t[3] for t in b[-10:-5])-min(t[4] for t in b[-10:-5]),
+            trade_value_change=100*(sum(t[2] for t in b[-5:])/sum(t[2] for t in b[-10:-5])-1))
+        if not reasons:eligible.append(r)
+    for i,r in enumerate(sorted(eligible,key=lambda x:(-x['total'],x['code']))[:5],1):r['technical_rank']=i
+    return len(eligible)
+
 def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarter=None):
     z=zipfile.ZipFile(archive)
     manifest=json.loads(z.read('krx_source_manifest.json'))
@@ -168,7 +212,7 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
                 c=t['ISU_CD']
                 if c in bars:
                     info[c]=(t['MKT_NM'],t['ISU_NM'])
-                    bars[c].append(tuple(int(t[k]) for k in ('TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','TDD_HGPRC','TDD_LWPRC')))
+                    bars[c].append(tuple(int(t[k]) for k in ('TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','TDD_HGPRC','TDD_LWPRC','TDD_OPNPRC')))
     valid={c for c,b in bars.items() if len(b)==60 and min(t[2] for t in b)>0 and all(abs(y[0]/x[0]-1)<=.35 for x,y in zip(b,b[1:]))}
     returns={c:b[-1][0]/b[-21][0]-1 for c,b in bars.items()}
     bench={m:median(returns[c] for c in valid if info[c][0]==m) for m in ('KOSPI','KOSDAQ')}
@@ -183,7 +227,7 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
     if scored:require(scored['asof']==day)
     if snapshot:
         require(snapshot['asof']==day and snapshot['source_sha256']==scored['source_sha256'])
-        context=dict(index={x['code']:x for x in snapshot['candidate_disposition']},
+        context=dict(verified=all(snapshot.get(k) is True for k in ('regular_session_certified','duplicate_scope_verified','source_complete')),index={x['code']:x for x in snapshot['candidate_disposition']},
                      active=all(snapshot.get(k) is True for k in ('regular_session_certified','duplicate_scope_verified','source_complete','signal_active')) and now<datetime.fromisoformat(snapshot['expiry']))
     attach=joins(z,day,manifest["session_dates"],snapshot,quarter or {})
     matches={c for c,x in tech.items() if x['pullback'] or x['early']}
@@ -232,6 +276,7 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
         records.append(dict(evidence=link,code=c,name=name,sector=sector,market=m,kind=kind,close=last,low=lo,high=hi,stop=stop,r1=r1,
             windows=windows.get(c),parts=parts,total=total,why=list(dict.fromkeys(why)),excluded=any(k in why for k in ['제약·바이오','가격 연속성·거래대금','20일 거래대금 미달','과열','기존 제외']),
             value=value,rvol=rv,rs=rs,state=state,bars=b))
+    qualified=technical_rank(records,manifest['session_dates'],context)
     selected=independent(records)
     for r in records:
         r['selected']=r in selected
@@ -242,13 +287,66 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
             issuer_end=datetime.fromisoformat(src.get('entry_valid_until') or r['evidence']['expiry'])
             r['signal_valid_until']=min(market_end,issuer_end).isoformat()
             require(now<datetime.fromisoformat(r['signal_valid_until']))
-    stats=dict(matches=len(records),excluded=sum(r['excluded'] for r in records),pharma=sum('제약·바이오' in r['why'] for r in records),
+    stats=dict(technical_eligible=qualified,technical_top=min(qualified,5),matches=len(records),excluded=sum(r['excluded'] for r in records),pharma=sum('제약·바이오' in r['why'] for r in records),
                in_band=sum(not r['excluded'] and r['state']=='ENTRY_READY' for r in records),
                complete=sum(not r['excluded'] and r['total']!=None for r in records),top=len(selected))
     focus=[x['evidence'] for x in records if not x['excluded'] and x['state']=='ENTRY_READY']
     stats.update(duplicate_clear=sum(x['duplicate_clear'] is True for x in focus),corp=sum(bool(x['corp']) for x in focus),receipt=sum(bool(x['receipt']) for x in focus),window=sum(bool(x['expiry']) for x in focus))
     print('Swing pool',stats)
     return records,stats
+
+def candle(r):
+    b=r['bars']
+    second=r['targets'][1]
+    bottom=min(r['stop'],min(t[4] for t in b))
+    top=max(r['r1'],second['price'] if second else 0,max(t[3] for t in b))
+    def y(p):return 212-186*(p-bottom)/max(top-bottom,1)
+    def x(j):return 6+5*j
+    vol=max(t[1] for t in b)
+    svg=['<svg role="img" aria-label="60거래일 일봉과 거래량" viewBox="0 0 375 280"><rect width="375" height="280" fill="#f6f9fc" rx="9"/>']
+    svg.append(f'<rect x="3" width="301" y="{y(r["high"]):.2f}" height="{max(1,y(r["low"])-y(r["high"])):.2f}" fill="#82dcb3" opacity=".6"/>')
+    for color,side in [('#cf4141',1),('#2263ac',-1),('#687582',0)]:
+        paths=['','','']
+        for j,(c,v,_,h,l,o) in enumerate(b):
+            if (c>o)-(c<o)!=side:continue
+            paths[0]+=f'M{x(j)} {y(h):.1f}V{y(l):.1f}'
+            paths[1]+=f'M{x(j)} {y(max(o,c)):.1f}v{max(0.8,abs(y(c)-y(o))):.1f}'
+            paths[2]+=f'M{x(j)} 270v{-43*v/vol:.1f}'
+        for path,w in zip(paths,[1,3.5,3.5]):
+            if path:svg.append(f'<path d="{path}" stroke="{color}" stroke-width="{w}" fill="none"/>')
+    for window,color in [(5,'#b97700'),(20,'#007971'),(60,'#7341ad')]:
+        pts=[(x(j),y(mean(t[0] for t in b[j+1-window:j+1]))) for j in range(window-1,60)]
+        line=' '.join(f'{u},{v:.1f}' for u,v in pts)
+        svg.append(f'<polyline points="{line}" stroke="{color}" fill="none" stroke-width="1.6"/><circle cx="301" cy="{pts[-1][1]:.1f}" r="3" fill="{color}"/>')
+    levels=[('R1',r['r1'],'#6141ab'),('상단',r['high'],'#05754c'),('하단',r['low'],'#05754c'),('손절',r['stop'],'#b53735')]
+    if second:levels.append(('R2',second['price'],'#6141ab'))
+    prev=0
+    for i,(title,p,color) in enumerate(sorted(levels,key=lambda t:-t[1])):
+        label=min(218-(len(levels)-i-1)*17,max(prev+17,y(p)))
+        prev=label
+        svg.append(f'<path d="M2 {y(p):.1f}H304L311 {label:.1f}" stroke="{color}" fill="none" stroke-dasharray="3 2"/><text x="373" y="{label+4:.1f}" font-size="11" text-anchor="end" fill="{color}">{title} {p:,}</text>')
+    svg.append('<text x="310" y="262" font-size="12">거래량</text></svg>')
+    return ''.join(svg)
+
+def plan_card(r):
+    rank=r['technical_rank']
+    direction={'UPTREND':'상승 추세','UP_CANDIDATE':'상승 초기 후보','DOWNTREND':'하락 추세','DOWN_CANDIDATE':'하락 전환 후보'}.get(r['direction'],'추세 미확정')
+    b=r['bars']
+    t=r['targets']
+    e=r['evidence']['expiry']
+    out=[f"""<p><b>{direction}</b> · 5일 가격 압축 {'확인' if r['compressed'] else '미확인'}<br>직전 5일 대비 평균 거래대금 {r['trade_value_change']:+.1f}% · 시장 대비 {r['rs']*100:+.1f}%p</p>"""]
+    if rank:out.append(candle(r))
+    else:out.append('<details><summary>일봉·거래량 보기</summary>'+candle(r)+'</details>')
+    out.append(' '.join(f'<small style="color:{col}">{w}일 {mean(t[0] for t in b[-w:]):,.0f}</small>' for w,col in [(5,'#985c00'),(20,'#007971'),(60,'#7341ad')]))
+    for i,p in enumerate(t,1):
+        out.append(f'<section>R{i} {p["price"]:,}원<b>+{p["upside_pct"]:.2f}% · {p["reward_risk"]:.2f}배</b></section>' if p else f'<section>R{i}<b>상위 저항 미확인</b></section>')
+    if r['r2_date']:out.append(f'<small>R2 근거 · {r["r2_date"]} 고점</small>')
+    if t[0]['reward_risk']<1:out.append('<p><em>1차 저항까지의 여유가 손절 거리보다 작습니다.</em></p>')
+    if 'NO_CONFIRMED_R1' in r['native_notes']:out.append('<p><em>기존 엔진은 R1 미확정. 표의 R1은 반등 구간에서 산출한 참고 저항입니다.</em></p>')
+    if 'NO_FRESH_CONFIRMED_PATTERN' in r['native_notes']:out.append('<p><em>신규 패턴 확정 전입니다.</em></p>')
+    if 'RECOVERY_PENDING' in r['native_notes']:out.append('<p><em>기존 패턴은 회복 확인 대기 중입니다.</em></p>')
+    out.append(f'<p>관찰 기한 {html.escape(e or "미확인")}<br>현재가 미연동 · <a href="https://finance.naver.com/item/main.naver?code={r["code"]}">시세 확인</a></p>')
+    return ''.join(out)
 
 def render(records,stats,day):
     esc=html.escape
@@ -257,36 +355,28 @@ def render(records,stats,day):
 <style>body{margin:auto;max-width:650px;font:16px/1.55 system-ui;color:#15324a;background:#eff3f6;padding:12px;word-break:keep-all}header,article,aside{padding:16px;border-radius:16px;background:white;margin:10px 0}header{background:#102d43;color:white}h1,h2,p{margin:6px 0}h2{font-size:19px}b{color:#086754}small{font-size:14px}select,input{font:inherit;padding:9px;box-sizing:border-box;width:100%;border-radius:9px;border:1px solid #bed2da}nav{position:sticky;top:0;background:#eff3f6;padding:6px 0}svg{width:100%}summary{padding:9px 0}em{font-style:normal;color:#9b461c}section{display:flex;justify-content:space-between;border-top:1px solid #edf1f5;padding:5px}</style>''']
     add=parts.append
     n=stats['matches']-stats['excluded']
-    add(f"""<header>ULTIMATE　 /　SWING　{day}<h1>TOP {stats['top']} · 과거 자료</h1>패턴 {len(records)}　제외 {stats['excluded']}　관찰 {n}<br>구간 내 {stats['in_band']}　참고 총점 산출 {stats['complete']}</header>
-    <aside>가격은 기준일 종가로 계산한 참고값입니다. 매수 승인 없음. 섹터 증빙 누락 시 총점을 표시하지 않습니다. 구간 상단 기준 손절 거리 5% 이내이며 실제 손실 한도를 보장하지 않습니다.</aside>
-    <nav><select id="mode" onchange="filterList()"><option value="watch">제외 후 관찰</option><option value="inside">관찰 · 구간 내</option><option value="complete">관찰 · 참고 총점 있음</option><option value="missing">관찰 · 점수 미완성</option><option value="excluded">제외 사유 확인</option><option value="all">전체</option></select><input id="search" oninput="filterList()" placeholder="이름 · 종목코드 · 업종 검색"><small id="count"></small></nav>""")
-    for r in sorted(records,key=lambda r:(not r['selected'],r['excluded'],r['total'] is None,-(r['total'] or 0),r['code'])):
-        group='excluded' if r['excluded'] else 'watch '+('inside ' if r['state']=='ENTRY_READY' else '')+('complete' if r['total']!=None else 'missing')
-        lo,hi,st,res=r['low'],r['high'],r['stop'],r['r1']
-        label='TOP' if r['selected'] else '제외' if r['excluded'] else '구간 내' if r['state']=='ENTRY_READY' else '구간 밖'
-        add(f"""<article data-group="{group}"><h2>{esc(r['name'])} · {r['code']} <small>{esc(r['sector'])}</small></h2>
-        {r['kind']} · {label} · 종가 {r['close']:,}원<br><b>참고 총점 {fmt(r['total'])}</b><p>참고 구간 {lo:,}~{hi:,}원<br>구조손절 {st:,}원 ({100*(hi-st)/hi:.2f}%) · 저항 {res:,}원</p>
-        <em>{esc(' · '.join(r['why']))}</em><details><summary>60거래일 종가 · 거래량과 점수</summary>""")
-        b=r['bars']
-        mn=min(t[0] for t in b);mx=max(t[0] for t in b);vol=max(t[1] for t in b)
-        pts=' '.join(f'{4+5*i},{105-95*(t[0]-mn)/max(1,mx-mn):.1f}' for i,t in enumerate(b))
-        vs=''.join(f'M{4+5*i} 150v{-36*t[1]/vol:.1f}' for i,t in enumerate(b))
-        add(f'<svg viewBox="0 0 305 154"><polyline points="{pts}" fill="none" stroke="#007566" stroke-width="2"/><path d="{vs}" stroke="#527ba3" stroke-width="3"/></svg>')
-        add(f"<small>종가 범위 {mn:,}~{mx:,}원<br>20일 평균 대금 {r['value']/1e8:.1f}억원 · 상대 거래량 {r['rvol']:.2f}배 · 시장 대비 {100*r['rs']:+.2f}%p</small>")
-        link=r['evidence']
-        status={True:'중복 없음',False:'중복 제한',None:'확인 보류'}[link['duplicate_clear']]
-        add(f"<p>법인코드 {esc(link['corp'] or '미연결')} · 20거래일 {status}<br>시장 기준 만료 {esc(link['expiry'] or '미확인')}<br>이 시각은 개별 신호 발급을 뜻하지 않습니다.</p>")
-        if r['signal_valid_until']:add('<p>신호 만료 '+esc(r['signal_valid_until'])+'</p>')
-        if link['receipt']:add(f"""<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo={link['receipt']}">기존 공시 {link['receipt']}</a>""")
-        if link['core_missing']:
-            names=dict(zip('HALT MANAGEMENT LIQUIDATION DELISTED DELISTING_RISK AUDIT_OPINION GOING_CONCERN CAPITAL_IMPAIRMENT INSOLVENCY RIGHTS'.split(),'거래정지 관리종목 정리매매 상장폐지 상장폐지위험 감사의견 계속기업 자본잠식 지급불능 권리변동'.split()))
-            labels=[names.get(k[:-11],k)+' 미확인' if k.endswith('_UNVERIFIED') else k for k in link['core_missing']]
-            add('<p>심사 기록 · '+esc(' / '.join(labels))+'</p>')
-        if r['windows']:add('<p>업종 주도 5·10·20일　'+' / '.join('충족' if b else '미충족' for b in r['windows'])+'</p>')
+    add(f"""<header>ULTIMATE / SWING　{day} 종가<h1>기술 후보 {stats['technical_top']} · 정식 승인 {stats['top']}</h1>관찰 {n} · 구간 내 {stats['in_band']} · 순위 대상 {stats['technical_eligible']}</header>
+    <aside>승인과 별개인 종가 기준 기술 순위입니다. 기업 증빙 미확인은 위험이 없다는 뜻이 아닙니다. 기한 경과·구간 미도달·상단 초과 시 PASS. 추격·분할매수 금지.<br><br>구간 상단 기준으로 저항까지의 상승 여력과 손익비를 표시합니다. 수수료·세금·갭 제외. 실제 수익률 예측이 아닙니다. 60일선은 마지막 값만 점으로 표시합니다.</aside>
+    <nav><select id="mode" onchange="filterList()"><option value="rank">기술 TOP5</option><option value="eligible">기술 순위 대상</option><option value="inside">구간 내</option><option value="watch">관찰 전체</option><option value="excluded">제외</option><option value="all">전체</option></select><input id="search" oninput="filterList()" placeholder="종목명 · 코드 · 업종 검색"><small id="count"></small></nav>""")
+    add('<div id="expired" style="color:#a33721"></div>')
+    if not stats['technical_top']:add('<aside>기술 후보 없음 · CASH</aside>')
+    for r in sorted(records,key=lambda x:(x['technical_rank'] or 99,bool(x['technical_blocks']),x['excluded'],-(x['total'] or 0),x['code'])):
+        group='excluded' if r['excluded'] else 'watch '+('inside ' if r['state']=='ENTRY_READY' else '')+('eligible ' if not r['technical_blocks'] else '')+('rank' if r['technical_rank'] else '')
+        prefix=f"#{r['technical_rank']}　" if r['technical_rank'] else ''
+        add(f"""<article data-group="{group}"><h2>{prefix}{esc(r['name'])} · {r['code']}</h2>
+        {esc(r['sector'])} · {'돌파 재확인' if r['kind']=='돌파 재확인' else '반등·지지 관찰'}<section>기준 종가 {r['close']:,}원<b>{fmt(r['total'])} / 100</b></section>
+        <p>참고 구간 {r['low']:,}~{r['high']:,}원<br>구조손절 {r['stop']:,}원 · 위험 {r['risk_pct']:.2f}%</p>""")
+        add(plan_card(r))
+        if r['technical_blocks']:add('<p>기술 제외 · '+esc(' / '.join(r['technical_blocks']))+'</p>')
+        add('<p><em>'+esc(' / '.join(r['why']) or '정식 조건 확인')+'</em></p>')
+        add('<details><summary>배점과 주의사항</summary>')
         for title,v,w in zip(['차트·접근성','거래량·대금','상대강도','주도 섹터','손익비'],r['parts'],[40,20,15,15,10]):
             add(f'<section>{title}<b>{fmt(v)} / {w}</b></section>')
-        add('</details></article>')
-    add("""<script>function filterList(){const m=document.querySelector('#mode').value,q=document.querySelector('#search').value.trim().toLowerCase();let n=0;for(const a of document.querySelectorAll('article')){a.hidden=!((m=='all'||a.dataset.group.split(' ').includes(m))&&a.querySelector('h2').textContent.toLowerCase().includes(q));if(!a.hidden)n++}document.querySelector('#count').textContent=n+'종목'}filterList()</script></html>""")
+        add(f"<p>20일 평균 거래대금 {r['value']/1e8:.1f}억원 · 거래량 {r['rvol']:.2f}배</p></details></article>")
+    add("""<script>function filterList(){const m=document.querySelector('#mode').value,q=document.querySelector('#search').value.trim().toLowerCase();let n=0;for(const a of document.querySelectorAll('article')){a.hidden=!((m=='all'||a.dataset.group.split(' ').includes(m))&&a.textContent.toLowerCase().includes(q));if(!a.hidden)n++}document.querySelector('#count').textContent=n+'종목'}filterList()</script></html>""")
+    if records and records[0]['evidence']['expiry']:
+        stamp=records[0]['evidence']['expiry']
+        parts.insert(-1,'<script>if(Date.now()>=Date.parse('+json.dumps(stamp)+'))document.querySelector("#expired").textContent="관찰 기한 만료 · 과거 자료입니다."</script>')
     return ''.join(parts)
 
 if __name__=='__main__':
