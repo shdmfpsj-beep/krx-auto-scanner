@@ -112,20 +112,12 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: /research/premarket/daily_v2/private_check_request.json
-      - name: Install private preview renderer
-        run: |
-          if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
-            opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15)
-            sudo apt-get "${opts[@]}" update -qq
-            sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
-          fi
-          python -m pip install Pillow==11.3.0
       - name: Check official adapter and trading window
         id: gate
         shell: python
         run: |
           import os,sys
-          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
           from swing_official import START,END,datetime,KST
           now=datetime.now(KST)
           allowed=START<=now<END and int(os.environ['GITHUB_RUN_ATTEMPT'])>1
@@ -144,6 +136,14 @@ jobs:
               assert screen in ast.unparse(cl) and any(getattr(f,'name','')=='fetch' for f in cl.body)
           print('KRX adapters verified offline')
           PY
+      - name: Install private preview renderer
+        run: |
+          if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15)
+            sudo apt-get "${opts[@]}" update -qq
+            sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
+          fi
+          python -m pip install Pillow==11.3.0
       - name: Obtain short-lived Drive reader credentials
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
@@ -163,7 +163,7 @@ jobs:
         shell: python
         run: |
           import os,sys,json,urllib.parse,urllib.request
-          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
           from swing_official import guard,datetime,KST,NAMES,EMPTY
           guard(datetime.now(KST))
           class Locked(urllib.request.HTTPRedirectHandler):
@@ -187,7 +187,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/krx-env/bin/python" - <<'PY'
           import sys,os
-          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
           from swing_official import obtain,Path
           try:
               obtain(Path(os.environ['RUNNER_TEMP']),[int(i) for i in os.environ['REQUESTED'].split(',')])
@@ -202,7 +202,7 @@ jobs:
         shell: python
         run: |
           import sys,os
-          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
           from swing_official import public_sources,Path,datetime,KST
           public_sources(Path(os.environ['RUNNER_TEMP']),datetime.now(KST))
       - name: Check private evidence
@@ -533,7 +533,7 @@ jobs:
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
         run: |
           import sys,os,tempfile
-          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
           from swing_roll import DAY,Path,datetime,KST,zipped,current,require
           from c3_source_archive import LiveKRX,ENDPOINTS
           now=datetime.now(KST)
@@ -557,7 +557,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           import os,sys,tempfile,subprocess
-          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
           from swing_roll import Path,NAMES,standalone,output,datetime,KST
           tmp=Path(os.environ['RUNNER_TEMP'])
           def fetch(n):
