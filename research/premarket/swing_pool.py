@@ -277,6 +277,8 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
             windows=windows.get(c),parts=parts,total=total,why=list(dict.fromkeys(why)),excluded=any(k in why for k in ['제약·바이오','가격 연속성·거래대금','20일 거래대금 미달','과열','기존 제외']),
             value=value,rvol=rv,rs=rs,state=state,bars=b))
     qualified=technical_rank(records,manifest['session_dates'],context)
+    for r in records:
+        if r["technical_rank"]:r["sessions"]=manifest["session_dates"]
     selected=independent(records)
     for r in records:
         r['selected']=r in selected
