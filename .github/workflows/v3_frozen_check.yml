@@ -85,7 +85,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e53f4e5bf7ef1ffab45f8651c25a7f1de3223928
+          ref: eeb8e3017f84e032e29a1103742c2240c468d3f1
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -210,6 +210,7 @@ jobs:
                   with urllib.request.build_opener(NoRedirect).open(listing,timeout=30) as resp:
                       listing=json.load(resp)
                   phase='archive selection'
+                  if not listing.get('nextPageToken') and not listing['files']:raise FileNotFoundError(name)
                   if listing.get('nextPageToken') or len(listing['files'])!=1:
                       raise ValueError('archive selection')
                   file_id=listing['files'][0]['id']
@@ -322,8 +323,15 @@ jobs:
                           (tmp/'swing-base.zip').write_bytes(payload)
                           for name in NAMES+['SWING_NEWS_20261221.json']:
                               try:private=download(name)
-                              except Exception:continue
+                              except FileNotFoundError:continue
+                              except Exception:
+                                  if name.endswith('NEWS_20261221.json'):continue
+                                  raise
                               (tmp/name).write_bytes(private)
+                          if not (tmp/NAMES[2]).exists() and all((tmp/n).exists() for n in NAMES[:2]):
+                              from swing_roll import recent_history
+                              history_roll=recent_history(info,dates[1:]+['20261221'],snapshot)
+                              (tmp/'swing-history.json').write_text(json.dumps(history_roll))
                           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
                               print('delta=yes',file=f)
                               print('reuse='+('yes' if raw_slot!=empty else 'no'),file=f)
@@ -363,7 +371,14 @@ jobs:
                           missing=[]
                           for name in [f'KRX_session_{day}.zip',f'KRX_12025_delta_{day}.zip',f'V3_session_classification_{day}.json']:
                               try:get_input(name)
-                              except Exception:missing.append(name)
+                              except FileNotFoundError:missing.append(name)
+                          if day=='20261221' and missing==['V3_session_classification_20261221.json']:
+                              from swing_roll import observation_snapshot,recent_history,current as load_rows
+                              hist=recent_history(info,dates,snapshot)
+                              rows=load_rows((Path(os.environ['RUNNER_TEMP'])/slots[0]).read_bytes())
+                              cache[missing[0]]=observation_snapshot(rows,cache,dates,datetime.now(ZoneInfo('Asia/Seoul')),digest,hist,snapshot,raw)
+                              missing.clear()
+                              print('Verified observation-only classification, no formal signal')
                           check(not missing,'Drive 입력 누락·중복 또는 접근 실패 '+', '.join(missing))
                           if day=='20261221':
                               from swing_roll import current as current_rows,verify_files
@@ -461,6 +476,21 @@ jobs:
               return subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/14980471712/zip'],capture_output=True,check=True).stdout
           try:
               missing=[n for n in NAMES if not (tmp/n).is_file()]
+              if missing==[NAMES[2]] and (tmp/'swing-history.json').is_file():
+                  from swing_roll import current,observation_snapshot,sha,zipfile,io,json
+                  with zipfile.ZipFile(tmp/'swing-base.zip') as z:
+                      prior=json.loads(z.read('V3_session_classification_20261218.json'))
+                  with zipfile.ZipFile(tmp/'swing-prior.zip') as z:
+                      dates=json.loads(z.read('krx_source_manifest.json'))['session_dates'][1:]+['20261221']
+                  src=tmp/'reused.zip'
+                  if not src.exists():src=tmp/'SWING_RAW_20261221.zip'
+                  data=src.read_bytes()
+                  hist=json.loads((tmp/'swing-history.json').read_bytes())
+                  files={n:(tmp/n).read_bytes() for n in NAMES[:2]}
+                  payload=observation_snapshot(current(data),files,dates,datetime.now(KST),sha(data),hist,prior)
+                  (tmp/NAMES[2]).write_bytes(payload)
+                  missing.clear()
+                  print('Verified observation-only classification, no formal signal')
               if missing:raise SystemExit('Drive 입력 확인 필요 · '+', '.join(missing))
               delta=tmp/'reused.zip'
               if not delta.exists():delta=tmp/'SWING_RAW_20261221.zip'
@@ -472,7 +502,7 @@ jobs:
                   print('SWING 20261221 · 전체 패턴',stats['matches'],'· 기술 후보',stats['technical_top'],'· 정식 후보',stats['top'],'· 발송 0',file=report)
           except Exception as exc:raise SystemExit('Private SWING roll failed '+type(exc).__name__) from None
           finally:
-              for n in NAMES+['swing-prior.zip','swing-base.zip','SWING_NEWS_20261221.json','reused.zip']:
+              for n in NAMES+['swing-prior.zip','swing-base.zip','swing-history.json','SWING_NEWS_20261221.json','reused.zip']:
                   (tmp/n).unlink(missing_ok=True)
       - name: Obtain short-lived Drive output credentials
         if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
