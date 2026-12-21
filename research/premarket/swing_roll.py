@@ -1,0 +1,158 @@
+"""SWING 20261221 private adapter. Does not grant trade or delivery permissions."""
+import csv,io,json,zipfile,re,hashlib
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from pathlib import Path
+from c3_source_archive import check_rows,ENDPOINTS
+from v3_daily_join import increment,sha,require
+from v3_swing import evaluate,plan
+
+DAY='20261221'
+KST=ZoneInfo('Asia/Seoul')
+BASE='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb'
+NAMES=['KRX_session_'+DAY+'.zip','KRX_12025_delta_'+DAY+'.zip','V3_session_classification_'+DAY+'.json']
+
+def zipped(files):
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+        for n,b in files.items():z.writestr(n,b)
+    return buf.getvalue()
+
+def current(raw):
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        fields={m:e+'_'+DAY+'.json' for m,e in ENDPOINTS.items()}
+        require(sorted(z.namelist())==sorted(fields.values()))
+        result={}
+        for m,f in fields.items():
+            rows=json.loads(z.read(f))['OutBlock_1']
+            check_rows(rows,DAY,m)
+            for t in rows:
+                require(t['ISU_CD'] not in result)
+                result[t['ISU_CD']]=t
+        return result
+
+def verify_files(rows,inputs,dates,now,expected=None):
+    require(now.astimezone(KST)>=datetime(2026,12,22,8,tzinfo=KST))
+    session,sectors,snap=[inputs[n] for n in NAMES]
+    with zipfile.ZipFile(io.BytesIO(session)) as z:
+        m=json.loads(z.read('manifest.json'))
+        r=json.loads(z.read(m['session']['download_receipt_sha256']))
+        data=z.read('session.csv')
+        require(m['asof']==r['trdDd']==DAY and str(r['active_screen'])=='12001' and r['mktId']=='ALL')
+        require(sha(data)==r['sha256']==m['session']['sha256'])
+        seen=set()
+        for v in csv.DictReader(io.StringIO(data.decode('cp949'))):
+            if v['시장구분']=='KONEX':continue
+            c=v['종목코드']
+            require(c in rows and c not in seen)
+            seen.add(c)
+            t=rows[c]
+            require(v['시장구분'].split()[0].replace('KOSDAQ글로벌','KOSDAQ')==t['MKT_NM'])
+            for a,b in zip(('시가','고가','저가','종가','거래량','거래대금'),('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL')):
+                n=v[a].replace(',','').strip()
+                require(int(n if n not in ('-','') else 0)==int(t[b]))
+        require(seen==set(rows))
+    with zipfile.ZipFile(io.BytesIO(sectors)) as z:
+        seen=set()
+        for market in ENDPOINTS:
+            f=z.read('sector_history/'+DAY+'/'+market+'.csv')
+            for v in csv.DictReader(io.StringIO(f.decode('cp949'))):
+                c=v['종목코드']
+                require(c not in seen and c in rows and rows[c]['MKT_NM']==market)
+                require(int(v['종가'].replace(',',''))==int(rows[c]['TDD_CLSPRC']))
+                seen.add(c)
+        require(seen==set(rows))
+    x=json.loads(snap)
+    require(x['source_sha256']==m['price_set'] and (expected is None or expected==m['price_set']))
+    require(x['asof']==DAY and x['trade_approved'] is False and x['delivery_authorized'] is False and x.get('orders_enabled',False) is False)
+    require(all(x.get(k) is True for k in ('regular_session_certified','source_complete','duplicate_scope_verified','signal_active')))
+    h=x['history']
+    require(h['verified'] is True and h['sessions']==dates[-21:-1] and isinstance(h['blocked'],list))
+    require(datetime.fromisoformat(x['expiry']).astimezone(KST)==datetime(2026,12,22,15,30,tzinfo=KST) and now<datetime.fromisoformat(x['expiry']))
+    ds=x['candidate_disposition']
+    require(len(ds)==len({t['code'] for t in ds}) and all(t['asof']==DAY and int(rows[t['code']]['TDD_CLSPRC'])==t['close'] for t in ds))
+    return x
+
+def standalone(prior,delta,baseline,inputs,now):
+    """Use the unmodified pool. Require separately sourced audit records for standalone data."""
+    from swing_pool import pool
+    require(sha(prior)==BASE)
+    rows=current(delta)
+    with zipfile.ZipFile(io.BytesIO(prior)) as z:
+        m=json.loads(z.read('krx_source_manifest.json'))
+        dates=m['session_dates'][1:]+[DAY]
+        require(len(dates)==60 and dates==sorted(set(dates)) and dates[-2]=='20261218')
+        x=verify_files(rows,inputs,dates,now)
+        require(x['source_sha256']==sha(delta))
+        hist=x['history']
+        require(re.fullmatch('[a-f0-9]{64}',hist['inventory_sha256']) and re.fullmatch('[a-f0-9]{40}',hist['commit']))
+        req=dict(asof=DAY,previous=dates[-2],session_dates=dates,raw_sha256=x['source_sha256'],session_sha256=sha(inputs[NAMES[0]]))
+        req['12025_delta_sha256']=sha(inputs[NAMES[1]])
+        idx,h=increment(baseline,[req],inputs.__getitem__,now)
+        hashes={f['file']:f['sha256'] for f in m['files']}
+        files={}
+        manifest=dict(asof=DAY,session_dates=dates,files=[],source='SWING independent day')
+        series={c:[] for c in rows}
+        with zipfile.ZipFile(io.BytesIO(delta)) as today:
+            for d in dates:
+                for market,e in ENDPOINTS.items():
+                    name=e+'_'+d+'.json'
+                    path='krx_live_attempt/'+name
+                    b=today.read(name) if d==DAY else z.read(path)
+                    require(d==DAY or sha(b)==hashes[name])
+                    files[path]=b
+                    manifest['files'].append(dict(file=name,sha256=sha(b)))
+                    for t in json.loads(b)['OutBlock_1']:
+                        c=t['ISU_CD']
+                        require(t['BAS_DD']==d)
+                        if c not in series:continue
+                        try:o,hi,lo,cl,v=[int(t[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL')]
+                        except (ValueError,TypeError):continue
+                        if 0<lo<=min(o,cl)<=max(o,cl)<=hi and v>0:series[c].append([d,o,hi,lo,cl,v])
+    tech={}
+    for c,b in series.items():
+        if len(b)!=60:continue
+        row=dict(code=c,close=b[-1][4],bucket='WATCH',band=None)
+        score=evaluate(b,row,dict(points={'sector':None}),False)['parts'][0]
+        tech[c]=dict(score=score,close=row['close'],pullback=plan(b,False),early=plan(b,True))
+    require(tech)
+    files['krx_source_manifest.json']=json.dumps(manifest)
+    # The two audit inputs must be independently recorded, never inferred from last day's signals.
+    for name in ('entry_geometry_audit','duplicate_signal_audit'):
+        require(isinstance(x.get(name),dict))
+        files[name+'.json']=json.dumps(x[name])
+    require(x['entry_geometry_audit']['asof']==DAY and x['entry_geometry_audit']['entry_valid_until']==x['expiry'])
+    require(x['duplicate_signal_audit']['sessions']==20 and set(x['duplicate_signal_audit']['blocked_codes'])==set(hist['blocked']))
+    scored=dict(asof=DAY,source_sha256=x['source_sha256'],rows=[dict(code=t['code'],bucket=t['bucket'],points={'sector':None}) for t in x['candidate_disposition']])
+    return pool(io.BytesIO(zipped(files)),tech,DAY,h,scored,x,now=now)
+
+def annotate(records,events,download):
+    # Optional curated headlines. Never send candidate names or raw bars to a news service.
+    from urllib.parse import urlparse
+    try:
+        feed=json.loads(download('SWING_NEWS_'+DAY+'.json'))
+        require(feed['asof']==DAY)
+        for a in feed['items']:
+            dt=datetime.fromisoformat(a['published_at'])
+            require(dt.tzinfo is not None)
+            dt=dt.astimezone(KST)
+            if not datetime(2026,12,15,tzinfo=KST)<=dt<=datetime(2026,12,21,15,30,tzinfo=KST):continue
+            url=urlparse(a['url'])
+            if not (a.get('verified') is True and url.scheme=='https' and url.hostname in ('dart.fss.or.kr','kind.krx.co.kr','www.yna.co.kr','www.edaily.co.kr')):continue
+            if not re.fullmatch(r'[가-힣A-Za-z0-9 .,()%·+-]{1,32}',a['headline']):continue
+            events[(DAY,a['code'])]=(dt.strftime('%m/%d ')+a['headline'],a['url'])
+    except Exception:pass
+    for t in records:
+        n=t['evidence'].get('receipt') or ''
+        if re.fullmatch('[0-9]{14}',n) and '20261122'<=n[:8]<DAY:
+            events.setdefault((DAY,t['code']),('DART 공시 접수번호 '+n,'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+n))
+
+def output(records,stats,fetch,inputs,out,archive):
+    import swing_cards as cards
+    cards.extend_weekly(records,fetch,[])
+    annotate(records,cards.EVENTS,inputs)
+    cards.preview(records,stats,DAY,out)
+    images=sorted(Path(out).glob('SWING_20261221_*.png'))
+    require(len(images)==stats['technical_top'])
+    if images:
+        archive.write_bytes(zipped({p.name:p.read_bytes() for p in images}))
