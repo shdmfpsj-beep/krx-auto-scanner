@@ -28,7 +28,7 @@ def photo_request(p,chat,token):
 from datetime import datetime
 from itertools import groupby
 
-def extend_weekly(records,fetch,deltas=()):
+def extend_weekly(records,fetch,deltas=(),private_fetch=None):
     import io,json,zipfile,re
     rows={x['code']:x for x in records if x['technical_rank']}
     if not rows:return
@@ -38,7 +38,13 @@ def extend_weekly(records,fetch,deltas=()):
     series={c:dict(zip(dates,x['bars'])) for c,x in rows.items()}
     sources=[('20261124',14980471712,'33d731603d2f2f167003bbeed9ae9a625ab36d5c6b210f48bb1acdf9371dc77b'),
              ('20261218',17393842468,'c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb')]
-    sources.extend((v['asof'],v['market_artifact'],v['market_sha256']) for v in deltas if v['asof']<dates[-1])
+    for v in deltas:
+        if v['asof']>=dates[-1]:continue
+        aid=v.get('market_artifact')
+        if aid is None and private_fetch is not None:
+            if not re.fullmatch(r'\d{8}',v['asof']):raise ValueError('private weekly date')
+            aid=f"SWING_MARKET_{v['asof']}.zip"
+        sources.append((v['asof'],aid,v['market_sha256']))
     fields=('TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','TDD_HGPRC','TDD_LWPRC','TDD_OPNPRC')
     chain=dates[:]
     while len({datetime.strptime(d,'%Y%m%d').isocalendar()[:2] for d in chain})<27:
@@ -47,8 +53,11 @@ def extend_weekly(records,fetch,deltas=()):
             if sources and min(s[0] for s in sources)<chain[0]:raise ValueError('weekly gap')
             break
         end,aid,digest=min(candidates)
-        if type(aid)!=int or aid<=0:raise ValueError('archive ID')
-        payload=fetch(aid)
+        if type(aid)==int and aid>0:
+            payload=fetch(aid)
+        elif private_fetch is not None and aid==f'SWING_MARKET_{end}.zip':
+            payload=private_fetch(aid)
+        else:raise ValueError('archive ID')
         if hashlib.sha256(payload).hexdigest()!=digest:raise ValueError('weekly archive integrity')
         archive=zipfile.ZipFile(io.BytesIO(payload))
         if aid==14980471712:
@@ -234,3 +243,4 @@ def preview(records,stats,day,root):
         if req.data.count(data)!=1 or b'name="photo"' not in req.data or b'name="caption"' in req.data:raise ValueError('multipart')
         hashes.append(hashlib.sha256(data).digest())
     print('Swing PNG',len(rows),'formal',stats['top'],'sent 0',hashlib.sha256(b''.join(hashes)).hexdigest())
+
