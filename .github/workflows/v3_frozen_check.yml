@@ -219,6 +219,22 @@ jobs:
                       headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
                   with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as f:
                       return f.read(10000000)
+              slots=['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip']
+              pins=['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']
+              def slot(key):
+                  name=slots[key]
+                  q=urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id,sha256Checksum)'))
+                  req=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+q,headers=auth)
+                  with urllib.request.build_opener(NoRedirect).open(req,timeout=20) as resp:
+                      result_slot=json.load(resp)
+                  item,=result_slot['files']
+                  if result_slot.get('nextPageToken') or hashlib.sha256(item['id'].encode()).hexdigest()!=pins[key]:
+                      raise ValueError('slot mismatch')
+                  return item['sha256Checksum']
+              empty='8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85'
+              phase='Private output visibility'
+              raw_slot,png_slot=slot(0),slot(1)
+              print('Private slots identified',raw_slot==empty,png_slot==empty)
               payload=download('V3_private_20261218.zip')
               with io.BytesIO(payload) as data:
                   phase='archive digest and contents'
@@ -288,6 +304,7 @@ jobs:
                       check(now>=datetime.strptime(day,'%Y%m%d').replace(hour=8,tzinfo=now.tzinfo)+timedelta(days=1),'한국시간 다음 날 08시 이전')
                       expiry=datetime.fromisoformat(g['entry_valid_until']).astimezone(now.tzinfo)
                       if day=='20261218' and now.strftime('%Y%m%d')=='20261222' and now.hour>=8:
+                          check(raw_slot==empty,'신규 원본 이미 보관됨 · 중복 수집 중단')
                           check(digest=='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb','prior digest')
                           check(os.environ['GITHUB_RUN_ATTEMPT']!='1','수동 재실행만 허용')
                           for i in range(int(os.environ['GITHUB_RUN_ATTEMPT'])-1,0,-1):
@@ -300,6 +317,18 @@ jobs:
                       print('SWING source',day,'run',rid,'artifact',aid)
                       return day,dates,aid,digest,raw
                   day,dates,aid,digest,raw=latest()
+                  if day=='20261221':
+                      with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('persist=yes',file=f)
+                      from pathlib import Path
+                      with zipfile.ZipFile(io.BytesIO(raw)) as src:
+                          mkt_manifest=json.loads(src.read('krx_source_manifest.json'))
+                          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'raw-stage.zip','w',zipfile.ZIP_DEFLATED) as dest:
+                              for endpoint in ('stk_bydd_trd','ksq_bydd_trd'):
+                                  filename=endpoint+'_'+day+'.json'
+                                  data=src.read('krx_live_attempt/'+filename)
+                                  check(sha(data)==next(v['sha256'] for v in mkt_manifest['files'] if v['file']==filename),'당일 해시 불일치')
+                                  dest.writestr(filename,data)
+                      os.replace(Path(os.environ['RUNNER_TEMP'])/'raw-stage.zip',Path(os.environ['RUNNER_TEMP'])/slots[0])
                   def fetch(artifact):
                       check(type(artifact)==int and artifact>0,'원본 번호 오류')
                       return raw if artifact==aid else api(f'actions/artifacts/{artifact}/zip')
@@ -346,6 +375,11 @@ jobs:
                   extend_weekly(records,fetch,request.get('deltas',[]))
                   with tempfile.TemporaryDirectory() as out:
                       preview(records,stats,idx['asof'],out)
+                      if day=='20261221' and stats['technical_top']:
+                          images=sorted(Path(out).glob('SWING_20261221_*.png'))
+                          check(len(images)==stats['technical_top'],'PNG 수 불일치')
+                          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/slots[1],'w') as dest:
+                              for image in images:dest.write(image,image.name)
                   screen=render(records,stats,idx['asof'])
                   if screen.count('<article')!=len(records):
                       raise ValueError('missing details')
@@ -421,9 +455,95 @@ jobs:
                   try:
                       provider=LiveKRX(os.environ['KRX_AUTH_KEY'],Path(tmp),dict(requests=[]))
                       counts=run(p,provider,datetime.now(ZoneInfo('Asia/Seoul')))
+                      with zipfile.ZipFile(Path(tmp)/'ready.zip','w',zipfile.ZIP_DEFLATED) as dest:
+                          for endpoint in ENDPOINTS.values():
+                              fn=endpoint+'_20261221.json'
+                              dest.write(Path(tmp)/fn,fn)
+                      os.replace(Path(tmp)/'ready.zip',p.parent/'SWING_RAW_20261221.zip')
                       with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
                           print('20261221 · 기존 59일 + 신규 1일 · 전체 %d · 유효 %d · 패턴 %d'%counts,file=report)
-                          print('일시 분석만 완료 · 본 실행에서는 원본 보관, 정식 선정 및 발송 없음',file=report)
+                          print('원본 저장 단계 별도 확인 · 정식 선정 및 발송 없음',file=report)
                   except Exception as exc:raise SystemExit('SWING 증분 수집 실패 '+type(exc).__name__) from None
                   finally:p.unlink(missing_ok=True)
-              raise SystemExit('1차 분석 완료 · 정식 C3 증빙 및 비공개 입력 필요')
+
+      - name: Obtain short-lived Drive output credentials
+        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
+        id: store_drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 120s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Verify and save only the two pinned private outputs
+        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
+        shell: python
+        env:
+          TOKEN: ${{ steps.store_drive.outputs.access_token }}
+        run: |
+          import os,io,json,hashlib,zipfile,urllib.request,urllib.parse,re
+          from pathlib import Path
+          class Locked(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          def call(url,body=None):
+              req=urllib.request.Request('https://www.googleapis.com/'+url,data=body,method='PATCH' if body else 'GET',
+                  headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/zip'})
+              with urllib.request.build_opener(Locked).open(req,timeout=45) as f:return json.load(f)
+          def require(ok):
+              if not ok:raise ValueError('private target mismatch')
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def save(key,name,pin):
+              p=Path(os.environ['RUNNER_TEMP'])/name
+              if not p.exists():
+                  require(key==1)
+                  return
+              try:
+                  data=p.read_bytes()
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      files=z.namelist()
+                      require(len(set(files))==len(files) and z.testzip() is None)
+                      if key==0:
+                          require(sorted(files)==['ksq_bydd_trd_20261221.json','stk_bydd_trd_20261221.json'])
+                          for fn in files:
+                              rows=json.loads(z.read(fn))['OutBlock_1']
+                              require(rows and all(r['BAS_DD']=='20261221' for r in rows))
+                      else:
+                          require(1<=len(files)<=5 and all(re.fullmatch(r'SWING_20261221_[1-5]_[0-9A-Z]{6}\.png',f) and z.read(f).startswith(b'\x89PNG\r\n\x1a\n') for f in files))
+                  result=call('drive/v3/files?'+urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id)')))
+                  item,=result['files']
+                  fid=item['id']
+                  require(not result.get('nextPageToken') and sha(fid.encode())==pin)
+                  path='drive/v3/files/'+fid
+                  def inspect():
+                      m=call(path+'?fields=name,trashed,sha256Checksum,capabilities(canEdit),permissions(type,role,emailAddress)')
+                      require(m['name']==name and not m['trashed'] and m['capabilities']['canEdit'])
+                      perms=m['permissions']
+                      require(len(perms)==2 and all(v['type']=='user' for v in perms) and sorted(v['role'] for v in perms)==['owner','writer'])
+                      require(any(v['role']=='writer' and v['emailAddress']=='v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com' for v in perms))
+                      return m['sha256Checksum']
+                  old=inspect()
+                  if old=='8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85':
+                      call('upload/'+path+'?uploadType=media&fields=id',data)
+                  elif old!=sha(data):
+                      # ZIP timestamps can differ across retries.
+                      with urllib.request.build_opener(Locked).open(urllib.request.Request('https://www.googleapis.com/'+path+'?alt=media',headers={'Authorization':'Bearer '+os.environ['TOKEN']}),timeout=45) as resp:
+                          stored=resp.read(32*1024*1024)
+                      require(sha(stored)==old)
+                      with zipfile.ZipFile(io.BytesIO(stored)) as a,zipfile.ZipFile(io.BytesIO(data)) as b:
+                          require(sorted(a.namelist())==sorted(files) and all(a.read(n)==b.read(n) for n in files))
+                      data=stored
+                  require(inspect()==sha(data))
+                  print('Private ZIP verified',key,len(files))
+              finally:p.unlink(missing_ok=True)
+          try:
+              for i,pin in enumerate(['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']):
+                  save(i,['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip'][i],pin)
+          except Exception as exc:raise SystemExit('Private save failed: '+type(exc).__name__) from None
+      - name: Keep incomplete runs unapproved
+        if: steps.scope.outputs.delta == 'yes'
+        run: |
+          echo '1차 분석 완료 · 정식 C3 증빙 및 비공개 입력 필요'
+          exit 1
