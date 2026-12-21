@@ -3,11 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "latest-C3 전체시장 1차 검사 / SWING-20261218 12월 18일 일봉·16주 주봉 PNG 생성 검증 · 발송 없음"
+        description: "SWING-latest 최신 보관자료 분석 / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
         type: choice
         required: true
-        default: latest-C3
+        default: SWING-latest
         options:
+          - SWING-latest
           - latest-C3
           - SWING-20261218
 permissions: {}
@@ -132,6 +133,35 @@ jobs:
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
           echo '[20261218 SWING PNG 검증 · 발송 없음](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50713854148)' >> "$GITHUB_STEP_SUMMARY"
+          for i in {1..60}; do
+            sleep 6
+            gh api "$api" > latest.json
+            if jq -e --argjson n "$prev" '.run_attempt>$n and .status=="completed"' latest.json; then
+              jq -e '.conclusion=="success"' latest.json
+              exit 0
+            fi
+          done
+          exit 1
+
+  current:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'SWING-latest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: write
+    steps:
+      - name: Replay only the approved integration push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50735603241"
+          gh api "$api" > old.json
+          jq -e '.head_sha=="fcdaf8cea06e09f3713f1a9be8ebf48aa994cd94" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50735603241)" >> "$GITHUB_STEP_SUMMARY"
+          prev=$(jq .run_attempt old.json)
+          gh api -X POST "$api/rerun"
+
           for i in {1..60}; do
             sleep 6
             gh api "$api" > latest.json
