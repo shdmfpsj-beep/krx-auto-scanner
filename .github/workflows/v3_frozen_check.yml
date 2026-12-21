@@ -67,7 +67,7 @@ jobs:
   private:
     needs: snapshot
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -85,7 +85,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7a6f8fb9b69ceb15553fec6eb0a56bf4bbb68f9f
+          ref: e53f4e5bf7ef1ffab45f8651c25a7f1de3223928
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -97,6 +97,7 @@ jobs:
             /research/premarket/v3_market_scan.py
             /research/premarket/swing_pool.py
             /research/premarket/swing_cards.py
+            /research/premarket/swing_roll.py
             /scripts/c3_source_archive.py
             /scripts/c3_nextgen_structure.py
             /scripts/c3_nextgen_logic.py
@@ -235,8 +236,6 @@ jobs:
               phase='Private output visibility'
               raw_slot,png_slot=slot(0),slot(1)
               print('Private slots identified',raw_slot==empty,png_slot==empty)
-              if os.environ['GITHUB_RUN_ATTEMPT']=='1' and raw_slot==png_slot==empty:
-                  with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('probe=yes',file=f)
               payload=download('V3_private_20261218.zip')
               with io.BytesIO(payload) as data:
                   phase='archive digest and contents'
@@ -306,14 +305,28 @@ jobs:
                       check(now>=datetime.strptime(day,'%Y%m%d').replace(hour=8,tzinfo=now.tzinfo)+timedelta(days=1),'한국시간 다음 날 08시 이전')
                       expiry=datetime.fromisoformat(g['entry_valid_until']).astimezone(now.tzinfo)
                       if day=='20261218' and now.strftime('%Y%m%d')=='20261222' and now.hour>=8:
-                          check(raw_slot==empty,'신규 원본 이미 보관됨 · 중복 수집 중단')
                           check(digest=='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb','prior digest')
                           check(os.environ['GITHUB_RUN_ATTEMPT']!='1','수동 재실행만 허용')
-                          for i in range(int(os.environ['GITHUB_RUN_ATTEMPT'])-1,0,-1):
-                              previous=info('actions/runs/'+os.environ['GITHUB_RUN_ID']+'/attempts/'+str(i)+'/jobs')
-                              check(not any(s['name']=='SWING KRX delta 20261221' and s.get('conclusion')!='skipped' for j in previous['jobs'] for s in j.get('steps',[])),'신규 수집 재실행 차단')
-                          (Path(os.environ['RUNNER_TEMP'])/'swing-prior.zip').write_bytes(raw)
-                          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('delta=yes',file=f)
+                          from swing_roll import NAMES,current
+                          tmp=Path(os.environ['RUNNER_TEMP'])
+                          if raw_slot==empty:
+                              for i in range(int(os.environ['GITHUB_RUN_ATTEMPT'])-1,0,-1):
+                                  previous=info('actions/runs/'+os.environ['GITHUB_RUN_ID']+'/attempts/'+str(i)+'/jobs')
+                                  check(not any(s['name']=='SWING KRX delta 20261221' and s.get('conclusion')!='skipped' for j in previous['jobs'] for s in j.get('steps',[])),'신규 수집 재실행 차단')
+                          else:
+                              recovered=download(slots[0])
+                              check(sha(recovered)==raw_slot,'기보관 증분 해시 불일치')
+                              current(recovered)
+                              (tmp/'reused.zip').write_bytes(recovered)
+                          (tmp/'swing-prior.zip').write_bytes(raw)
+                          (tmp/'swing-base.zip').write_bytes(payload)
+                          for name in NAMES+['SWING_NEWS_20261221.json']:
+                              try:private=download(name)
+                              except Exception:continue
+                              (tmp/name).write_bytes(private)
+                          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                              print('delta=yes',file=f)
+                              print('reuse='+('yes' if raw_slot!=empty else 'no'),file=f)
                           raise SystemExit(0)
                       check(expiry.date()>=now.date(),'이전 거래일 자료 만료 · 최신 C3 원본 필요')
                       print('SWING source',day,'run',rid,'artifact',aid)
@@ -352,6 +365,9 @@ jobs:
                               try:get_input(name)
                               except Exception:missing.append(name)
                           check(not missing,'Drive 입력 누락·중복 또는 접근 실패 '+', '.join(missing))
+                          if day=='20261221':
+                              from swing_roll import current as current_rows,verify_files
+                              verify_files(current_rows((Path(os.environ['RUNNER_TEMP'])/slots[0]).read_bytes()),cache,dates,datetime.now(ZoneInfo('Asia/Seoul')),digest)
                           with zipfile.ZipFile(io.BytesIO(get_input(f'KRX_session_{day}.zip'))) as z:
                               price=json.loads(z.read('manifest.json'))['price_set']
                           check(price==digest,'정규장과 C3 원본이 다름 · 별도 raw_artifact 대조 정보 필요')
@@ -374,6 +390,10 @@ jobs:
                   phase='SWING PNG dry run'
                   import tempfile
                   from swing_cards import preview,extend_weekly
+                  if day=='20261221':
+                      from swing_roll import annotate
+                      import swing_cards
+                      annotate(records,swing_cards.EVENTS,get_input)
                   extend_weekly(records,fetch,request.get('deltas',[]))
                   with tempfile.TemporaryDirectory() as out:
                       preview(records,stats,idx['asof'],out)
@@ -402,74 +422,60 @@ jobs:
               raise SystemExit(f'{phase} failed ({type(exc).__name__})') from None
 
       - name: SWING KRX delta 20261221
-        if: steps.scope.outputs.delta == 'yes'
+        if: steps.scope.outputs.delta == 'yes' && steps.scope.outputs.reuse == 'no'
+        shell: python
         env:
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
-        shell: python
         run: |
-          import os,sys,hashlib,zipfile,json,tempfile
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          from pathlib import Path
+          import sys,os,tempfile
           sys.path[:0]=['daily/scripts','daily/research/premarket']
-          from c3_source_archive import LiveKRX,check_rows,ENDPOINTS
-          from v3_swing import evaluate,plan
-          def require(ok):
-              if not ok:raise ValueError('invalid incremental source')
-          def run(path,provider,now):
-              local=now.astimezone(ZoneInfo('Asia/Seoul'))
-              require(local.strftime('%Y%m%d')=='20261222' and local.hour>=8)
-              with zipfile.ZipFile(path) as z:
-                  manifest=json.loads(z.read('krx_source_manifest.json'))
-                  dates=manifest['session_dates']
-                  require(dates==sorted(set(dates)) and len(dates)==60 and dates[-1]==manifest['asof']=='20261218')
-                  hashes={v['file']:v['sha256'] for v in manifest['files']}
-                  series={}
-                  for day in dates[1:]+['20261221']:
-                      seen=set()
-                      for market,endpoint in ENDPOINTS.items():
-                          if day=='20261221':
-                              rows=provider.fetch(day,endpoint)
-                          else:
-                              name=endpoint+'_'+day+'.json'
-                              raw=z.read('krx_live_attempt/'+name)
-                              require(hashlib.sha256(raw).hexdigest()==hashes[name])
-                              rows=json.loads(raw)['OutBlock_1']
-                          check_rows(rows,day,market)
-                          for row in rows:
-                              c=row['ISU_CD']
-                              require(c not in seen and row['BAS_DD']==day)
-                              seen.add(c)
-                              try:o,h,l,cl,v=[int(row[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL')]
-                              except (TypeError,ValueError):continue
-                              if 0<l<=min(o,cl)<=max(o,cl)<=h and v>0:series.setdefault(c,[]).append([day,o,h,l,cl,v])
-              full=patterns=0
-              for c in seen:
-                  b=series.get(c,[])
-                  if len(b)!=60:continue
-                  full+=1
-                  if plan(b,False) or plan(b,True):patterns+=1
-              require(full>0)
-              return len(seen),full,patterns
-          if __name__=='__main__':
-              with tempfile.TemporaryDirectory() as tmp:
-                  p=Path(os.environ['RUNNER_TEMP'])/'swing-prior.zip'
-                  try:
-                      provider=LiveKRX(os.environ['KRX_AUTH_KEY'],Path(tmp),dict(requests=[]))
-                      counts=run(p,provider,datetime.now(ZoneInfo('Asia/Seoul')))
-                      with zipfile.ZipFile(Path(tmp)/'ready.zip','w',zipfile.ZIP_DEFLATED) as dest:
-                          for endpoint in ENDPOINTS.values():
-                              fn=endpoint+'_20261221.json'
-                              dest.write(Path(tmp)/fn,fn)
-                      os.replace(Path(tmp)/'ready.zip',p.parent/'SWING_RAW_20261221.zip')
-                      with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
-                          print('20261221 · 기존 59일 + 신규 1일 · 전체 %d · 유효 %d · 패턴 %d'%counts,file=report)
-                          print('원본 저장 단계 별도 확인 · 정식 선정 및 발송 없음',file=report)
-                  except Exception as exc:raise SystemExit('SWING 증분 수집 실패 '+type(exc).__name__) from None
-                  finally:p.unlink(missing_ok=True)
-
+          from swing_roll import DAY,Path,datetime,KST,zipped,current,require
+          from c3_source_archive import LiveKRX,ENDPOINTS
+          now=datetime.now(KST)
+          require(now.strftime('%Y%m%d')=='20261222' and now.hour>=8)
+          with tempfile.TemporaryDirectory() as td:
+              try:
+                  krx=LiveKRX(os.environ['KRX_AUTH_KEY'],Path(td),dict(requests=[]))
+                  files={}
+                  for e in ENDPOINTS.values():
+                      krx.fetch(DAY,e)
+                      name=e+'_'+DAY+'.json'
+                      files[name]=(Path(td)/name).read_bytes()
+                  blob=zipped(files)
+                  current(blob)
+                  (Path(os.environ['RUNNER_TEMP'])/'SWING_RAW_20261221.zip').write_bytes(blob)
+              except Exception as exc:raise SystemExit('KRX delta failed '+type(exc).__name__) from None
+      - name: Classify independent roll and render validated private cards
+        if: steps.scope.outputs.delta == 'yes'
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import os,sys,tempfile,subprocess
+          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          from swing_roll import Path,NAMES,standalone,output,datetime,KST
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          def fetch(n):
+              if n==17393842468:return (tmp/'swing-prior.zip').read_bytes()
+              if n!=14980471712:raise ValueError('unrecognized archive')
+              return subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/14980471712/zip'],capture_output=True,check=True).stdout
+          try:
+              missing=[n for n in NAMES if not (tmp/n).is_file()]
+              if missing:raise SystemExit('Drive 입력 확인 필요 · '+', '.join(missing))
+              delta=tmp/'reused.zip'
+              if not delta.exists():delta=tmp/'SWING_RAW_20261221.zip'
+              files={n:(tmp/n).read_bytes() for n in NAMES}
+              records,stats=standalone(fetch(17393842468),delta.read_bytes(),(tmp/'swing-base.zip').read_bytes(),files,datetime.now(KST))
+              with tempfile.TemporaryDirectory() as out:
+                  output(records,stats,fetch,lambda n:(tmp/n).read_bytes(),out,tmp/'SWING_PNG_20261221.zip')
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
+                  print('SWING 20261221 · 전체 패턴',stats['matches'],'· 기술 후보',stats['technical_top'],'· 정식 후보',stats['top'],'· 발송 0',file=report)
+          except Exception as exc:raise SystemExit('Private SWING roll failed '+type(exc).__name__) from None
+          finally:
+              for n in NAMES+['swing-prior.zip','swing-base.zip','SWING_NEWS_20261221.json','reused.zip']:
+                  (tmp/n).unlink(missing_ok=True)
       - name: Obtain short-lived Drive output credentials
-        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes' || (steps.scope.outputs.probe == 'yes' && steps.scope.outcome == 'success'))
+        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
         id: store_drive
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
@@ -481,11 +487,11 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Verify and save only the two pinned private outputs
-        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes' || (steps.scope.outputs.probe == 'yes' && steps.scope.outcome == 'success'))
+        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
         shell: python
         env:
+          REUSED: ${{ steps.scope.outputs.reuse }}
           TOKEN: ${{ steps.store_drive.outputs.access_token }}
-          PROBE: ${{ steps.scope.outputs.probe == 'yes' && steps.scope.outputs.persist != 'yes' && steps.scope.outputs.delta != 'yes' }}
         run: |
           import os,io,json,hashlib,zipfile,urllib.request,urllib.parse,re
           from pathlib import Path
@@ -500,19 +506,15 @@ jobs:
           sha=lambda b:hashlib.sha256(b).hexdigest()
           def save(key,name,pin):
               p=Path(os.environ['RUNNER_TEMP'])/name
-              probe=os.getenv('PROBE')=='true'
-              if probe:
-                  with zipfile.ZipFile(p,'x'):pass
               if not p.exists():
-                  require(key==1)
+                  require(key==1 or os.environ.get('REUSED')=='yes')
                   return
               try:
                   data=p.read_bytes()
                   with zipfile.ZipFile(io.BytesIO(data)) as z:
                       files=z.namelist()
                       require(len(set(files))==len(files) and z.testzip() is None)
-                      if probe:require(not files and len(data)==22)
-                      elif key==0:
+                      if key==0:
                           require(sorted(files)==['ksq_bydd_trd_20261221.json','stk_bydd_trd_20261221.json'])
                           for fn in files:
                               rows=json.loads(z.read(fn))['OutBlock_1']
@@ -543,14 +545,9 @@ jobs:
                           require(sorted(a.namelist())==sorted(files) and all(a.read(n)==b.read(n) for n in files))
                       data=stored
                   require(inspect()==sha(data))
-                  print('Empty ZIP write verified' if probe else 'Private ZIP verified',key,len(files))
+                  print('Private ZIP verified',key,len(files))
               finally:p.unlink(missing_ok=True)
           try:
               for i,pin in enumerate(['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']):
                   save(i,['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip'][i],pin)
           except Exception as exc:raise SystemExit('Private save failed: '+type(exc).__name__) from None
-      - name: Keep incomplete runs unapproved
-        if: steps.scope.outputs.delta == 'yes'
-        run: |
-          echo '1차 분석 완료 · 정식 C3 증빙 및 비공개 입력 필요'
-          exit 1
