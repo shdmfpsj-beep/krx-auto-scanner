@@ -156,10 +156,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50748942199"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50754878654"
           gh api "$api" > old.json
-          jq -e '.head_sha=="e9c9c28ba621d323e6fe22d862d98423b0c5a5fa" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
-          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50748942199)" >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.head_sha=="90158efce8aae0418e84d7ccbfb187c433ddeac1" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50754878654)" >> "$GITHUB_STEP_SUMMARY"
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
 
