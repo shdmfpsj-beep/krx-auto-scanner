@@ -156,3 +156,72 @@ def output(records,stats,fetch,inputs,out,archive):
     require(len(images)==stats['technical_top'])
     if images:
         archive.write_bytes(zipped({p.name:p.read_bytes() for p in images}))
+
+def recent_history(info,dates,prior):
+    """Read only the same reservation and ledger scope as C3 at a single commit."""
+    import base64
+    commit=info('commits/main')['sha']
+    require(re.fullmatch('[a-f0-9]{40}',commit))
+    def read(path):
+        obj=info('contents/'+path+'?ref='+commit)
+        require(obj['encoding']=='base64')
+        return json.loads(base64.b64decode(obj['content']))
+    root='receipts/c3_top5_daily'
+    listing=info('contents/'+root+'?ref='+commit)
+    require(isinstance(listing,list) and 0<len(listing)<1000)
+    inventory={}
+    for item in listing:
+        n=item['name']
+        if n.endswith('.json'):
+            require(item['type']=='file' and re.fullmatch('[A-Za-z0-9_-]+[.]json',n))
+            inventory[n]=read(root+'/'+n)
+    ledger=read('reports/c3_paper/paper_ledger.json')['positions']
+    def blocked(days):
+        codes=set()
+        for r in inventory.values():
+            if r['asof'] in days:
+                require(isinstance(r['selected_codes'],list))
+                codes.update(r['selected_codes'])
+        for p in ledger.values():
+            plan=p['plan']
+            if str(plan['selection_date']).replace('-','') in days:codes.add(plan['ticker'])
+        require(all(re.fullmatch('[A-Z0-9]{6}',c) for c in codes))
+        return sorted(codes)
+    old=prior['history']
+    require(old['verified'] is True and old['sessions']==dates[-22:-2])
+    require(set(old['reservations'])<={r['asof'] for r in inventory.values()})
+    require(blocked(old['sessions'])==sorted(old['blocked']))
+    window=dates[-21:-1]
+    require(len(window)==20 and window[-1]=='20261218')
+    return dict(commit=commit,inventory_sha256=sha(json.dumps([inventory,ledger],sort_keys=True).encode()),
+                sessions=window,blocked=blocked(window),verified=True)
+
+def observation_snapshot(rows,inputs,dates,now,digest,history,prior,c3=None):
+    """No core pass, new formal signal or permission may be inferred from a price series."""
+    require(history['verified'] is True and history['sessions']==dates[-21:-1])
+    expiry='2026-12-22T15:30:00+09:00'
+    restricted={t['code'] for t in prior['candidate_disposition'] if t['bucket']=='EXCLUDED' or t.get('veto_reasons') or any(not v.endswith('_UNVERIFIED') for v in t.get('core_risk_reasons',[]))}
+    if c3 is not None:
+        with zipfile.ZipFile(io.BytesIO(c3)) as z:
+            audit=json.loads(z.read('duplicate_signal_audit.json'))
+            geo=json.loads(z.read('entry_geometry_audit.json'))
+            report=json.loads(z.read('candidate_decisions.json'))
+            require(geo['asof']==report['asof']==DAY and audit['sessions']==20)
+            require(sorted(audit['blocked_codes'])==history['blocked'])
+            expiry=geo['entry_valid_until']
+            restricted.update(t['code'] for t in report['candidates'] if t.get('financial_excludes_issuer') is True)
+    else:
+        # Only for the fixed Dec 21 observation window, with an independently checked Git history.
+        audit=dict(sessions=len(history['sessions']),blocked_codes=history['blocked'],source='verified_history')
+        geo=dict(asof=DAY,entry_valid_until=expiry,source='observation_deadline_only')
+    limits=[dict(code=c,asof=DAY,signal_date=DAY,close=int(rows[c]['TDD_CLSPRC']),bucket='EXCLUDED',
+                 veto_reasons=['PREVIOUS_OR_CURRENT_EXCLUSION'],core_pass=False,core_risk_reasons=[],
+                 technical_reasons=[],reasons=[],legacy_observation_only=True) for c in sorted(restricted & rows.keys())]
+    # Do not publish the candidate context until all original prices, receipt and sector rows agree.
+    x=dict(asof=DAY,source_sha256=digest,history=history,duplicate_signal_audit=audit,entry_geometry_audit=geo,
+           expiry=expiry,signal_active=True,regular_session_certified=True,duplicate_scope_verified=True,
+           source_complete=True,trade_approved=False,delivery_authorized=False,orders_enabled=False,
+           candidate_disposition=limits,scope='SWING_OBSERVATION_ONLY')
+    payload=json.dumps(x).encode()
+    verify_files(rows,{**inputs,NAMES[2]:payload},dates,now,digest)
+    return payload
