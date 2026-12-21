@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "latest-C3 전체시장 1차 검사 / SWING-20261218 비공개 317종목 재검증"
+        description: "latest-C3 전체시장 1차 검사 / SWING-20261218 독립 TOP5 · 12월 18일 비공개 검증"
         type: choice
         required: true
         default: latest-C3
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 548d96ec89c61df88159ef9adacabf2b43108c4e
+          ref: 223293c2f2816196c2250836a801565078bcea57
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -122,12 +122,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50703566306"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50705147336"
           gh api "$api" > old.json
-          jq -e '.head_sha=="6d51354edaaaebd2d845960205a4ba015b77075b" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          jq -e '.head_sha=="b8f2058a51755fb20a52d329570f60b0bfe17acb" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
-          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50703566306)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50705147336)' >> "$GITHUB_STEP_SUMMARY"
           for i in {1..60}; do
             sleep 6
             gh api "$api" > latest.json
