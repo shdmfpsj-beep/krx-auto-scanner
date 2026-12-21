@@ -126,12 +126,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50712218099"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50713854148"
           gh api "$api" > old.json
-          jq -e '.head_sha=="5b465fedb89a90bd9a7f91d55ab6d66e754cce9d" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          jq -e '.head_sha=="638600c161d4c39bda72355a23254fb3c37ae071" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
-          echo '[20261218 SWING PNG 검증 · 발송 없음](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50712218099)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[20261218 SWING PNG 검증 · 발송 없음](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50713854148)' >> "$GITHUB_STEP_SUMMARY"
           for i in {1..60}; do
             sleep 6
             gh api "$api" > latest.json
