@@ -97,6 +97,7 @@ jobs:
             /research/premarket/v3_market_scan.py
             /research/premarket/swing_pool.py
             /research/premarket/swing_cards.py
+            /scripts/c3_source_archive.py
             /scripts/c3_nextgen_structure.py
             /scripts/c3_nextgen_logic.py
             /scripts/c3_nextgen_engine.py
@@ -129,6 +130,7 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Check private evidence
+        id: scope
         env:
           GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
@@ -285,6 +287,15 @@ jobs:
                       now=datetime.now(ZoneInfo('Asia/Seoul'))
                       check(now>=datetime.strptime(day,'%Y%m%d').replace(hour=8,tzinfo=now.tzinfo)+timedelta(days=1),'한국시간 다음 날 08시 이전')
                       expiry=datetime.fromisoformat(g['entry_valid_until']).astimezone(now.tzinfo)
+                      if day=='20261218' and now.strftime('%Y%m%d')=='20261222' and now.hour>=8:
+                          check(digest=='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb','prior digest')
+                          check(os.environ['GITHUB_RUN_ATTEMPT']!='1','수동 재실행만 허용')
+                          for i in range(int(os.environ['GITHUB_RUN_ATTEMPT'])-1,0,-1):
+                              previous=info('actions/runs/'+os.environ['GITHUB_RUN_ID']+'/attempts/'+str(i)+'/jobs')
+                              check(not any(s['name']=='SWING KRX delta 20261221' and s.get('conclusion')!='skipped' for j in previous['jobs'] for s in j.get('steps',[])),'신규 수집 재실행 차단')
+                          (Path(os.environ['RUNNER_TEMP'])/'swing-prior.zip').write_bytes(raw)
+                          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('delta=yes',file=f)
+                          raise SystemExit(0)
                       check(expiry.date()>=now.date(),'이전 거래일 자료 만료 · 최신 C3 원본 필요')
                       print('SWING source',day,'run',rid,'artifact',aid)
                       return day,dates,aid,digest,raw
@@ -343,9 +354,76 @@ jobs:
                       print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· 기술 후보',stats['technical_top'],'· 정식 TOP',stats['top'],'· PNG 전송 형식 확인 · 발송 0건',file=report)
                       print('\n구간 내 중복 해소',stats['duplicate_clear'],'· 법인코드',stats['corp'],'· 공시',stats['receipt'],'· 시장 만료 확인',stats['window'],file=report)
                   check(stats['in_band']==0 or stats['duplicate_clear']+stats['window']>0,'구간 내 중복·유효기간 입력 누락')
+                  pool=[x for x in records if not x['technical_blocks']]
+                  with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
+                      print('기술 후보',len(pool),'· 회복 대기',sum('RECOVERY_PENDING' in x['native_notes'] for x in pool),'· 신규 패턴 미확정',sum('NO_FRESH_CONFIRMED_PATTERN' in x['native_notes'] for x in pool),file=report)
+                      print('기업 자료 미확인',sum('기업 심사 자료 미확인' in x['why'] for x in pool),'· 핵심 증빙 미확인',sum('핵심 증빙 미확인' in x['why'] for x in pool),'· 정식 선정',stats['top'],file=report)
                   print('History staged',idx['asof'],len(idx['dates']),'sessions')
                   print("Private evidence verified.",result["counts"])
           except urllib.error.HTTPError as exc:
               raise SystemExit(f'{phase} HTTP {exc.code}') from None
           except Exception as exc:
               raise SystemExit(f'{phase} failed ({type(exc).__name__})') from None
+
+      - name: SWING KRX delta 20261221
+        if: steps.scope.outputs.delta == 'yes'
+        env:
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+        shell: python
+        run: |
+          import os,sys,hashlib,zipfile,json,tempfile
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          sys.path[:0]=['daily/scripts','daily/research/premarket']
+          from c3_source_archive import LiveKRX,check_rows,ENDPOINTS
+          from v3_swing import evaluate,plan
+          def require(ok):
+              if not ok:raise ValueError('invalid incremental source')
+          def run(path,provider,now):
+              local=now.astimezone(ZoneInfo('Asia/Seoul'))
+              require(local.strftime('%Y%m%d')=='20261222' and local.hour>=8)
+              with zipfile.ZipFile(path) as z:
+                  manifest=json.loads(z.read('krx_source_manifest.json'))
+                  dates=manifest['session_dates']
+                  require(dates==sorted(set(dates)) and len(dates)==60 and dates[-1]==manifest['asof']=='20261218')
+                  hashes={v['file']:v['sha256'] for v in manifest['files']}
+                  series={}
+                  for day in dates[1:]+['20261221']:
+                      seen=set()
+                      for market,endpoint in ENDPOINTS.items():
+                          if day=='20261221':
+                              rows=provider.fetch(day,endpoint)
+                          else:
+                              name=endpoint+'_'+day+'.json'
+                              raw=z.read('krx_live_attempt/'+name)
+                              require(hashlib.sha256(raw).hexdigest()==hashes[name])
+                              rows=json.loads(raw)['OutBlock_1']
+                          check_rows(rows,day,market)
+                          for row in rows:
+                              c=row['ISU_CD']
+                              require(c not in seen and row['BAS_DD']==day)
+                              seen.add(c)
+                              try:o,h,l,cl,v=[int(row[k]) for k in ('TDD_OPNPRC','TDD_HGPRC','TDD_LWPRC','TDD_CLSPRC','ACC_TRDVOL')]
+                              except (TypeError,ValueError):continue
+                              if 0<l<=min(o,cl)<=max(o,cl)<=h and v>0:series.setdefault(c,[]).append([day,o,h,l,cl,v])
+              full=patterns=0
+              for c in seen:
+                  b=series.get(c,[])
+                  if len(b)!=60:continue
+                  full+=1
+                  if plan(b,False) or plan(b,True):patterns+=1
+              require(full>0)
+              return len(seen),full,patterns
+          if __name__=='__main__':
+              with tempfile.TemporaryDirectory() as tmp:
+                  p=Path(os.environ['RUNNER_TEMP'])/'swing-prior.zip'
+                  try:
+                      provider=LiveKRX(os.environ['KRX_AUTH_KEY'],Path(tmp),dict(requests=[]))
+                      counts=run(p,provider,datetime.now(ZoneInfo('Asia/Seoul')))
+                      with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
+                          print('20261221 · 기존 59일 + 신규 1일 · 전체 %d · 유효 %d · 패턴 %d'%counts,file=report)
+                          print('일시 분석만 완료 · 본 실행에서는 원본 보관, 정식 선정 및 발송 없음',file=report)
+                  except Exception as exc:raise SystemExit('SWING 증분 수집 실패 '+type(exc).__name__) from None
+                  finally:p.unlink(missing_ok=True)
+              raise SystemExit('1차 분석 완료 · 정식 C3 증빙 및 비공개 입력 필요')
