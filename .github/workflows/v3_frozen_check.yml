@@ -235,6 +235,8 @@ jobs:
               phase='Private output visibility'
               raw_slot,png_slot=slot(0),slot(1)
               print('Private slots identified',raw_slot==empty,png_slot==empty)
+              if os.environ['GITHUB_RUN_ATTEMPT']=='1' and raw_slot==png_slot==empty:
+                  with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('probe=yes',file=f)
               payload=download('V3_private_20261218.zip')
               with io.BytesIO(payload) as data:
                   phase='archive digest and contents'
@@ -467,7 +469,7 @@ jobs:
                   finally:p.unlink(missing_ok=True)
 
       - name: Obtain short-lived Drive output credentials
-        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
+        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes' || (steps.scope.outputs.probe == 'yes' && steps.scope.outcome == 'success'))
         id: store_drive
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
@@ -479,10 +481,11 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Verify and save only the two pinned private outputs
-        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes')
+        if: always() && !cancelled() && (steps.scope.outputs.delta == 'yes' || steps.scope.outputs.persist == 'yes' || (steps.scope.outputs.probe == 'yes' && steps.scope.outcome == 'success'))
         shell: python
         env:
           TOKEN: ${{ steps.store_drive.outputs.access_token }}
+          PROBE: ${{ steps.scope.outputs.probe == 'yes' && steps.scope.outputs.persist != 'yes' && steps.scope.outputs.delta != 'yes' }}
         run: |
           import os,io,json,hashlib,zipfile,urllib.request,urllib.parse,re
           from pathlib import Path
@@ -497,6 +500,9 @@ jobs:
           sha=lambda b:hashlib.sha256(b).hexdigest()
           def save(key,name,pin):
               p=Path(os.environ['RUNNER_TEMP'])/name
+              probe=os.getenv('PROBE')=='true'
+              if probe:
+                  with zipfile.ZipFile(p,'x'):pass
               if not p.exists():
                   require(key==1)
                   return
@@ -505,7 +511,8 @@ jobs:
                   with zipfile.ZipFile(io.BytesIO(data)) as z:
                       files=z.namelist()
                       require(len(set(files))==len(files) and z.testzip() is None)
-                      if key==0:
+                      if probe:require(not files and len(data)==22)
+                      elif key==0:
                           require(sorted(files)==['ksq_bydd_trd_20261221.json','stk_bydd_trd_20261221.json'])
                           for fn in files:
                               rows=json.loads(z.read(fn))['OutBlock_1']
@@ -536,7 +543,7 @@ jobs:
                           require(sorted(a.namelist())==sorted(files) and all(a.read(n)==b.read(n) for n in files))
                       data=stored
                   require(inspect()==sha(data))
-                  print('Private ZIP verified',key,len(files))
+                  print('Empty ZIP write verified' if probe else 'Private ZIP verified',key,len(files))
               finally:p.unlink(missing_ok=True)
           try:
               for i,pin in enumerate(['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']):
