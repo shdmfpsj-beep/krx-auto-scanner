@@ -18,7 +18,84 @@ def industry(history,day):
             out[code]=(t['업종명'],int(t['종가'].replace(',','')))
     return out
 
-def pool(archive,tech,day,history=None,scored=None,known=(),chosen=None,snapshot=None):
+def peer_windows(z,dates,history,codes):
+    """WORK sector_pulse, excluding issuer from both group and market."""
+    from collections import defaultdict
+    if not history:return {}
+    require(len(dates)==40 and dates==sorted(set(dates)))
+    hz=zipfile.ZipFile(io.BytesIO(history))
+    series=defaultdict(list)
+    identities={}
+    for day in dates:
+        for tag,market in [('stk','KOSPI'),('ksq','KOSDAQ')]:
+            raw=json.loads(z.read(f'krx_live_attempt/{tag}_bydd_trd_{day}.json'))['OutBlock_1']
+            csvdata=hz.read(f'sector_history/{day}/{market}.csv').decode('cp949')
+            roster={r['종목코드']:r for r in csv.DictReader(io.StringIO(csvdata))}
+            require(set(roster)=={r['ISU_CD'] for r in raw})
+            groups=defaultdict(list)
+            totals=Counter()
+            values={}
+            basket=[]
+            for r in raw:
+                c=r['ISU_CD']
+                industry=roster[c]['업종명']
+                require(int(roster[c]['종가'].replace(',',''))==int(r['TDD_CLSPRC']))
+                v=int(r['ACC_TRDVAL'])
+                totals[industry]+=v
+                try:change=float(r['FLUC_RT'].replace(',',''))
+                except (ValueError,AttributeError):change=None
+                values[c]=(industry,v,change)
+                if v>0 and change is not None:
+                    groups[industry].append(change)
+                    basket.append(change)
+            total=sum(totals.values())
+            basket.sort()
+            for c in codes & values.keys():
+                ind,v,ch=values[c]
+                if not ind or identities.setdefault(c,(market,ind))!=(market,ind) or ch is None or v<=0:continue
+                group=groups[ind].copy()
+                group.remove(ch)
+                if len(group)<8 or total<=v:continue
+                others=basket.copy()
+                others.remove(ch)
+                amt=totals[ind]-v
+                series[c].append((amt/(total-v),median(group)-median(others),sum(x>0 for x in group)/len(group),amt))
+    out={}
+    for c,a in series.items():
+        if len(a)!=40:continue
+        def leading(n):
+            now,prior=a[-n:],a[-2*n:-n]
+            return (sum(x[0] for x in now)>sum(x[0] for x in prior) and sum(x[1] for x in now)>0
+                    and sum(x[2] for x in now)/n>=.55 and sum(x[3] for x in now)>sum(x[3] for x in prior))
+        out[c]=[leading(n) for n in (5,10,20)]
+    return out
+
+def reassess(snapshot,c,day,case,close,now):
+    from datetime import datetime
+    if not snapshot:return ['기업 심사·중복 확인 필요']
+    r=snapshot['index'].get(c)
+    if not r:return ['기업 심사·중복 확인 필요']
+    reasons=[]
+    if r['close']!=close or r['asof']!=day or r['signal_date']!=day:reasons.append('신호 일자·종가 불일치')
+    if r.get('core_pass') is not True or r.get('core_risk_reasons')!=[]:reasons.append('핵심 심사 미통과')
+    if r.get('veto_reasons')!=[] or r.get('duplicate_clear_20d') is not True:reasons.append('기존 제외·중복 제한')
+    if r.get('legacy_observation_only') is not False:reasons.append('관찰 전용')
+    if r.get('bucket') not in ('WATCH','TOP A','TOP B'):reasons.append('제외·재심사 대상')
+    if (set(r['technical_reasons'])|set(r['reasons']))-{'NO_CONFIRMED_ENTRY_BAND','BELOW_SHARED_TOP5_CAP'}:reasons.append('미해소 신호 제한')
+    if r.get('band') and [*r['band'],r['stop'],r['r1']]!=case[1]:reasons.append('기존 신호와 구간 불일치')
+    expiry=r.get('entry_valid_until')
+    if not expiry or now>=datetime.fromisoformat(expiry):reasons.append('유효기간 미확인·만료')
+    if not snapshot['active']:reasons.append('시장 검증·유효기간 미충족')
+    return reasons
+
+def independent(records):
+    require(len(records)==len({x['code'] for x in records}))
+    eligible=[x for x in records if not x['why'] and not x['excluded'] and x['state']=='ENTRY_READY'
+              and x['total'] is not None and 0<x['stop']<x['low']<=x['close']<=x['high']<x['r1']
+              and 20*(x['high']-x['stop'])<=x['high']]
+    return sorted(eligible,key=lambda r:(-r['total'],r['code']))[:5]
+
+def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None):
     z=zipfile.ZipFile(archive)
     manifest=json.loads(z.read('krx_source_manifest.json'))
     require(manifest['asof']==day)
@@ -43,10 +120,19 @@ def pool(archive,tech,day,history=None,scored=None,known=(),chosen=None,snapshot
     products=json.loads(data)['companies']['products']
     sectors=industry(history,day)
     evidence={x['code']:x for x in (scored or {}).get('rows',[])}
-    if scored:require(scored['asof']==chosen['asof']==day)
-    prior={x['code']:x for x in known}
-    original={x['code']:x for x in (snapshot or {}).get('candidate_disposition',[])}
-    top={t['code'] for t in (chosen or {}).get('top',[])}
+    from datetime import datetime,timezone
+    now=now or datetime.now(timezone.utc)
+    context=None
+    if scored:require(scored['asof']==day)
+    if snapshot:
+        require(snapshot['asof']==day and snapshot['source_sha256']==scored['source_sha256'])
+        context=dict(index={x['code']:x for x in snapshot['candidate_disposition']},
+                     active=all(snapshot.get(k) is True for k in ('regular_session_certified','duplicate_scope_verified','source_complete','signal_active')) and now<datetime.fromisoformat(snapshot['expiry']))
+    matches={c for c,x in tech.items() if x['pullback'] or x['early']}
+    windows=peer_windows(z,manifest['session_dates'][-40:],history,matches|set(evidence))
+    for c,r in evidence.items():
+        if c in windows and r['points']['sector']==0 and r.get('sector_basis')=='DATED_PEER_NOT_LEADING':
+            require(not all(windows[c][:2]))
     records=[]
     def f(v):return min(1,max(0,v))
     for c,x in tech.items():
@@ -73,26 +159,20 @@ def pool(archive,tech,day,history=None,scored=None,known=(),chosen=None,snapshot
         state=proximity(last,lo,hi,stop,r1,atr)
         if state!='ENTRY_READY':why.append('구간 미충족')
         if not sector:why.append('업종 미확인')
-        if not old:why.append('기업 심사·중복 확인 필요')
-        elif prior[c]['draft'] and prior[c]['draft'][1]!=case[1]:why.append('기존 구간과 불일치')
-        elif prior[c]['draft']:why.extend(prior[c]['draft'][2])
-        elif c not in top:why.append('정식 신호 미확정')
+        why.extend(reassess(context,c,day,case,last,now))
         sector_pts=old.get('points',{}).get('sector')
-        if sector_pts is None:why.append('섹터 점수 미확인')
+        if c in windows and not all(windows[c][:2]):sector_pts=0
+        if sector_pts is None:why.append('동종 비교 요건 미충족' if c not in windows and history else '섹터 점수 미확인')
         activity=(8*f(value/2e9)+7*f((rv-1)/.5))*20/15
         strength=15*f(rs/.1)
         chart=x['score']+{'ENTRY_READY':5,'NEAR_ENTRY':3}.get(state,0)
         rr=10*f((r1-hi)/(2*(hi-stop)))
         parts=[chart,activity,strength,sector_pts,rr]
         total=sum(parts) if None not in parts and c in valid else None
-        if c in top and not prior[c]['draft']:
-            signal=original.get(c,{})
-            if signal.get('band')!=[lo,hi] or signal.get('stop')!=stop or signal.get('r1')!=r1:why.append('정식 구간 대조 필요')
-        if not why and c not in top:why.append('기존 TOP 심사 보류')
         records.append(dict(code=c,name=name,sector=sector,market=m,kind=kind,close=last,low=lo,high=hi,stop=stop,r1=r1,
-            parts=parts,total=total,why=list(dict.fromkeys(why)),excluded=any(k in why for k in ['제약·바이오','가격 연속성·거래대금','20일 거래대금 미달','과열','기존 제외']),
+            windows=windows.get(c),parts=parts,total=total,why=list(dict.fromkeys(why)),excluded=any(k in why for k in ['제약·바이오','가격 연속성·거래대금','20일 거래대금 미달','과열','기존 제외']),
             value=value,rvol=rv,rs=rs,state=state,bars=b))
-    selected=sorted((r for r in records if not r['why'] and r['total']!=None),key=lambda r:(-r['total'],r['code']))[:5]
+    selected=independent(records)
     for r in records:r['selected']=r in selected
     stats=dict(matches=len(records),excluded=sum(r['excluded'] for r in records),pharma=sum('제약·바이오' in r['why'] for r in records),
                in_band=sum(not r['excluded'] and r['state']=='ENTRY_READY' for r in records),
@@ -110,10 +190,10 @@ def render(records,stats,day):
     add(f"""<header>ULTIMATE　 /　SWING　{day}<h1>TOP {stats['top']} · 과거 자료</h1>패턴 {len(records)}　제외 {stats['excluded']}　관찰 {n}<br>구간 내 {stats['in_band']}　참고 총점 산출 {stats['complete']}</header>
     <aside>가격은 기준일 종가로 계산한 참고값입니다. 매수 승인 없음. 섹터 증빙 누락 시 총점을 표시하지 않습니다. 구간 상단 기준 손절 거리 5% 이내이며 실제 손실 한도를 보장하지 않습니다.</aside>
     <nav><select id="mode" onchange="filterList()"><option value="watch">제외 후 관찰</option><option value="inside">관찰 · 구간 내</option><option value="complete">관찰 · 참고 총점 있음</option><option value="missing">관찰 · 점수 미완성</option><option value="excluded">제외 사유 확인</option><option value="all">전체</option></select><input id="search" oninput="filterList()" placeholder="이름 · 종목코드 · 업종 검색"><small id="count"></small></nav>""")
-    for r in sorted(records,key=lambda r:(r['excluded'],r['total'] is None,-(r['total'] or 0),r['code'])):
+    for r in sorted(records,key=lambda r:(not r['selected'],r['excluded'],r['total'] is None,-(r['total'] or 0),r['code'])):
         group='excluded' if r['excluded'] else 'watch '+('inside ' if r['state']=='ENTRY_READY' else '')+('complete' if r['total']!=None else 'missing')
         lo,hi,st,res=r['low'],r['high'],r['stop'],r['r1']
-        label='제외' if r['excluded'] else '구간 내' if r['state']=='ENTRY_READY' else '구간 밖'
+        label='TOP' if r['selected'] else '제외' if r['excluded'] else '구간 내' if r['state']=='ENTRY_READY' else '구간 밖'
         add(f"""<article data-group="{group}"><h2>{esc(r['name'])} · {r['code']} <small>{esc(r['sector'])}</small></h2>
         {r['kind']} · {label} · 종가 {r['close']:,}원<br><b>참고 총점 {fmt(r['total'])}</b><p>참고 구간 {lo:,}~{hi:,}원<br>구조손절 {st:,}원 ({100*(hi-st)/hi:.2f}%) · 저항 {res:,}원</p>
         <em>{esc(' · '.join(r['why']))}</em><details><summary>60거래일 종가 · 거래량과 점수</summary>""")
@@ -123,6 +203,7 @@ def render(records,stats,day):
         vs=''.join(f'M{4+5*i} 150v{-36*t[1]/vol:.1f}' for i,t in enumerate(b))
         add(f'<svg viewBox="0 0 305 154"><polyline points="{pts}" fill="none" stroke="#007566" stroke-width="2"/><path d="{vs}" stroke="#527ba3" stroke-width="3"/></svg>')
         add(f"<small>종가 범위 {mn:,}~{mx:,}원<br>20일 평균 대금 {r['value']/1e8:.1f}억원 · 상대 거래량 {r['rvol']:.2f}배 · 시장 대비 {100*r['rs']:+.2f}%p</small>")
+        if r['windows']:add('<p>업종 주도 5·10·20일　'+' / '.join('충족' if b else '미충족' for b in r['windows'])+'</p>')
         for title,v,w in zip(['차트·접근성','거래량·대금','상대강도','주도 섹터','손익비'],r['parts'],[40,20,15,15,10]):
             add(f'<section>{title}<b>{fmt(v)} / {w}</b></section>')
         add('</details></article>')
@@ -135,3 +216,48 @@ if __name__=='__main__':
     _,stats=pool('c3.zip',tech,counts['asof'])
     with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
         print(f"### 공개 입력 1차 검사 · {counts['asof']}\n\n형태 일치 {stats['matches']} · 기업명·KIND 제약바이오 제외 {stats['pharma']} · 중복 제거한 전체 1차 제외 {stats['excluded']} · 잔여 구간 내 {stats['in_band']}\n\n비공개 업종·기업 심사 전이며 정식 총점 및 TOP은 보류합니다.",file=f)
+
+def daily_inputs(request,idx,history,download,fetch,base_scored,base_snapshot):
+    """Only accept artifacts and issuer evidence pinned in the integration request."""
+    day=idx['asof']
+    require(day==request['asof'] and hashlib.sha256(history).hexdigest()==idx['history'])
+    if day=='20261218':
+        artifact=17393842468
+        digest='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb'
+        snapshot,scored=base_snapshot,base_scored
+    else:
+        delta=request['deltas'][-1]
+        require(day==delta['asof'] and delta['raw_sha256']==idx['price_set'])
+        artifact=delta['market_artifact']
+        digest=delta['market_sha256']
+        scored=snapshot=None
+        if delta.get('issuer_snapshot_sha256'):
+            blob=download(f'V3_session_classification_{day}.json')
+            require(hashlib.sha256(blob).hexdigest()==delta['issuer_snapshot_sha256'])
+            snapshot=json.loads(blob)
+            require(snapshot['asof']==day and snapshot['source_sha256']==idx['price_set']
+                    and snapshot['trade_approved'] is False and snapshot['delivery_authorized'] is False)
+            candidates=snapshot['candidate_disposition']
+            require(len({r['code'] for r in candidates})==len(candidates))
+            scored=dict(asof=day,source_sha256=idx['price_set'],rows=[
+                dict(code=r['code'],bucket=r['bucket'],points={'sector':None}) for r in candidates])
+    require(type(artifact)==int and artifact>0)
+    archive=fetch(artifact)
+    require(hashlib.sha256(archive).hexdigest()==digest)
+    manifest=json.loads(zipfile.ZipFile(io.BytesIO(archive)).read('krx_source_manifest.json'))
+    require(manifest['asof']==day and manifest['session_dates'][-40:]==idx['dates'])
+    if day!='20261218':
+        require(manifest['session_dates']==delta['session_dates'])
+        if digest!=idx['price_set']:
+            source=fetch(delta['raw_artifact']) if type(delta['raw_artifact'])==int else b''
+            require(hashlib.sha256(source).hexdigest()==idx['price_set'])
+            reference=zipfile.ZipFile(io.BytesIO(source))
+            actual=zipfile.ZipFile(io.BytesIO(archive))
+            for d in manifest['session_dates']:
+                for market in ('stk','ksq'):
+                    path=f'krx_live_attempt/{market}_bydd_trd_{d}.json'
+                    require(reference.read(path)==actual.read(path))
+    counts,tech=scan(io.BytesIO(archive))
+    records,stats=pool(io.BytesIO(archive),tech,day,history,scored,snapshot)
+    require(stats['matches']==counts['raw_patterns'])
+    return records,stats
