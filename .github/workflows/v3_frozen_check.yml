@@ -85,7 +85,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 3a4bb268cb4f582866080185b71f70e7960ba14c
+          ref: b724902afab21ef6ce7268f1596c9808e984e2c4
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -96,6 +96,7 @@ jobs:
             /research/premarket/v3_swing.py
             /research/premarket/v3_market_scan.py
             /research/premarket/swing_pool.py
+            /research/premarket/swing_cards.py
             /scripts/c3_nextgen_structure.py
             /scripts/c3_nextgen_logic.py
             /scripts/c3_nextgen_engine.py
@@ -108,6 +109,11 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: /research/premarket/daily_v2/private_check_request.json
+      - name: Install private preview renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+          python -m pip install Pillow==11.3.0
       - name: Obtain short-lived Drive reader credentials
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
@@ -254,12 +260,17 @@ jobs:
                   def fetch(artifact):
                       return subprocess.run(['gh','api',f'repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/{artifact}/zip'],capture_output=True,check=True).stdout
                   records,stats=daily_inputs(request,idx,history,download,fetch,scored,snapshot)
+                  phase='SWING PNG dry run'
+                  import tempfile
+                  from swing_cards import preview
+                  with tempfile.TemporaryDirectory() as out:
+                      preview(records,stats,idx['asof'],out)
                   screen=render(records,stats,idx['asof'])
                   if screen.count('<article')!=len(records):
                       raise ValueError('missing details')
                   print('Pool HTML',len(records),hashlib.sha256(screen.encode()).hexdigest())
                   with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
-                      print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· 기술 후보',stats['technical_top'],'· 정식 TOP',stats['top'],file=report)
+                      print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· 기술 후보',stats['technical_top'],'· 정식 TOP',stats['top'],'· PNG 전송 형식 확인 · 발송 0건',file=report)
                       print('\n구간 내 중복 해소',stats['duplicate_clear'],'· 법인코드',stats['corp'],'· 공시',stats['receipt'],'· 시장 만료 확인',stats['window'],file=report)
                   print('History staged',idx['asof'],len(idx['dates']),'sessions')
                   print("Private evidence verified.",result["counts"])
