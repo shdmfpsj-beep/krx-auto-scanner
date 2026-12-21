@@ -241,6 +241,7 @@ def complete_daily(*, source, market, request, private_baseline, download, fetch
                       status='PRIVATE_PREVIEW_READY')
     checked_write(store,f'SWING_RESULT_{day}.zip',packed({
         'receipt.json':json_bytes(provenance),
+        'request.json':json_bytes(request),
         'result.json':json_bytes(dict(asof=day,counts=counts,stats=stats,rows=records)),
         'result.html':screen.encode()}))
     return provenance
