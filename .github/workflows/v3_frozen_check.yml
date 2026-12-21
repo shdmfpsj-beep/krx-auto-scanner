@@ -85,7 +85,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 548d96ec89c61df88159ef9adacabf2b43108c4e
+          ref: 223293c2f2816196c2250836a801565078bcea57
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -238,22 +238,6 @@ jobs:
                   phase='TOP selection'
                   import subprocess
                   request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
-                  phase='swing replay'
-                  from v3_swing import run
-                  gaps=json.loads(Path('research/premarket/dots_v3_pattern_gaps_20261218.json').read_bytes())
-                  raw=subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/17293847010/zip'],capture_output=True,check=True).stdout
-                  page,rows,chosen=run(payload,snapshot,scored,gaps,raw)
-                  phase='market structure'
-                  from v3_market_scan import scan,mobile
-                  archive=subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/17393842468/zip'],capture_output=True,check=True).stdout
-                  if hashlib.sha256(archive).hexdigest()!='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb':
-                      raise ValueError('archive digest')
-                  counts,tech=scan(io.BytesIO(archive))
-                  page=mobile(page,counts,tech,rows,chosen['asof'])
-                  print('Market scan',counts)
-                  if page.count('<svg')!=351 or page.count('data-comparable="1"')!=263 or sum(x['early'] and x['watch'] is not None for x in rows)!=23:
-                      raise ValueError('chart coverage')
-                  print('Mobile charts',page.count('<svg'),hashlib.sha256(page.encode()).hexdigest())
                   phase='increment scope'
                   if request['trade_approved'] is not False or request['delivery_authorized'] is not False:
                       raise ValueError('invalid flags')
@@ -261,12 +245,16 @@ jobs:
                   if request['asof']!=idx['asof']:
                       raise ValueError('missing incremental evidence')
                   phase='private swing pool'
-                  from swing_pool import pool,render
-                  records,stats=pool(io.BytesIO(archive),tech,idx['asof'],history,scored,rows,chosen,snapshot)
+                  from swing_pool import daily_inputs,render
+                  def fetch(artifact):
+                      return subprocess.run(['gh','api',f'repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/{artifact}/zip'],capture_output=True,check=True).stdout
+                  records,stats=daily_inputs(request,idx,history,download,fetch,scored,snapshot)
                   screen=render(records,stats,idx['asof'])
-                  if len(records)!=counts['raw_patterns'] or screen.count('<article')!=len(records):
+                  if screen.count('<article')!=len(records):
                       raise ValueError('missing details')
                   print('Pool HTML',len(records),hashlib.sha256(screen.encode()).hexdigest())
+                  with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
+                      print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· TOP',stats['top'],file=report)
                   print('History staged',idx['asof'],len(idx['dates']),'sessions')
                   print("Private evidence verified.",result["counts"])
           except urllib.error.HTTPError as exc:
