@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "최신 C3 원본 전체시장 기술 관찰 또는 12월 18일 비공개 SWING 재검증"
+        description: "latest-C3 전체시장 1차 검사 / SWING-20261218 비공개 317종목 재검증"
         type: choice
         required: true
         default: latest-C3
@@ -22,12 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: bc23913b0ef57c5d645b4f8f056dba18992f627d
+          ref: 548d96ec89c61df88159ef9adacabf2b43108c4e
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /research/premarket/v3_swing.py
             /research/premarket/v3_market_scan.py
+            /research/premarket/swing_pool.py
+            /research/premarket/work_krx_kind_20261214.json
             /research/premarket/v3_select.py
             /research/premarket/v3_daily_join.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -104,6 +106,10 @@ jobs:
         env:
           PYTHONPATH: research/premarket:base/research/premarket
         run: python research/premarket/v3_market_scan.py
+      - name: Apply public technical exclusions without private issuer access
+        env:
+          PYTHONPATH: research/premarket:base/research/premarket
+        run: python research/premarket/swing_pool.py
   replay:
     if: github.ref == 'refs/heads/main' && inputs.mode == 'SWING-20261218'
     runs-on: ubuntu-latest
@@ -116,12 +122,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50700267977"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50703566306"
           gh api "$api" > old.json
-          jq -e '.head_sha=="9df80f309839b1e4afdb9501b71c96e910e58913" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          jq -e '.head_sha=="6d51354edaaaebd2d845960205a4ba015b77075b" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
-          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50700267977)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50703566306)' >> "$GITHUB_STEP_SUMMARY"
           for i in {1..60}; do
             sleep 6
             gh api "$api" > latest.json
