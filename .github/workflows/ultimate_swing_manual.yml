@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "SWING-latest 12/22 08시 이후 증분·재개 (정규장/업종 필요) / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
+        description: "SWING-latest 12/22 08:00~15:30 자동 수집·분석·Drive 저장 / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
         type: choice
         required: true
         default: SWING-latest
@@ -147,7 +147,7 @@ jobs:
     concurrency: swing-current-krx
     if: github.ref == 'refs/heads/main' && inputs.mode == 'SWING-latest'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 21
     permissions:
       actions: write
     steps:
@@ -156,14 +156,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50784113945"
+          kst=$(TZ=Asia/Seoul date +%Y%m%d%H%M)
+          if [[ "$kst" < "202612220800" || "$kst" > "202612221529" ]]; then
+            echo "SWING 신규 자료 실행은 12월 22일 오전 8시부터 15시 30분 전까지 가능합니다." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50820540779"
           gh api "$api" > old.json
-          jq -e '.head_sha=="1dfce6c7e4b700002434b8434a4ab183e2444ca5" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
-          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50784113945)" >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.head_sha=="4378b38b7b5023f37b9e23f2f2f7765f4a8fb8f0" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50820540779)" >> "$GITHUB_STEP_SUMMARY"
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
 
-          for i in {1..60}; do
+          for i in {1..180}; do
             sleep 6
             gh api "$api" > latest.json
             if jq -e --argjson n "$prev" '.run_attempt>$n and .status=="completed"' latest.json; then
