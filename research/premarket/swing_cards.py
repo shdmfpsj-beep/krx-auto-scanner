@@ -28,38 +28,65 @@ def photo_request(p,chat,token):
 from datetime import datetime
 from itertools import groupby
 
-def extend_weekly(records,fetch):
+def extend_weekly(records,fetch,deltas=()):
     import io,json,zipfile,re
     rows={x['code']:x for x in records if x['technical_rank']}
     if not rows:return
-    payload=fetch(14980471712)
-    if hashlib.sha256(payload).hexdigest()!='33d731603d2f2f167003bbeed9ae9a625ab36d5c6b210f48bb1acdf9371dc77b':
-        raise ValueError('weekly archive integrity')
-    archive=zipfile.ZipFile(io.BytesIO(payload))
-    old=sorted(m[1] for name in archive.namelist() if (m:=re.fullmatch(r'krx_source/ksq_bydd_trd_(\d{8})\.json',name)))
-    dates=next(iter(rows.values()))['sessions']
-    old=[s for s in old if json.loads(archive.read(f"krx_source/ksq_bydd_trd_{s}.json"))["OutBlock_1"]]
-    if not old or [s for s in old if s>=dates[0]]!=[s for s in dates if s<=old[-1]] or dates[0] not in old:
-        raise ValueError('weekly overlap')
+    dates=list(next(iter(rows.values()))['sessions'])
+    if any(list(x['sessions'])!=dates or len(x['bars'])!=60 for x in rows.values()):
+        raise ValueError('inconsistent sessions')
+    series={c:dict(zip(dates,x['bars'])) for c,x in rows.items()}
+    sources=[('20261124',14980471712,'33d731603d2f2f167003bbeed9ae9a625ab36d5c6b210f48bb1acdf9371dc77b'),
+             ('20261218',17393842468,'c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb')]
+    sources.extend((v['asof'],v['market_artifact'],v['market_sha256']) for v in deltas if v['asof']<dates[-1])
     fields=('TDD_CLSPRC','ACC_TRDVOL','ACC_TRDVAL','TDD_HGPRC','TDD_LWPRC','TDD_OPNPRC')
-    for x in rows.values():x['earlier']=[]
-    for date in old:
-        for market,key in [('KOSDAQ','ksq'),('KOSPI','stk')]:
-            wanted={c for c,x in rows.items() if x['market']==market}
-            if not wanted:continue
-            raw=json.loads(archive.read(f'krx_source/{key}_bydd_trd_{date}.json'))['OutBlock_1']
-            for v in raw:
-                c=v['ISU_CD']
-                if c not in wanted:continue
-                wanted.remove(c)
-                x=rows[c]
-                bar=[int(v[k]) for k in fields]
-                if v['BAS_DD']!=date or min(bar)<=0:raise ValueError('weekly data')
-                if date in dates:
-                    if list(x['bars'][dates.index(date)])!=bar:raise ValueError('weekly mismatch')
-                else:x['earlier'].append((date,bar))
-            if wanted:raise ValueError('weekly missing session')
-    print('Swing weekly overlap',len(set(dates)&set(old)),'additional sessions',len(set(old)-set(dates)))
+    chain=dates[:]
+    while len({datetime.strptime(d,'%Y%m%d').isocalendar()[:2] for d in chain})<27:
+        candidates=[v for v in sources if chain[0]<=v[0]<chain[-1]]
+        if not candidates:
+            if sources and min(s[0] for s in sources)<chain[0]:raise ValueError('weekly gap')
+            break
+        end,aid,digest=min(candidates)
+        if type(aid)!=int or aid<=0:raise ValueError('archive ID')
+        payload=fetch(aid)
+        if hashlib.sha256(payload).hexdigest()!=digest:raise ValueError('weekly archive integrity')
+        archive=zipfile.ZipFile(io.BytesIO(payload))
+        if aid==14980471712:
+            prefix='krx_source/'
+            old=sorted(m[1] for name in archive.namelist() if (m:=re.fullmatch(r'krx_source/ksq_bydd_trd_(\d{8})\.json',name)))
+            old=[s for s in old if json.loads(archive.read(f"{prefix}ksq_bydd_trd_{s}.json"))["OutBlock_1"]]
+        else:
+            prefix='krx_live_attempt/'
+            old=json.loads(archive.read('krx_source_manifest.json'))['session_dates']
+        if len(old)!=60 or old!=sorted(set(old)) or old[-1]!=end or old[0]>=chain[0] or [s for s in old if s>=chain[0]]!=[s for s in chain if s<=end]:
+            raise ValueError('weekly overlap')
+        for date in old:
+            for market,key in [('KOSDAQ','ksq'),('KOSPI','stk')]:
+                wanted={c for c,x in rows.items() if x['market']==market}
+                if not wanted:continue
+                raw=json.loads(archive.read(f'{prefix}{key}_bydd_trd_{date}.json'))['OutBlock_1']
+                for v in raw:
+                    c=v['ISU_CD']
+                    if c not in wanted:continue
+                    wanted.remove(c)
+                    if v['BAS_DD']!=date:raise ValueError('weekly date')
+                    bar=[int(v[k]) for k in fields]
+                    if date in series[c] and list(series[c][date])!=bar:raise ValueError('weekly mismatch')
+                    if min(bar)>0:series[c][date]=bar
+                if any(date in series[c] for c in wanted):raise ValueError('weekly missing session')
+        sources=[s for s in sources if s[0]<end]
+        chain=old+[d for d in chain if d>end]
+        archive.close()
+    lengths=[]
+    for c,x in rows.items():
+        earlier=[]
+        # A listing or suspension gap ends the available history for this symbol.
+        for date in reversed(chain[:-60]):
+            if date not in series[c]:break
+            earlier.append((date,series[c][date]))
+        x['earlier']=earlier[::-1]
+        lengths.append(len(weekly([d for d,_ in x['earlier']]+dates,[v for _,v in x['earlier']]+list(x['bars']))[0]))
+    print('Swing weekly range',min(lengths),max(lengths),'sessions',len(chain))
 
 def weekly(dates,b):
     if len(b)<60 or len(dates)!=len(b) or dates!=sorted(set(dates)):raise ValueError('sessions')
@@ -86,7 +113,7 @@ def card(x,day,p):
     right(227,f"기술 {x['technical_rank']}위    {x['total']:.2f}점",34,GREEN,True)
     def chart(data,ds,top,bot,week=False):
         d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
-        t(68,top+30,('주봉   '+str(len(data))+'주') if week else '일봉   60거래일',35,INK,True)
+        t(68,top+30,('주봉   '+str(len(data))+'주'+(' · 진행 중' if datetime.strptime(day,'%Y%m%d').weekday()<4 else '')) if week else '일봉   60거래일',35,INK,True)
         if week:
             change=100*(data[-1][0]/data[-5][0]-1)
             right(top+34,f'4주 등락  {change:+.2f}%',32,RED if change>=0 else BLUE,True,1318)
