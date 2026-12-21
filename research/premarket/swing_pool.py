@@ -152,6 +152,39 @@ def independent(records):
               and 20*(x['high']-x['stop'])<=x['high']]
     return sorted(eligible,key=lambda r:(-r['total'],r['code']))[:5]
 
+def confirmed_entry(native, row):
+    plan = native.get('representative_plan') or {}
+    geometry = plan.get('geometry') or {}
+    resistance = (plan.get('targets') or {}).get('r1')
+    return (plan.get('valid') is True and plan.get('state') == 'ENTRY_READY'
+            and geometry.get('valid') is True and not plan.get('reasons')
+            and geometry['entry_low'] <= row['close'] <= geometry['entry_high']
+            and resistance is not None and resistance > max(row['high'], geometry['entry_high'])
+            and 'NO_CONFIRMED_R1' not in native['reasons']
+            and 'RECOVERY_PENDING' not in native['reasons'])
+
+
+def swing_review(records, context, now):
+    # Retain evidence warnings for the card. Never issue trading or delivery permissions.
+    result = []
+    for r in records:
+        if not r['technical_rank'] or r['technical_blocks'] or r['excluded']:
+            continue
+        if not context or not context['verified'] or not context['active']:
+            continue
+        link = r['evidence']
+        src = context['index'].get(r['code'])
+        if validate_window(link, src, now) or link['duplicate_clear'] is not True:
+            continue
+        if set(r['why']) - {'기업 심사 자료 미확인', '핵심 증빙 미확인'}:
+            continue
+        if not r.get('confirmed_entry'):
+            r['why'].append('패턴 진입 또는 1차 저항 미확정')
+            continue
+        result.append(r)
+    return sorted(result, key=lambda r: r['technical_rank'])[:5]
+
+
 def technical_rank(records,dates,context):
     from c3_nextgen_structure import normalize,market_structure
     eligible=[]
@@ -185,6 +218,7 @@ def technical_rank(records,dates,context):
             from c3_nextgen_engine import analyze_symbol
             raw=[dict(date=d,open=t[5],high=t[3],low=t[4],close=t[0],volume=t[1],value=t[2]) for t,d in zip(b,dates)]
             native=analyze_symbol(raw,r['market'],r['code'],r['name'],b[-1][0]/b[-21][0]-1-r['rs'],dates[-1])
+            r['confirmed_entry']=confirmed_entry(native,r)
             notes=list(dict.fromkeys(notes+native['reasons']))
         r.update(direction=direction,technical_rank=None,technical_blocks=reasons,live_price=None,
             native_notes=notes,risk_pct=100*risk/last,
@@ -279,12 +313,12 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
     qualified=technical_rank(records,manifest['session_dates'],context)
     for r in records:
         if r["technical_rank"]:r["sessions"]=manifest["session_dates"]
-    selected=independent(records)
+    selected=swing_review(records,context,now) if day>='20261221' else independent(records)
     for r in records:
         r['selected']=r in selected
         r['signal_valid_until']=None
         if r['selected']:
-            src=context['index'][r['code']]
+            src=context['index'].get(r['code'],{})
             market_end=datetime.fromisoformat(r['evidence']['expiry'])
             issuer_end=datetime.fromisoformat(src.get('entry_valid_until') or r['evidence']['expiry'])
             r['signal_valid_until']=min(market_end,issuer_end).isoformat()
@@ -357,7 +391,7 @@ def render(records,stats,day):
 <style>body{margin:auto;max-width:650px;font:16px/1.55 system-ui;color:#15324a;background:#eff3f6;padding:12px;word-break:keep-all}header,article,aside{padding:16px;border-radius:16px;background:white;margin:10px 0}header{background:#102d43;color:white}h1,h2,p{margin:6px 0}h2{font-size:19px}b{color:#086754}small{font-size:14px}select,input{font:inherit;padding:9px;box-sizing:border-box;width:100%;border-radius:9px;border:1px solid #bed2da}nav{position:sticky;top:0;background:#eff3f6;padding:6px 0}svg{width:100%}summary{padding:9px 0}em{font-style:normal;color:#9b461c}section{display:flex;justify-content:space-between;border-top:1px solid #edf1f5;padding:5px}</style>''']
     add=parts.append
     n=stats['matches']-stats['excluded']
-    add(f"""<header>ULTIMATE / SWING　{day} 종가<h1>기술 후보 {stats['technical_top']} · 정식 승인 {stats['top']}</h1>관찰 {n} · 구간 내 {stats['in_band']} · 순위 대상 {stats['technical_eligible']}</header>
+    add(f"""<header>ULTIMATE / SWING　{day} 종가<h1>기술 후보 {stats['technical_top']} · 실전 검토 후보 {stats['top']}</h1>관찰 {n} · 구간 내 {stats['in_band']} · 순위 대상 {stats['technical_eligible']}</header>
     <aside>승인과 별개인 종가 기준 기술 순위입니다. 기업 증빙 미확인은 위험이 없다는 뜻이 아닙니다. 기한 경과·구간 미도달·상단 초과 시 PASS. 추격·분할매수 금지.<br><br>구간 상단 기준으로 저항까지의 상승 여력과 손익비를 표시합니다. 수수료·세금·갭 제외. 실제 수익률 예측이 아닙니다. 60일선은 마지막 값만 점으로 표시합니다.</aside>
     <nav><select id="mode" onchange="filterList()"><option value="rank">기술 TOP5</option><option value="eligible">기술 순위 대상</option><option value="inside">구간 내</option><option value="watch">관찰 전체</option><option value="excluded">제외</option><option value="all">전체</option></select><input id="search" oninput="filterList()" placeholder="종목명 · 코드 · 업종 검색"><small id="count"></small></nav>""")
     add('<div id="expired" style="color:#a33721"></div>')
@@ -370,7 +404,7 @@ def render(records,stats,day):
         <p>참고 구간 {r['low']:,}~{r['high']:,}원<br>구조손절 {r['stop']:,}원 · 위험 {r['risk_pct']:.2f}%</p>""")
         add(plan_card(r))
         if r['technical_blocks']:add('<p>기술 제외 · '+esc(' / '.join(r['technical_blocks']))+'</p>')
-        add('<p><em>'+esc(' / '.join(r['why']) or '정식 조건 확인')+'</em></p>')
+        add('<p><em>'+esc(' / '.join(r['why']) or '후보 조건 확인 · 매수 승인 전')+'</em></p>')
         add('<details><summary>배점과 주의사항</summary>')
         for title,v,w in zip(['차트·접근성','거래량·대금','상대강도','주도 섹터','손익비'],r['parts'],[40,20,15,15,10]):
             add(f'<section>{title}<b>{fmt(v)} / {w}</b></section>')
