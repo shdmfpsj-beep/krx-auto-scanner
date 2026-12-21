@@ -67,7 +67,7 @@ jobs:
   private:
     needs: snapshot
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     permissions:
       contents: read
       actions: read
@@ -115,7 +115,7 @@ jobs:
       - name: Install private preview renderer
         run: |
           if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
-            opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=2)
+            opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15)
             sudo apt-get "${opts[@]}" update -qq
             sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
           fi
@@ -174,7 +174,9 @@ jobs:
               req=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+q,headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
               with urllib.request.build_opener(Locked).open(req,timeout=20) as resp:res=json.load(resp)
               if res.get('nextPageToken') or len(res['files'])>1:raise SystemExit('Drive input conflict')
-              if not res['files'] or res['files'][0]['sha256Checksum']==EMPTY:missing.append(str(i))
+              import hashlib
+              if not res['files'] or hashlib.sha256(res['files'][0]['id'].encode()).hexdigest()!=["9dfbe0aeffd7015417a01e5dc0e205ef55a59950dbc359f64b1ef727986073a4","009405d9edf8546cea4877e58aa042342402e1e595152f115f9d0ee55749c5ee"][i]:raise SystemExit('Private slot ID mismatch')
+              if res['files'][0]['sha256Checksum']==EMPTY:missing.append(str(i))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('indices='+','.join(missing),file=f)
       - name: Collect only missing KRX 12001 and 12025 evidence
         if: steps.gate.outputs.live == 'true' && steps.missing.outputs.indices != ''
@@ -189,7 +191,9 @@ jobs:
           from swing_official import obtain,Path
           try:
               obtain(Path(os.environ['RUNNER_TEMP']),[int(i) for i in os.environ['REQUESTED'].split(',')])
-          except Exception as exc:raise SystemExit('KRX official input not available: '+type(exc).__name__) from None
+          except Exception as exc:
+              print('KRX official input unavailable; preserve complete market data only',type(exc).__name__)
+              for tag in ['ALL','STK','KSQ']:(Path(os.environ['RUNNER_TEMP'])/('krx-'+tag+'.json')).unlink(missing_ok=True)
           PY
       - name: Check public notices without sharing private selections
         if: steps.gate.outputs.live == 'true'
@@ -294,8 +298,8 @@ jobs:
                       raw_data=f.read(10000000)
                       if name in ('KRX_session_20261221.zip','KRX_12025_delta_20261221.zip') and hashlib.sha256(raw_data).hexdigest()==empty:raise FileNotFoundError(name)
                       return raw_data
-              slots=['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip']
-              pins=['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']
+              slots=['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip']+["KRX_session_20261221.zip","KRX_12025_delta_20261221.zip"]
+              pins=['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']+["9dfbe0aeffd7015417a01e5dc0e205ef55a59950dbc359f64b1ef727986073a4","009405d9edf8546cea4877e58aa042342402e1e595152f115f9d0ee55749c5ee"]
               def slot(key):
                   name=slots[key]
                   q=urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id,sha256Checksum)'))
@@ -309,6 +313,7 @@ jobs:
               empty='8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85'
               phase='Private output visibility'
               raw_slot,png_slot=slot(0),slot(1)
+              print('Official private slots verified',slot(2)==empty,slot(3)==empty)
               print('Private slots identified',raw_slot==empty,png_slot==empty)
               payload=download('V3_private_20261218.zip')
               with io.BytesIO(payload) as data:
@@ -630,9 +635,9 @@ jobs:
               if not ok:raise ValueError('private target mismatch')
           sha=lambda b:hashlib.sha256(b).hexdigest()
           def save(key,name,pin):
-              p=Path(os.environ['RUNNER_TEMP'])/name
+              p=Path(os.environ['RUNNER_TEMP'])/(('verified-' if key>=2 else '')+name)
               if not p.exists():
-                  require(key==1 or os.environ.get('REUSED')=='yes')
+                  require(key!=0 or os.environ.get('REUSED')=='yes')
                   return
               try:
                   data=p.read_bytes()
@@ -644,6 +649,19 @@ jobs:
                           for fn in files:
                               rows=json.loads(z.read(fn))['OutBlock_1']
                               require(rows and all(r['BAS_DD']=='20261221' for r in rows))
+                      elif key==2:
+                          m=json.loads(z.read('manifest.json'))
+                          r=m['session']['download_receipt_sha256']
+                          require(set(files)=={'manifest.json','session.csv',r} and sha(z.read(r))==r)
+                          receipt=json.loads(z.read(r))
+                          require(m['asof']==receipt['trdDd']=='20261221' and m['session']['complete'] is True)
+                          require(sha(z.read('session.csv'))==m['session']['sha256']==receipt['sha256'])
+                      elif key==3:
+                          audit=json.loads(z.read('audit.json'))
+                          require(len(audit)==2 and len(files)==3 and {a['market'] for a in audit}=={'KOSPI','KOSDAQ'})
+                          for a in audit:
+                              require(a['day']=='20261221' and a['matched'] is True)
+                              require(sha(z.read('sector_history/20261221/'+a['market']+'.csv'))==a['sha256'])
                       else:
                           require(1<=len(files)<=5 and all(re.fullmatch(r'SWING_20261221_[1-5]_[0-9A-Z]{6}\.png',f) and z.read(f).startswith(b'\x89PNG\r\n\x1a\n') for f in files))
                   result=call('drive/v3/files?'+urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id)')))
@@ -673,6 +691,6 @@ jobs:
                   print('Private ZIP verified',key,len(files))
               finally:p.unlink(missing_ok=True)
           try:
-              for i,pin in enumerate(['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']):
-                  save(i,['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip'][i],pin)
+              for i,pin in enumerate(['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']+["9dfbe0aeffd7015417a01e5dc0e205ef55a59950dbc359f64b1ef727986073a4","009405d9edf8546cea4877e58aa042342402e1e595152f115f9d0ee55749c5ee"]):
+                  save(i,(['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip']+["KRX_session_20261221.zip","KRX_12025_delta_20261221.zip"])[i],pin)
           except Exception as exc:raise SystemExit('Private save failed: '+type(exc).__name__) from None
