@@ -67,7 +67,7 @@ jobs:
   private:
     needs: snapshot
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     permissions:
       contents: read
       actions: read
@@ -252,14 +252,79 @@ jobs:
                   phase='increment scope'
                   if request['trade_approved'] is not False or request['delivery_authorized'] is not False:
                       raise ValueError('invalid flags')
-                  idx,history=increment(payload,request.get('deltas',[]),download)
-                  if request['asof']!=idx['asof']:
-                      raise ValueError('missing incremental evidence')
+                  from datetime import datetime,timedelta
+                  from zoneinfo import ZoneInfo
+                  def api(path):
+                      return subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/'+path],capture_output=True,check=True).stdout
+                  def info(path):return json.loads(api(path))
+                  def check(ok,label):
+                      if not ok:raise SystemExit('SWING 중단 · '+label)
+                  def sha(data):return hashlib.sha256(data).hexdigest()
+                  def latest():
+                      runs=info('actions/workflows/c3_top5_daily_telegram.yml/runs?branch=main&status=success&per_page=1')['workflow_runs']
+                      check(len(runs)==1,'완료된 C3 실행 없음')
+                      rid=int(runs[0]['id'])
+                      arts=info(f'actions/runs/{rid}/artifacts')['artifacts']
+                      items=[a for a in arts if a['name']=='c3-top5-daily-classic-per-stock' and not a['expired']]
+                      check(len(items)==1,'C3 원본 누락 또는 중복')
+                      a=items[0]
+                      aid=int(a['id'])
+                      raw=api(f'actions/artifacts/{aid}/zip')
+                      digest=sha(raw)
+                      check(a.get('digest')=='sha256:'+digest,'C3 원본 해시 불일치')
+                      with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                          m=json.loads(z.read('krx_source_manifest.json'))
+                          g=json.loads(z.read('entry_geometry_audit.json'))
+                      day=m['asof']
+                      dates=m['session_dates']
+                      check(m['verification']['valid'] is True and len(dates)==60 and dates==sorted(set(dates)) and day==dates[-1]==g['asof'],'C3 기준일 또는 거래일 누락')
+                      now=datetime.now(ZoneInfo('Asia/Seoul'))
+                      check(now>=datetime.strptime(day,'%Y%m%d').replace(hour=8,tzinfo=now.tzinfo)+timedelta(days=1),'한국시간 다음 날 08시 이전')
+                      expiry=datetime.fromisoformat(g['entry_valid_until']).astimezone(now.tzinfo)
+                      check(expiry.date()>=now.date(),'이전 거래일 자료 만료 · 최신 C3 원본 필요')
+                      print('SWING source',day,'run',rid,'artifact',aid)
+                      return day,dates,aid,digest,raw
+                  day,dates,aid,digest,raw=latest()
+                  def fetch(artifact):
+                      check(type(artifact)==int and artifact>0,'원본 번호 오류')
+                      return raw if artifact==aid else api(f'actions/artifacts/{artifact}/zip')
+                  cache={}
+                  def get_input(name):
+                      if name not in cache:cache[name]=download(name)
+                      return cache[name]
+                  if day=='20261218':
+                      check(digest=='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb','12월 18일 기준 원본 변경')
+                  else:
+                      path='research/premarket/daily_v2/private_check_request.json'
+                      import base64
+                      current=json.loads(base64.b64decode(info('contents/'+path+'?ref=integration%2Fv3-private-input-20261220')['content']))
+                      check(current['trade_approved'] is False and current['delivery_authorized'] is False,'요청 승인 범위 오류')
+                      request=current
+                      if request['asof']==dates[-2]:
+                          missing=[]
+                          for name in [f'KRX_session_{day}.zip',f'KRX_12025_delta_{day}.zip',f'V3_session_classification_{day}.json']:
+                              try:get_input(name)
+                              except Exception:missing.append(name)
+                          check(not missing,'Drive 입력 누락·중복 또는 접근 실패 '+', '.join(missing))
+                          with zipfile.ZipFile(io.BytesIO(get_input(f'KRX_session_{day}.zip'))) as z:
+                              price=json.loads(z.read('manifest.json'))['price_set']
+                          check(price==digest,'정규장과 C3 원본이 다름 · 별도 raw_artifact 대조 정보 필요')
+                          delta=dict(asof=day,previous=dates[-2],raw_sha256=digest,market_artifact=aid,market_sha256=digest,
+                                     session_dates=dates,session_sha256=sha(get_input(f'KRX_session_{day}.zip')),
+                                     issuer_snapshot_sha256=sha(get_input(f'V3_session_classification_{day}.json')))
+                          delta['12025_delta_sha256']=sha(get_input(f'KRX_12025_delta_{day}.zip'))
+                          request.setdefault('deltas',[]).append(delta)
+                          request['asof']=day
+                      check(request['asof']==day and request.get('deltas'),'누적 거래일 연결 자료 부족')
+                      check(request['deltas'][-1]['market_sha256']==digest,'최신 거래일 원본 불일치')
+                      check(request['deltas'][-1].get('issuer_snapshot_sha256'),'중복·유효기간 확인 자료 누락')
+                      request['reuse_quarter_20261218']=True
+                  phase='정규장·업종 증분 대조'
+                  idx,history=increment(payload,request.get('deltas',[]),get_input)
+                  check(idx['asof']==day,'증분 기준일 불일치')
                   phase='private swing pool'
                   from swing_pool import daily_inputs,render
-                  def fetch(artifact):
-                      return subprocess.run(['gh','api',f'repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/{artifact}/zip'],capture_output=True,check=True).stdout
-                  records,stats=daily_inputs(request,idx,history,download,fetch,scored,snapshot)
+                  records,stats=daily_inputs(request,idx,history,get_input,fetch,scored,snapshot)
                   phase='SWING PNG dry run'
                   import tempfile
                   from swing_cards import preview,extend_weekly
@@ -273,6 +338,7 @@ jobs:
                   with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
                       print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· 기술 후보',stats['technical_top'],'· 정식 TOP',stats['top'],'· PNG 전송 형식 확인 · 발송 0건',file=report)
                       print('\n구간 내 중복 해소',stats['duplicate_clear'],'· 법인코드',stats['corp'],'· 공시',stats['receipt'],'· 시장 만료 확인',stats['window'],file=report)
+                  check(stats['in_band']==0 or stats['duplicate_clear']+stats['window']>0,'구간 내 중복·유효기간 입력 누락')
                   print('History staged',idx['asof'],len(idx['dates']),'sessions')
                   print("Private evidence verified.",result["counts"])
           except urllib.error.HTTPError as exc:
