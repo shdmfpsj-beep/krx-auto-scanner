@@ -335,15 +335,12 @@ jobs:
                   extend_weekly(records,fetch,request.get('deltas',[]))
                   with tempfile.TemporaryDirectory() as out:
                       preview(records,stats,idx['asof'],out)
-                      check(idx['asof']=='20261218' and stats['technical_top']==5 and stats['top']==0,'trial scope')
-                      import shutil
-                      shutil.copytree(out,Path(os.environ['RUNNER_TEMP'])/'approved-cards')
                   screen=render(records,stats,idx['asof'])
                   if screen.count('<article')!=len(records):
                       raise ValueError('missing details')
                   print('Pool HTML',len(records),hashlib.sha256(screen.encode()).hexdigest())
                   with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
-                      print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· 기술 후보',stats['technical_top'],'· 정식 TOP',stats['top'],'· PNG 생성 확인 · 전송은 별도 단계',file=report)
+                      print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· 기술 후보',stats['technical_top'],'· 정식 TOP',stats['top'],'· PNG 전송 형식 확인 · 발송 0건',file=report)
                       print('\n구간 내 중복 해소',stats['duplicate_clear'],'· 법인코드',stats['corp'],'· 공시',stats['receipt'],'· 시장 만료 확인',stats['window'],file=report)
                   check(stats['in_band']==0 or stats['duplicate_clear']+stats['window']>0,'구간 내 중복·유효기간 입력 누락')
                   print('History staged',idx['asof'],len(idx['dates']),'sessions')
@@ -352,42 +349,3 @@ jobs:
               raise SystemExit(f'{phase} HTTP {exc.code}') from None
           except Exception as exc:
               raise SystemExit(f'{phase} failed ({type(exc).__name__})') from None
-
-      - name: Single owner-approved observation album
-        if: github.event_name == 'push' && github.event.before == 'fcdaf8cea06e09f3713f1a9be8ebf48aa994cd94' && github.run_attempt == 1 && github.ref == 'refs/heads/integration/v3-private-input-20261220'
-        env:
-          BOT: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
-        shell: python
-        run: |
-          import hashlib,json,os,uuid,urllib.request
-          from pathlib import Path
-          def check(ok):
-              if not ok:raise SystemExit('Trial stopped')
-          paths=sorted((Path(os.environ['RUNNER_TEMP'])/'approved-cards').glob('*.png'))
-          images=[p.read_bytes() for p in paths]
-          check(len(images)==5 and hashlib.sha256(b''.join(hashlib.sha256(b).digest() for b in images)).hexdigest()=='1be491997cbaf1534632872dbe76f4ed5e36507ae11286e7c97347d5fb655962')
-          chat=os.environ['CHAT'].strip()
-          token=os.environ['BOT'].strip()
-          check(chat and token and '/' not in token)
-          boundary='----SWING'+uuid.uuid4().hex
-          def part(name,data,meta=''):
-              return ('--'+boundary+'\r\nContent-Disposition: form-data; name="'+name+'"'+meta+'\r\n\r\n').encode()+data+b'\r\n'
-          media=[dict(type='photo',media=f'attach://p{i}') for i in range(5)]
-          body=part('chat_id',chat.encode())+part('media',json.dumps(media).encode())
-          for i,b in enumerate(images):
-              body+=part(f'p{i}',b,f'; filename="card{i}.png"\r\nContent-Type: image/png')
-          body+=('--'+boundary+'--\r\n').encode()
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self,*a):return None
-          req=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMediaGroup',data=body,headers={'Content-Type':'multipart/form-data; boundary='+boundary})
-          print('SWING_TRIAL_ATTEMPT one album',flush=True)
-          try:
-              with urllib.request.build_opener(NoRedirect).open(req,timeout=45) as resp:
-                  reply=json.load(resp)
-              items=reply['result']
-              check(reply['ok'] is True and len(items)==5 and len({x['message_id'] for x in items})==5)
-              check(len({x['media_group_id'] for x in items})==1 and all(x['photo'] and str(x['chat']['id'])==chat for x in items))
-          except Exception:
-              raise SystemExit('SWING_TRIAL_UNCONFIRMED no retry') from None
-          print('SWING_TRIAL_CONFIRMED 5 photos, 1 album, matching destination')
