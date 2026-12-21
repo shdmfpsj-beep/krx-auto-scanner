@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 223293c2f2816196c2250836a801565078bcea57
+          ref: 7b4194605cb9f996a2283837ab00436508ecd166
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -122,12 +122,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50705147336"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50705906879"
           gh api "$api" > old.json
-          jq -e '.head_sha=="b8f2058a51755fb20a52d329570f60b0bfe17acb" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          jq -e '.head_sha=="c79ecfabe7fabf4bbd18a0a28bcefec6f9fc83c1" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
-          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50705147336)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[20261218 SWING 검증 기록](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50705906879)' >> "$GITHUB_STEP_SUMMARY"
           for i in {1..60}; do
             sleep 6
             gh api "$api" > latest.json
