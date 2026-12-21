@@ -25,63 +25,88 @@ def photo_request(p,chat,token):
       data=body,method='POST',headers={'Content-Type':'multipart/form-data; boundary='+boundary})
     return request
 
+from datetime import datetime
+from itertools import groupby
+
+def weekly(dates,b):
+    if len(b)!=60 or len(dates)!=len(b) or dates!=sorted(set(dates)):raise ValueError('sessions')
+    out=[]
+    for _,week in groupby(zip(dates,b),lambda p:datetime.strptime(p[0],'%Y%m%d').isocalendar()[:2]):
+        days,items=zip(*week)
+        out.append((days[-1],(items[-1][0],sum(z[1] for z in items),sum(z[2] for z in items),max(z[3] for z in items),min(z[4] for z in items),items[0][5])))
+    return list(zip(*out[1:])) # omit potentially truncated oldest week
+
 def card(x,day,p):
-    im=Image.new('RGB',(1400,1860),(250,249,245));draw=ImageDraw.Draw(im)
-    draw.rectangle((0,0,1400,98),fill=INK);draw.rectangle((0,94,1400,100),fill=GOLD)
-    def t(a,b,s,n=34,c=INK,bold=False,right=False):
-        draw.text((a,b),s,font=font(n,bold),fill=c,anchor='rt' if right else 'lt')
-    t(50,28,'강현AI PRO    /    ULTIMATE SWING',42,(243,230,205),True)
-    t(1350,33,day[:4]+'.'+day[4:6]+'.'+day[6:]+'  종가 기준',32,'white',False,True)
-    t(50,139,f"#{x['technical_rank']}   {x['name']}",65,INK,True)
-    t(1350,140,f"{x['close']:,}원",60,INK,True,True)
-    t(52,231,f"{x['code']}   ·   {x['market']}   /   {x['sector']}   /   {x['kind']}",34,SUB)
-    t(1350,229,f"기술 점수  {x['total']:.2f} / 100",35,GREEN,True,True)
-    draw.rectangle((48,296,1352,370),fill=(240,235,221))
-    t(73,315,'기술 관찰용 시안   ·   정식 매수 신호 아님',36,RED,True)
-    t(1330,318,'참고 기한   '+x['evidence']['expiry'][:16].replace('T',' ')+' KST',29,INK,False,True)
-    b=x['bars'];assert len(b)==60
-    targets=[v['price'] for v in x['targets'] if v]
-    lo=min(x['stop'],min(z[4] for z in b));hi=max(targets+[z[3] for z in b])
-    def py(v):return round(931-449*(v-lo)/(hi-lo))
-    left,right=52,1166
-    def px(i):return left+10+round(i*(right-left-20)/59)
-    t(52,403,'일봉   /   60거래일',32,INK,True)
-    draw.rectangle((left,py(x['high'])-2,right,py(x['low'])+2),fill='#cce8d9')
-    for i in range(5):
-        v=round(lo+(hi-lo)*i/4);y=py(v)
-        draw.line((left,y,right,y),fill='#deddd8',width=2)
-        t(1345,y-14,f'{v:,}',28,SUB,False,True)
-    for v,col in [(x['stop'],RED),(x['low'],GREEN),(x['high'],GREEN)]+[(v,BLUE) for v in targets]:
-        for xx in range(left,right,20):draw.line((xx,py(v),xx+12,py(v)),fill=col,width=3)
-    peak=max(z[1] for z in b)
-    for i,(close,vol,_,high,low,op) in enumerate(b):
-        xx=px(i);color=RED if close>=op else BLUE
-        draw.line((xx,py(high),xx,py(low)),fill=color,width=3)
-        a,d=sorted((py(close),py(op)))
-        draw.rectangle((xx-5,a,xx+5,max(a+2,d)),fill=color)
-        h=round(110*vol/peak)
-        draw.rectangle((xx-5,1084-h,xx+5,1084),fill=color)
-    t(1345,1010,'거래량',30,SUB,False,True)
-    for j,(k,col) in enumerate([(5,'#cf8216'),(20,'#117e86'),(60,PURPLE)]):
-        pts=[(px(i),py(sum(z[0] for z in b[i-k+1:i+1])/k)) for i in range(k-1,len(b))]
-        if len(pts)>1:draw.line(pts,fill=col,width=4)
-        xx,y=pts[-1];draw.ellipse((xx-7,y-7,xx+7,y+7),fill=col)
-        t(548+275*j,402,f"MA{k}  {sum(z[0] for z in b[-k:])/k:,.0f}",29,col,True)
-    t(50,1103,'60거래일 전부터 최근 순   ·   MA60은 마지막 값만 표시',26,SUB)
-    draw.rounded_rectangle((46,1160,1354,1488),radius=20,fill='white')
-    t(74,1193,f"매수 참고   {x['low']:,} ~ {x['high']:,}원",41,GREEN,True)
-    t(1325,1193,f"구조손절   {x['stop']:,}원   (−{x['risk_pct']:.2f}%)",39,RED,True,True)
+    b=x['bars'];dates=x['sessions']
+    if dates[-1]!=day:raise ValueError('date mismatch')
+    wd,w=weekly(dates,b)
+    im=Image.new('RGB',(1400,1990),'#faf9f5');d=ImageDraw.Draw(im)
+    def t(a,y,s,n=32,c=INK,bold=False,anchor='lt'):
+        d.text((a,y),s,font=font(n,bold),fill=c,anchor=anchor)
+    def right(y,s,n=32,c=SUB,b=False,a=1344):t(a,y,s,n,c,b,'rt')
+    d.rectangle((0,0,1400,99),fill=INK);d.rectangle((0,96,1400,100),fill=GOLD)
+    t(48,30,'강현AI PRO   |   SWING',40,'white',True)
+    right(32,day[:4]+'.'+day[4:6]+'.'+day[6:]+'  종가',32,'white')
+    t(45,142,x['name'],62,INK,True);right(143,f"{x['close']:,}원",60,INK,True)
+    t(49,229,f"{x['code']}   ·   {x['kind']}   ·   관찰 후보",32,SUB)
+    right(227,f"기술 {x['technical_rank']}위    {x['total']:.2f}점",34,GREEN,True)
+    def chart(data,ds,top,bot,week=False):
+        d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
+        t(68,top+30,('주봉   '+str(len(data))+'주') if week else '일봉   60거래일',35,INK,True)
+        if week:
+            change=100*(data[-1][0]/data[-5][0]-1)
+            right(top+34,f'4주 등락  {change:+.2f}%',32,RED if change>=0 else BLUE,True,1318)
+        else:right(top+35,'거래량',30,SUB,False,1318)
+        l,r=166,1119
+        a,h=top+117,bot-(64 if week else 182)
+        vs=[v['price'] for v in x['targets'] if v]
+        lo=min([z[4] for z in data]+[x['stop']]);hi=max([z[3] for z in data]+vs)
+        step=(r-l)/(len(data)-1)
+        px=lambda i:round(l+i*step)
+        py=lambda v:round(h-(v-lo)*(h-a)/(hi-lo))
+        for j in range(3 if week else 5):
+            v=round(lo+(hi-lo)*j/(2 if week else 4));y=py(v)
+            d.line((l-15,y,r+15,y),'#e8e9e6',2)
+            right(y-13,f'{v:,}',25,SUB,False,135)
+        if not week:
+            d.rectangle((l,py(x['high'])-2,r,py(x['low'])+2),fill='#e0f2e9')
+            for v,col in [(x['stop'],RED),(x['low'],GREEN),(x['high'],GREEN)]+list(zip(vs,[GOLD,PURPLE])):
+                for xx in range(l,r,22):d.line((xx,py(v),xx+12,py(v)),col,2)
+        peak=max(z[1] for z in data)
+        for i,(cl,vol,_,high,low,op) in enumerate(data):
+            xx=px(i);color=RED if cl>=op else BLUE
+            d.line((xx,py(high),xx,py(low)),color,3)
+            u,v=sorted((py(cl),py(op)));bw=18 if week else 5
+            d.rectangle((xx-bw,u,xx+bw,max(u+2,v)),color)
+            if not week:d.rectangle((xx-5,bot-28-round(88*vol/peak),xx+5,bot-28),color)
+        for j,(k,col) in enumerate([(5,'#32496e'),(10 if week else 20,'#bb8421')]+([] if week else [(60,PURPLE)])):
+            points=[(px(i),py(sum(z[0] for z in data[i-k+1:i+1])/k)) for i in range(k-1,len(data))]
+            if len(points)>1:d.line(points,col,4)
+            xx,y=points[-1];d.ellipse((xx-6,y-6,xx+6,y+6),fill=col)
+            t(460+180*j,top+35,str(k)+('주선' if week else '일선' if k<60 else '일 값'),29,col,True)
+        y=py(data[-1][0]);d.rounded_rectangle((1150,y-26,1335,y+26),6,INK)
+        t(1242,y-14,f"{data[-1][0]:,}",29,'white',True,'mt')
+        for j in range(6):
+            i=round(j*(len(data)-1)/5);s=ds[i]
+            t(px(i),h+21,s[4:6]+'/'+s[6:],24,SUB,False,'mt')
+    chart(b,dates,310,1030)
+    chart(w,wd,1054,1460,True)
+    t(48,1504,'매매 참고 가격',37,INK,True)
+    right(1506,'구간 상단 기준',29)
+    boxes=[('매수 관찰 범위',f"{x['low']:,} ~ {x['high']:,}",'미도달 PASS',GREEN),('구조손절',f"{x['stop']:,}",f"위험 {x['risk_pct']:.2f}%",RED)]
     for i,v in enumerate(x['targets']):
-        y=1280+70*i
-        t(74,y,f'{i+1}차 저항     '+(f"{v['price']:,}원" if v else '미확인'),38,BLUE,True)
-        if v:t(1325,y,f"상승 여력   +{v['upside_pct']:.2f}%      손익비   {v['reward_risk']:.2f}배",36,INK,True,True)
-    t(74,1431,'구간 상단 기준   /   저항선은 참고 목표이며 수익을 보장하지 않습니다.',28,SUB)
-    t(52,1528,('상승 초기 후보' if x['direction']=='UP_CANDIDATE' else '상승 추세')+('   ·   가격 압축' if x['compressed'] else '')+f"   ·   거래대금 변화 {x['trade_value_change']:+.1f}%",36,INK,True)
-    notes=x['native_notes']
-    t(52,1597,('회복 확인 대기' if 'RECOVERY_PENDING' in notes else '신규 패턴 확정 전')+('   /   1차 저항 미확정 · 참고값' if 'NO_CONFIRMED_R1' in notes else '')+'   /   기업 증빙 미확인',32,RED,True)
-    t(52,1660,'차트  /  거래량·대금  /  상대강도  /  섹터  /  손익비       '+'   ·   '.join(f'{n:.1f}' for n in x['parts']),29,SUB)
-    draw.rectangle((0,1740,1400,1860),fill=INK)
-    t(52,1780,'구간 미도달 PASS    /    추격·분할매수 금지    /    최종 판단은 사용자',35,'white',True)
+        boxes.append((str(i+1)+'차 저항'+(' (참고)' if i==0 and 'NO_CONFIRMED_R1' in x['native_notes'] else ''),f"{v['price']:,}" if v else '미확인',f"+{v['upside_pct']:.2f}%  ·  {v['reward_risk']:.2f}배" if v else '',[GOLD,PURPLE][i]))
+    for i,(label,val,note,col) in enumerate(boxes):
+        u=42+332*i
+        d.rounded_rectangle((u,1572,u+318,1762),12,'white','#dbdcd7',2)
+        d.line((u+9,1578,u+309,1578),col,6)
+        for y,s,n,c,bold in [(1606,label,29,SUB,False),(1655,val,35,col,True),(1712,note,27,SUB,False)]:
+            t(u+159,y,s,n,c,bold,'mt')
+    t(48,1805,('상승 초기 후보' if x['direction']=='UP_CANDIDATE' else '상승 추세')+('  ·  가격 압축' if x['compressed'] else '')+f"  ·  거래대금 {x['trade_value_change']:+.1f}%",34,INK,True)
+    right(1807,('회복 대기' if 'RECOVERY_PENDING' in x['native_notes'] else '패턴 미확정')+'  ·  기업 증빙 미확인',29,RED)
+    d.line((48,1874,1350,1874),'#dad7cf',2)
+    t(48,1911,'관찰 기한   '+x['evidence']['expiry'][5:16].replace('T',' ').replace('-','/'),31,SUB)
+    right(1911,'매수 승인 전   ·   추격 및 분할매수 금지',31,INK,True)
     im.save(p)
 
 def preview(records,stats,day,root):
