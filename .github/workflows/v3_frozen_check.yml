@@ -85,7 +85,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 223293c2f2816196c2250836a801565078bcea57
+          ref: 7b4194605cb9f996a2283837ab00436508ecd166
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -255,6 +255,7 @@ jobs:
                   print('Pool HTML',len(records),hashlib.sha256(screen.encode()).hexdigest())
                   with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
                       print('SWING',idx['asof'],'· 대상',stats['matches'],'· 제외',stats['excluded'],'· 총점 확인',stats['complete'],'· 구간 내',stats['in_band'],'· TOP',stats['top'],file=report)
+                      print('\n구간 내 중복 해소',stats['duplicate_clear'],'· 법인코드',stats['corp'],'· 공시',stats['receipt'],'· 시장 만료 확인',stats['window'],file=report)
                   print('History staged',idx['asof'],len(idx['dates']),'sessions')
                   print("Private evidence verified.",result["counts"])
           except urllib.error.HTTPError as exc:
