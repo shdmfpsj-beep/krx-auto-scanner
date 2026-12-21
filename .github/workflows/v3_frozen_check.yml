@@ -85,7 +85,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: eba2ff1e883178013b504732832f8dfab2472e1e
+          ref: 1881ef36f79c3a491e2e6d329217d4ce5758ec23
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -262,7 +262,8 @@ jobs:
                   records,stats=daily_inputs(request,idx,history,download,fetch,scored,snapshot)
                   phase='SWING PNG dry run'
                   import tempfile
-                  from swing_cards import preview
+                  from swing_cards import preview,extend_weekly
+                  if idx['asof']=='20261218':extend_weekly(records,fetch)
                   with tempfile.TemporaryDirectory() as out:
                       preview(records,stats,idx['asof'],out)
                   screen=render(records,stats,idx['asof'])
