@@ -264,13 +264,14 @@ jobs:
                       if not ok:raise SystemExit('SWING 중단 · '+label)
                   def sha(data):return hashlib.sha256(data).hexdigest()
                   def latest():
-                      runs=info('actions/workflows/c3_top5_daily_telegram.yml/runs?branch=main&status=success&per_page=1')['workflow_runs']
-                      check(len(runs)==1,'완료된 C3 실행 없음')
-                      rid=int(runs[0]['id'])
-                      arts=info(f'actions/runs/{rid}/artifacts')['artifacts']
-                      items=[a for a in arts if a['name']=='c3-top5-daily-classic-per-stock' and not a['expired']]
-                      check(len(items)==1,'C3 원본 누락 또는 중복')
-                      a=items[0]
+                      runs=info('actions/workflows/c3_top5_daily_telegram.yml/runs?branch=main&status=success&per_page=100')['workflow_runs']
+                      arts=info('actions/artifacts?name=c3-top5-daily-classic-per-stock&per_page=100')['artifacts']
+                      valid={int(r['id']) for r in runs}
+                      items=[a for a in arts if a['name']=='c3-top5-daily-classic-per-stock' and not a['expired'] and (a.get('workflow_run') or {}).get('id') in valid and a['size_in_bytes']>1000000]
+                      check(items,'유효한 main C3 보관본 없음')
+                      a=max(items,key=lambda v:v['created_at'])
+                      rid=int(a['workflow_run']['id'])
+                      print('C3 archive run',rid,'artifact',a['id'])
                       aid=int(a['id'])
                       raw=api(f'actions/artifacts/{aid}/zip')
                       digest=sha(raw)
