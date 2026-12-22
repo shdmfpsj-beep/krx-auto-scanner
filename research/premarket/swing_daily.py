@@ -158,9 +158,13 @@ def analyze():
     out.mkdir()
     cards.preview(records,stats,DAY,out)
     files={DAY+'/'+p.name:p.read_bytes() for p in out.glob('*.png')}
-    require(len(files)==stats['technical_top']<=5)
+    expected={r['code'] for r in records if r['technical_rank'] or r['selected']}
+    require(len(files)==len(expected)<=10)
+    require({p.stem.rsplit('_',1)[-1] for p in out.glob('*.png')}==expected)
+    require(sum(bool(r['selected']) for r in records)==stats['top']<=5)
     files[DAY+'/review.json']=official.encoded(dict(asof=DAY,expiry=END.isoformat(),stats=stats,orders_enabled=False,trade_approved=False,delivery_authorized=False,
-        candidates=[{k:r[k] for k in ('code','name','technical_rank','total','why','selected','native_notes','signal_valid_until')} for r in records if r['technical_rank']]))
+        candidates=[{k:r[k] for k in ('code','name','technical_rank','total','why','selected','native_notes','signal_valid_until')} for r in records if r['technical_rank'] or r['selected']],
+        audit=[{k:r.get(k) for k in ('code','name','technical_rank','total','parts','why','selected','native_notes','signal_valid_until','confirmed_entry','technical_blocks','state','low','high','stop','risk_pct','targets','evidence')} for r in records if not r['technical_blocks']]))
     (root/'result.zip').write_bytes(zipped(files))
     with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:print(DAY,'· 기술 후보',stats['technical_top'],'· 실전 검토',stats['top'],'· 발송 0',file=f)
 def save():
@@ -172,6 +176,10 @@ def save():
     old=read(list(pins)[1])
     saved=unpack(old)
     key=DAY+'/review.json'
+    if os.environ.get('SWING_VALIDATION')=='1':
+        prefix='validation/all-eligible-v1/'
+        append(1,old,{prefix+k:v for k,v in new.items()})
+        return
     if key in saved:
         # Same inputs may acquire new headlines. Keep the first verified day intact.
         review=json.loads(saved[key])
