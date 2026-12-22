@@ -1,11 +1,13 @@
-"""Fixed 21 Dec SWING input adapter. No posting, scores, secrets or candidate names in logs."""
+"""Daily SWING input adapter. No posting, scores, secrets or candidate names in logs."""
 import os,csv,io,json,re,zipfile,urllib.request,urllib.parse,contextlib,logging
 from datetime import datetime
 from pathlib import Path
 from swing_roll import DAY,KST,require,sha,zipped,NAMES,current
 EMPTY=sha(zipped({}))
-START=datetime(2026,12,22,8,tzinfo=KST)
-END=datetime(2026,12,22,15,30,tzinfo=KST)
+from swing_roll import START,END,ASOF,timedelta
+FIRST=ASOF-timedelta(days=6)
+BGIN=FIRST.strftime('%Y%m%d')
+DEND=(ASOF-timedelta(days=1)).strftime('%Y%m%d')
 
 def guard(now):
     require(now.tzinfo and START<=now<END)
@@ -122,7 +124,7 @@ def public_sources(folder,now,get=None):
                 require(when.tzinfo)
                 when=when.astimezone(KST)
                 link=e.findtext('link','')
-                if datetime(2026,12,15,tzinfo=KST)<=when<=datetime(2026,12,21,15,30,tzinfo=KST) and re.fullmatch('https://www[.]yna[.]co[.]kr/view/[A-Z0-9]+',link):
+                if FIRST<=when<=ASOF.replace(hour=15,minute=30) and re.fullmatch('https://www[.]yna[.]co[.]kr/view/[A-Z0-9]+',link):
                     titles.append([when.strftime('%Y%m%d'),e.findtext('title','')[:200],link])
         except Exception:continue
     key=os.environ.get('OPENDART_API_KEY')
@@ -130,12 +132,12 @@ def public_sources(folder,now,get=None):
         # OpenDART list has a date, not intraday publication time. Exclude the signal day.
         for page in range(1,11):
             try:
-                query=urllib.parse.urlencode(dict(crtfc_key=key,bgn_de='20261215',end_de='20261220',pblntf_ty='I',page_count=100,page_no=page))
+                query=urllib.parse.urlencode(dict(crtfc_key=key,bgn_de=BGIN,end_de=DEND,pblntf_ty='I',page_count=100,page_no=page))
                 data=json.loads(get('https://opendart.fss.or.kr/api/list.json?'+query))
                 if data['status']!='000':break
                 for v in data['list']:
                     n=v['rcept_no']
-                    if re.fullmatch('[0-9]{14}',n) and '20261215'<=n[:8]<'20261221' and v['rcept_dt']==n[:8]:
+                    if re.fullmatch('[0-9]{14}',n) and BGIN<=n[:8]<DAY and v['rcept_dt']==n[:8]:
                         filings.append([v['stock_code'],v['corp_code'],v['corp_name'],v['report_nm'],n])
                 if page>=int(data['total_page']):break
             except Exception:break
@@ -161,3 +163,5 @@ def dated_notes(records,events,folder):
                          and not any(w in title for w in ('철회','취소','해지','정정','예정','추진')) for d,title,_ in titles)
             events[key]=(n[4:6]+'/'+n[6:8]+' 공급계약 체결 공시'+(' · 관련 보도 검색됨' if matching else ''),'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+n)
             break
+
+    print('Public notes linked',sum(bool(t['technical_rank'] and (DAY,t['code']) in events) for t in records))
