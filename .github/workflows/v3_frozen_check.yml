@@ -19,6 +19,7 @@ jobs:
     env:
       PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
       PYTHONDONTWRITEBYTECODE: "1"
+      SWING_VALIDATION: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -32,7 +33,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0ed218634d45b174d00b1bdaa23ef3d55790bec8
+          ref: 039323b7ff6fee1a1bda48d28884e3e738f42323
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -84,6 +85,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py load
+      - name: Require cached inputs for validation
+        run: test '${{ steps.cache.outputs.missing }}' = 'false'
       - name: Install isolated official adapter only if needed
         if: steps.cache.outputs.missing == 'true'
         run: |
