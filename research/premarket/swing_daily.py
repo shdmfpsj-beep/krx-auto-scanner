@@ -102,7 +102,7 @@ def names(d):return ['SWING_RAW_'+d+'.zip','KRX_session_'+d+'.zip','KRX_12025_de
 def collect():
     from c3_source_archive import LiveKRX
     official.guard(datetime.now(KST))
-    require(int(os.environ['GITHUB_RUN_ATTEMPT'])>1)
+    require(os.environ.get('SWING_ALLOW_NEW_SESSION')=='1')
     require(not any(n in unpack((root/'cache.zip').read_bytes()) for n in names(DAY)))
     official.obtain(root,[0,1])
     krx=LiveKRX(os.environ['KRX_AUTH_KEY'],root,dict(requests=[]))
@@ -177,7 +177,7 @@ def save():
     saved=unpack(old)
     key=DAY+'/review.json'
     if os.environ.get('SWING_VALIDATION')=='1':
-        prefix='validation/all-eligible-v1/'
+        prefix='validation/all-eligible-v2/'+str(os.environ['GITHUB_RUN_ID'])+'/'
         append(1,old,{prefix+k:v for k,v in new.items()})
         return
     if key in saved:
