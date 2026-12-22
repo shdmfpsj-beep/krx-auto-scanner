@@ -168,12 +168,7 @@ def standalone(prior,delta,baseline,inputs,now,chain=()):
     require(x['entry_geometry_audit']['asof']==DAY and x['entry_geometry_audit']['entry_valid_until']==x['expiry'])
     require(x['duplicate_signal_audit']['sessions']==20 and set(x['duplicate_signal_audit']['blocked_codes'])==set(hist['blocked']))
     # Optional reviewed input must be supplied through the verified private input scope.
-    reviewed=inputs.get('SWING_REVIEWED_SECTOR_'+DAY+'.json')
-    sector=reviewed_sector_inputs(json.loads(reviewed) if reviewed is not None else None,x,rows)
-    dispositions={t['code']:t['bucket'] for t in x['candidate_disposition']}
-    scored=dict(asof=DAY,source_sha256=x['source_sha256'],rows=[
-        dict(code=c,bucket=dispositions.get(c,'WATCH'),points={'sector':sector.get(c)})
-        for c in sorted(set(dispositions)|set(sector))])
+    scored=dict(asof=DAY,source_sha256=x['source_sha256'],rows=[dict(code=t['code'],bucket=t['bucket'],points={'sector':None}) for t in x['candidate_disposition']])
     return pool(io.BytesIO(zipped(files)),tech,DAY,h,scored,x,now=now)
 
 def annotate(records,events,download):
