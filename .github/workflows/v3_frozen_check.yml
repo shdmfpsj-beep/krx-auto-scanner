@@ -1,5 +1,6 @@
 name: SWING daily private review
 on:
+  workflow_dispatch:
   push:
     branches: [integration/v3-private-input-20261220]
     paths: [.github/workflows/v3_frozen_check.yml]
