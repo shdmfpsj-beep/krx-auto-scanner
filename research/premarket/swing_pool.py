@@ -9,10 +9,7 @@ from v3_swing import require
 from v3_select import proximity
 
 def industry(history,day):
-    if diagnostics is None:diagnostics={}
-    if not history:
-        diagnostics.update({c:['NO_HISTORY'] for c in codes})
-        return {}
+    if not history:return {}
     z=zipfile.ZipFile(io.BytesIO(history))
     out={}
     for m in ('KOSPI','KOSDAQ'):
@@ -25,7 +22,10 @@ def industry(history,day):
 def peer_windows(z,dates,history,codes,diagnostics=None):
     """WORK sector_pulse, excluding issuer from both group and market."""
     from collections import defaultdict
-    if not history:return {}
+    if diagnostics is None:diagnostics={}
+    if not history:
+        diagnostics.update({c:['NO_HISTORY'] for c in codes})
+        return {}
     require(len(dates)==40 and dates==sorted(set(dates)))
     hz=zipfile.ZipFile(io.BytesIO(history))
     series=defaultdict(list)
