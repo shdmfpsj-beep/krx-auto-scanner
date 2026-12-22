@@ -62,9 +62,11 @@ jobs:
             sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
           fi
           python -m pip install Pillow==11.3.0
-          python -m pip install -q 'exchange-calendars==4.11.2'
+          python -m pip install -q 'exchange-calendars>=4.12,<5' 'pandas<3'
       - name: Resolve previous XKRX session and local expiry
-        run: python daily/research/premarket/swing_daily.py prepare
+        run: |
+          python -c "import exchange_calendars as xc; c=xc.get_calendar('XKRX');print(xc.__version__,c.last_session)"
+          python daily/research/premarket/swing_daily.py prepare
       - name: Obtain short-lived Drive reader credentials
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
