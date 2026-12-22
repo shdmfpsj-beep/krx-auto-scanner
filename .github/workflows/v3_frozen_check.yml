@@ -137,3 +137,5 @@ jobs:
         env:
           DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py save
+
+# Authorized push validation for 20261222 session; preserve existing WIF policy.
