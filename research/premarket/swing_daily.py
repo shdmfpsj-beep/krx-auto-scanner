@@ -164,7 +164,7 @@ def analyze():
     require(sum(bool(r['selected']) for r in records)==stats['top']<=5)
     files[DAY+'/review.json']=official.encoded(dict(asof=DAY,expiry=END.isoformat(),stats=stats,orders_enabled=False,trade_approved=False,delivery_authorized=False,
         candidates=[{k:r[k] for k in ('code','name','technical_rank','total','why','selected','native_notes','signal_valid_until')} for r in records if r['technical_rank'] or r['selected']],
-        audit=[{k:r.get(k) for k in ('code','name','technical_rank','total','parts','why','selected','native_notes','signal_valid_until','confirmed_entry','technical_blocks','state','low','high','stop','risk_pct','targets','evidence')} for r in records if not r['technical_blocks']]))
+        audit=[{k:r.get(k) for k in ('code','name','technical_rank','total','parts','why','selected','native_notes','signal_valid_until','confirmed_entry','technical_blocks','state','low','high','stop','risk_pct','targets','evidence','windows')} for r in records if not r['technical_blocks']]))
     (root/'result.zip').write_bytes(zipped(files))
     with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:print(DAY,'· 기술 후보',stats['technical_top'],'· 실전 검토',stats['top'],'· 발송 0',file=f)
 def save():
