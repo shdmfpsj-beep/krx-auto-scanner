@@ -299,7 +299,8 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
         link['core_missing']=(context or {}).get('index',{}).get(c,{}).get('core_risk_reasons',[])
         why.extend(reassess(context,c,day,case,last,now,link))
         sector_pts=old.get('points',{}).get('sector')
-        if c in windows and not all(windows[c][:2]):sector_pts=0
+        # SWING: verified KRX industry roster is the approved issuer-industry link.
+        sector_pts=(15 if all(windows[c][:2]) else 0) if c in windows else None
         if sector_pts is None:why.append('동종 비교 요건 미충족' if c not in windows and history else '섹터 점수 미확인')
         activity=(8*f(value/2e9)+7*f((rv-1)/.5))*20/15
         strength=15*f(rs/.1)
