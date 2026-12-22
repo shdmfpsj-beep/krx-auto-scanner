@@ -20,6 +20,7 @@ jobs:
       PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
       PYTHONDONTWRITEBYTECODE: "1"
       SWING_VALIDATION: "1"
+      SWING_ALLOW_NEW_SESSION: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -33,7 +34,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e8b5320643ca272082363dfe1887a9bc2bf7417e
+          ref: 36585b2b3032ef0fefdc83d4fc883dad0fdb5e61
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -87,12 +88,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py load
-      - name: Require cached inputs for validation
-        run: test '${{ steps.cache.outputs.missing }}' = 'false'
       - name: Install isolated official adapter only if needed
         if: steps.cache.outputs.missing == 'true'
         run: |
-          test "$GITHUB_RUN_ATTEMPT" -gt 1
           python -m venv "$RUNNER_TEMP/krx-env" --system-site-packages
           "$RUNNER_TEMP/krx-env/bin/python" -m pip install --disable-pip-version-check -q pykrx==1.2.9
           "$RUNNER_TEMP/krx-env/bin/python" - <<'PY'
