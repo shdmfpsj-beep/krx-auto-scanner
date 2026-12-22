@@ -17,9 +17,19 @@ jobs:
       actions: read
       id-token: write
     env:
-      PYTHONPATH: daily/scripts:daily/research/premarket
+      PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/dots_v3_pattern_gaps_20261218.json
+            /research/premarket/ultimate_v3_confirmed_score.py
+            /research/premarket/v3_confirmed_weight_intake.py
+            /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: 0ed218634d45b174d00b1bdaa23ef3d55790bec8
