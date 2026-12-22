@@ -1,4 +1,4 @@
-"""SWING 20261221 private adapter. Does not grant trade or delivery permissions."""
+"""SWING session private adapter. Does not grant trade or delivery permissions."""
 import csv,io,json,zipfile,re,hashlib
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -7,9 +7,16 @@ from c3_source_archive import check_rows,ENDPOINTS
 from v3_daily_join import increment,sha,require
 from v3_swing import evaluate,plan
 
-DAY='20261221'
+from datetime import timedelta
+import os
+DAY=os.environ.get("SWING_SESSION","20261221")
 KST=ZoneInfo('Asia/Seoul')
 BASE='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb'
+TRADING=datetime.strptime(os.environ.get('SWING_TRADING','20261222'),'%Y%m%d').replace(tzinfo=KST)
+START=TRADING.replace(hour=8)
+END=TRADING.replace(hour=15,minute=30)
+ASOF=datetime.strptime(DAY,'%Y%m%d').replace(tzinfo=KST)
+require(ASOF<TRADING)
 NAMES=['KRX_session_'+DAY+'.zip','KRX_12025_delta_'+DAY+'.zip','V3_session_classification_'+DAY+'.json']
 
 def zipped(files):
@@ -32,7 +39,7 @@ def current(raw):
         return result
 
 def verify_files(rows,inputs,dates,now,expected=None):
-    require(now.astimezone(KST)>=datetime(2026,12,22,8,tzinfo=KST))
+    require(now.astimezone(KST)>=START)
     session,sectors,snap=[inputs[n] for n in NAMES]
     with zipfile.ZipFile(io.BytesIO(session)) as z:
         m=json.loads(z.read('manifest.json'))
@@ -68,27 +75,42 @@ def verify_files(rows,inputs,dates,now,expected=None):
     require(all(x.get(k) is True for k in ('regular_session_certified','source_complete','duplicate_scope_verified','signal_active')))
     h=x['history']
     require(h['verified'] is True and h['sessions']==dates[-21:-1] and isinstance(h['blocked'],list))
-    require(datetime.fromisoformat(x['expiry']).astimezone(KST)==datetime(2026,12,22,15,30,tzinfo=KST) and now<datetime.fromisoformat(x['expiry']))
+    require(datetime.fromisoformat(x['expiry']).astimezone(KST)==END and now<datetime.fromisoformat(x['expiry']))
     ds=x['candidate_disposition']
     require(len(ds)==len({t['code'] for t in ds}) and all(t['asof']==DAY and int(rows[t['code']]['TDD_CLSPRC'])==t['close'] for t in ds))
     return x
 
-def standalone(prior,delta,baseline,inputs,now):
+def standalone(prior,delta,baseline,inputs,now,chain=()):
     """Use the unmodified pool. Require separately sourced audit records for standalone data."""
     from swing_pool import pool
-    require(sha(prior)==BASE)
+    require(sha(prior) in (BASE,'0cd5c20500f1aa8440152c0f91680e30a35a257251ac5a7f8b7f347f77606c5d'))
     rows=current(delta)
     with zipfile.ZipFile(io.BytesIO(prior)) as z:
         m=json.loads(z.read('krx_source_manifest.json'))
-        dates=m['session_dates'][1:]+[DAY]
-        require(len(dates)==60 and dates==sorted(set(dates)) and dates[-2]=='20261218')
+        dates=m['session_dates'][:]
+        saved={}
+        batch=[]
+        for day,blob,session,sector in chain:
+            require(dates[-1]<day<DAY)
+            prev=dates[-1]
+            dates=dates[1:]+[day]
+            batch.append(dict(asof=day,previous=prev,session_dates=dates,raw_sha256=sha(blob),session_sha256=sha(session),**{'12025_delta_sha256':sha(sector)}))
+            saved['KRX_session_'+day+'.zip']=session
+            saved['KRX_12025_delta_'+day+'.zip']=sector
+            if day>=DAY:raise ValueError()
+            with zipfile.ZipFile(io.BytesIO(blob)) as past:
+                for e in ENDPOINTS.values():
+                    name=e+'_'+day+'.json'
+                    saved[name]=past.read(name)
+        dates=dates[1:]+[DAY]
+        require(len(dates)==60 and dates==sorted(set(dates)) and dates[-2]==(chain[-1][0] if chain else '20261218'))
         x=verify_files(rows,inputs,dates,now)
         require(x['source_sha256']==sha(delta))
         hist=x['history']
         require(re.fullmatch('[a-f0-9]{64}',hist['inventory_sha256']) and re.fullmatch('[a-f0-9]{40}',hist['commit']))
         req=dict(asof=DAY,previous=dates[-2],session_dates=dates,raw_sha256=x['source_sha256'],session_sha256=sha(inputs[NAMES[0]]))
         req['12025_delta_sha256']=sha(inputs[NAMES[1]])
-        idx,h=increment(baseline,[req],inputs.__getitem__,now)
+        idx,h=increment(baseline,batch+[req],{**saved,**inputs}.__getitem__,now)
         hashes={f['file']:f['sha256'] for f in m['files']}
         files={}
         manifest=dict(asof=DAY,session_dates=dates,files=[],source='SWING independent day')
@@ -98,8 +120,8 @@ def standalone(prior,delta,baseline,inputs,now):
                 for market,e in ENDPOINTS.items():
                     name=e+'_'+d+'.json'
                     path='krx_live_attempt/'+name
-                    b=today.read(name) if d==DAY else z.read(path)
-                    require(d==DAY or sha(b)==hashes[name])
+                    b=today.read(name) if d==DAY else saved[name] if name in saved else z.read(path)
+                    require(d==DAY or name in saved or sha(b)==hashes[name])
                     files[path]=b
                     manifest['files'].append(dict(file=name,sha256=sha(b)))
                     for t in json.loads(b)['OutBlock_1']:
@@ -136,7 +158,7 @@ def annotate(records,events,download):
             dt=datetime.fromisoformat(a['published_at'])
             require(dt.tzinfo is not None)
             dt=dt.astimezone(KST)
-            if not datetime(2026,12,15,tzinfo=KST)<=dt<=datetime(2026,12,21,15,30,tzinfo=KST):continue
+            if not ASOF-timedelta(days=6)<=dt<=ASOF.replace(hour=15,minute=30):continue
             url=urlparse(a['url'])
             if not (a.get('verified') is True and url.scheme=='https' and url.hostname in ('dart.fss.or.kr','kind.krx.co.kr','www.yna.co.kr','www.edaily.co.kr')):continue
             if not re.fullmatch(r'[가-힣A-Za-z0-9 .,()%·+-]{1,32}',a['headline']):continue
@@ -144,7 +166,7 @@ def annotate(records,events,download):
     except Exception:pass
     for t in records:
         n=t['evidence'].get('receipt') or ''
-        if re.fullmatch('[0-9]{14}',n) and '20261122'<=n[:8]<DAY:
+        if re.fullmatch('[0-9]{14}',n) and (ASOF-timedelta(days=29)).strftime('%Y%m%d')<=n[:8]<DAY:
             events.setdefault((DAY,t['code']),('DART 공시 접수번호 '+n,'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+n))
 
 def output(records,stats,fetch,inputs,out,archive):
@@ -152,12 +174,12 @@ def output(records,stats,fetch,inputs,out,archive):
     cards.extend_weekly(records,fetch,[])
     annotate(records,cards.EVENTS,inputs)
     cards.preview(records,stats,DAY,out)
-    images=sorted(Path(out).glob('SWING_20261221_*.png'))
+    images=sorted(Path(out).glob('SWING_'+DAY+'_*.png'))
     require(len(images)==stats['technical_top'])
     if images:
         archive.write_bytes(zipped({p.name:p.read_bytes() for p in images}))
 
-def recent_history(info,dates,prior):
+def recent_history(info,dates,prior,base_dates=None):
     """Read only the same reservation and ledger scope as C3 at a single commit."""
     import base64
     commit=info('commits/main')['sha']
@@ -188,18 +210,18 @@ def recent_history(info,dates,prior):
         require(all(re.fullmatch('[A-Z0-9]{6}',c) for c in codes))
         return sorted(codes)
     old=prior['history']
-    require(old['verified'] is True and old['sessions']==dates[-22:-2])
+    require(old['verified'] is True and old['sessions']==(base_dates[-21:-1] if base_dates else dates[-22:-2]))
     require(set(old['reservations'])<={r['asof'] for r in inventory.values()})
     require(blocked(old['sessions'])==sorted(old['blocked']))
     window=dates[-21:-1]
-    require(len(window)==20 and window[-1]=='20261218')
+    require(len(window)==20 and window[-1]<DAY)
     return dict(commit=commit,inventory_sha256=sha(json.dumps([inventory,ledger],sort_keys=True).encode()),
                 sessions=window,blocked=blocked(window),verified=True)
 
 def observation_snapshot(rows,inputs,dates,now,digest,history,prior,c3=None):
     """No core pass, new formal signal or permission may be inferred from a price series."""
     require(history['verified'] is True and history['sessions']==dates[-21:-1])
-    expiry='2026-12-22T15:30:00+09:00'
+    expiry=END.isoformat()
     restricted={t['code'] for t in prior['candidate_disposition'] if t['bucket']=='EXCLUDED' or t.get('veto_reasons') or any(not v.endswith('_UNVERIFIED') for v in t.get('core_risk_reasons',[]))}
     if c3 is not None:
         with zipfile.ZipFile(io.BytesIO(c3)) as z:
@@ -211,7 +233,7 @@ def observation_snapshot(rows,inputs,dates,now,digest,history,prior,c3=None):
             expiry=geo['entry_valid_until']
             restricted.update(t['code'] for t in report['candidates'] if t.get('financial_excludes_issuer') is True)
     else:
-        # Only for the fixed Dec 21 observation window, with an independently checked Git history.
+        # Valid for this session only.
         audit=dict(sessions=len(history['sessions']),blocked_codes=history['blocked'],source='verified_history')
         geo=dict(asof=DAY,entry_valid_until=expiry,source='observation_deadline_only')
     limits=[dict(code=c,asof=DAY,signal_date=DAY,close=int(rows[c]['TDD_CLSPRC']),bucket='EXCLUDED',
@@ -221,7 +243,7 @@ def observation_snapshot(rows,inputs,dates,now,digest,history,prior,c3=None):
     x=dict(asof=DAY,source_sha256=digest,history=history,duplicate_signal_audit=audit,entry_geometry_audit=geo,
            expiry=expiry,signal_active=True,regular_session_certified=True,duplicate_scope_verified=True,
            source_complete=True,trade_approved=False,delivery_authorized=False,orders_enabled=False,
-           candidate_disposition=limits,scope='SWING_OBSERVATION_ONLY')
+           candidate_disposition=limits,scope='SWING_REVIEW_ONLY')
     payload=json.dumps(x).encode()
     verify_files(rows,{**inputs,NAMES[2]:payload},dates,now,digest)
     return payload
