@@ -168,7 +168,7 @@ def swing_review(records, context, now):
     # Retain evidence warnings for the card. Never issue trading or delivery permissions.
     result = []
     for r in records:
-        if not r['technical_rank'] or r['technical_blocks'] or r['excluded']:
+        if r['technical_blocks'] or r['excluded']:
             continue
         if not context or not context['verified'] or not context['active']:
             continue
@@ -182,7 +182,7 @@ def swing_review(records, context, now):
             r['why'].append('패턴 진입 또는 1차 저항 미확정')
             continue
         result.append(r)
-    return sorted(result, key=lambda r: r['technical_rank'])[:5]
+    return sorted(result, key=lambda r: (-r['total'], r['code']))[:5]
 
 
 def technical_rank(records,dates,context):
@@ -312,7 +312,7 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
             value=value,rvol=rv,rs=rs,state=state,bars=b))
     qualified=technical_rank(records,manifest['session_dates'],context)
     for r in records:
-        if r["technical_rank"]:r["sessions"]=manifest["session_dates"]
+        if not r["technical_blocks"]:r["sessions"]=manifest["session_dates"]
     selected=swing_review(records,context,now) if day>='20261221' else independent(records)
     for r in records:
         r['selected']=r in selected
