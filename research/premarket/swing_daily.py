@@ -135,9 +135,6 @@ def analyze():
     inputs={n:data[n] for n in NAMES[:2]}
     inputs[NAMES[2]]=observation_snapshot(current(raw),inputs,dates,now,sha(raw),hist,prior)
     chain=[(day,*(data[n] for n in names(day))) for day in days[:-1]]
-    reviewed_name='SWING_REVIEWED_SECTOR_'+DAY+'.json'
-    if reviewed_name in data:
-        inputs[reviewed_name]=data[reviewed_name]
     records,stats=standalone(base,raw,baseline,inputs,now,chain)
     official.dated_notes(records,cards.EVENTS,root)
     def fetch(aid):return data[str(aid)]
