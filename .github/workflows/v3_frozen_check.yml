@@ -1,91 +1,28 @@
-name: V3 frozen evidence check
+name: SWING daily private review
 on:
   push:
     branches: [integration/v3-private-input-20261220]
-    paths: [.github/workflows/v3_frozen_check.yml, research/premarket/daily_v2/private_check_request.json]
+    paths: [.github/workflows/v3_frozen_check.yml]
 permissions:
   contents: read
+concurrency:
+  group: private-swing-daily
+  cancel-in-progress: false
 jobs:
-  snapshot:
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: ea1a523787fc83318f32eca6f95fc4676b1440bd
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /research/premarket/v3_confirmed_weight_intake.py
-            /research/premarket/stage_v3_sector.py
-            /research/premarket/dots_v3_pattern_gaps_20261218.json
-            /research/premarket/dots_v3_session_sector_handoff_20261218.json
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 07febf4afa6be1b4040b1c5f4ff3ae1458647ae5
-          path: integration
-          persist-credentials: false
-          sparse-checkout: research/premarket/daily_v2
-      - name: Cross-check DOTS decisions with dated evidence
-        shell: python
-        run: |
-          import json, pathlib, collections
-          def read(stem):
-              return json.loads(pathlib.Path('research/premarket/dots_v3_'+stem+'_20261218.json').read_bytes())
-          g=read('pattern_gaps')
-          h=read('session_sector_handoff')
-          assert h['source_sha256']==g['raw_sha256']=='deeca45fc255e3997669fd2f1b697a9346b28d449d5a3e12c49b8a2a0a2e1988'
-          assert h['asof']==g['asof']=='20261218' and h['classification']=='CASH'
-          assert not h['delivery_authorized'] and not h['trade_approved'] and g['observation_only']
-          assert len(g['rows'])==len({r['code'] for r in g['rows']})==65
-          assert not any(r['real_entry'] for r in g['rows'])
-          missing=[r for r in g['rows'] if r['generic_double_missing']]
-          assert collections.Counter(r['direction'] for r in missing)==dict(UP_CANDIDATE=24,DOWNTREND=28)
-          assert all(not r['geometry_calculated'] for r in missing)
-          import sys, os
-          root=pathlib.Path.cwd()
-          sys.path[:0]=[str(root/'research/premarket'),str(root/'integration/research/premarket/daily_v2')]
-          from stage_v3_sector import stage
-          from pipeline import overlays
-          from v3_confirmed_weight_intake import require_weights
-          require_weights(dict(structure=35,growth=25,profitability=20,sector=15,turnover_relative_strength=5))
-          try:
-              require_weights(dict(structure=35,growth=25,sector=20,turnover=15,relative_strength=5))
-          except ValueError:
-              print("Legacy axes rejected. Confirmed weight contract only.")
-          else:
-              raise ValueError("Incompatible legacy axes accepted")
-          overlay,context=stage(h,h['asof'],17293847010,h['source_sha256'])
-          target=root/'research/premarket/dots_official_sector_20261218.json'
-          with target.open('x') as out:
-              json.dump(overlay,out)
-          growth,sectors=overlays(h['asof'],h['source_sha256'],17293847010)
-          if sectors or context['reviewed_score_input_count'] or context['verified_peer_count']!=340:
-              raise RuntimeError('unexpected frozen sector input')
-          print('Sector staging and daily loader agree. No approved sector input.')
-          print('Frozen DOTS snapshot only. Private archive check is separate.')
   private:
-    needs: snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 14
     permissions:
       contents: read
       actions: read
       id-token: write
+    env:
+      PYTHONPATH: daily/scripts:daily/research/premarket
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /research/premarket/dots_v3_pattern_gaps_20261218.json
-            /research/premarket/ultimate_v3_confirmed_score.py
-            /research/premarket/v3_confirmed_weight_intake.py
-            /research/premarket/stage_v3_sector.py
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 6ea1edf68fd3fad1494b6c151d52217495102ee6
+          ref: 0ed218634d45b174d00b1bdaa23ef3d55790bec8
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -106,12 +43,7 @@ jobs:
             /scripts/c3_nextgen_price.py
             /research/premarket/work_krx_kind_20261214.json
             /research/premarket/private_evidence_bridge.py
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          path: request-data
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: /research/premarket/daily_v2/private_check_request.json
+            /research/premarket/swing_daily.py
       - name: Install private preview renderer
         run: |
           if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
@@ -120,6 +52,9 @@ jobs:
             sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
           fi
           python -m pip install Pillow==11.3.0
+          python -m pip install -q 'exchange-calendars==4.11.2'
+      - name: Resolve previous XKRX session and local expiry
+        run: python daily/research/premarket/swing_daily.py prepare
       - name: Obtain short-lived Drive reader credentials
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
@@ -131,269 +66,58 @@ jobs:
           access_token_lifetime: 300s
           create_credentials_file: false
           export_environment_variables: false
-      - name: Check public notices without sharing private selections
-        env:
-          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
-        shell: python
-        run: |
-          import sys,os
-          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
-          from swing_official import public_sources,Path,datetime,KST
-          public_sources(Path(os.environ['RUNNER_TEMP']),datetime.now(KST))
-      - name: Check private evidence
-        id: scope
+      - name: Verify private cache and detect missing session
+        id: cache
         env:
           GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
-        shell: python
+        run: python daily/research/premarket/swing_daily.py load
+      - name: Install isolated official adapter only if needed
+        if: steps.cache.outputs.missing == 'true'
         run: |
-          import hashlib,io,json,zipfile
-          def verify(payload):
-              def digest(b):return hashlib.sha256(b).hexdigest()
-              def require(value):
-                  if not value: raise ValueError("Input mismatch")
-              require(digest(payload)=='b93329e6102bc9757e4ac07adab757c4c6b0a07cf096e936f1605ed7c83b3bca')
-              with zipfile.ZipFile(io.BytesIO(payload)) as z:
-                  base='bridge_20261218/'
-                  idx=json.loads(z.read(base+'index.json'))
-                  data=json.loads(z.read('V3_session_classification_20261218.json'))
-                  require(idx['asof']==data['asof']=='20261218' and idx['price_set']==data['source_sha256'])
-                  for key in ['history','session']:
-                      blob=z.read(base+key+'.zip')
-                      require(digest(blob)==idx[key])
-                      with zipfile.ZipFile(io.BytesIO(blob)) as arc:
-                          if key=='session':
-                              m=json.loads(arc.read('manifest.json'))
-                              require(m['price_set']==idx['price_set'] and digest(arc.read(idx['receipt']))==idx['receipt'])
-                          else:
-                              audit=json.loads(arc.read('audit.json'))
-                              require(len(audit)==80 and len(set(idx['dates']))==40)
-                              require({(x['day'],x['market']) for x in audit}=={(d,k) for d in idx['dates'] for k in ('KOSPI','KOSDAQ')})
-                              for x in audit:
-                                  require(digest(arc.read("sector_history/{day}/{market}.csv".format(**x)))==x['sha256'])
-          """Private V3 audit. No ranking, exports to GitHub, or delivery."""
-          import json,io,zipfile,hashlib
-          from collections import Counter
-          def join(payload):
-              if hashlib.sha256(payload).hexdigest()!='b93329e6102bc9757e4ac07adab757c4c6b0a07cf096e936f1605ed7c83b3bca':
-                  raise ValueError('archive identity')
-              with zipfile.ZipFile(io.BytesIO(payload)) as z:
-                  d=json.loads(z.read('V3_session_classification_20261218.json'))
-                  h=json.loads(z.read('dots.json'))
-                  i=json.loads(z.read('bridge_20261218/index.json'))
-              if not (d['asof']==h['asof']==i['asof']=='20261218' and
-                      d['source_sha256']==h['source_sha256']==i['price_set'] and
-                      h['session_receipt_sha256']==i['receipt'] and
-                      d['source_artifact']==17293847010 and not d['orders_enabled']):
-                  raise ValueError('scope')
-              candidates=d['candidate_disposition']
-              peers={r['code']:r for r in h['rows']}
-              codes={r['code'] for r in candidates}
-              if len(codes)!=len(candidates) or len(peers)!=len(h['rows']) or peers.keys()-codes:
-                  raise ValueError('unmatched identifiers')
-              out=[]
-              for r in candidates:
-                  c=r['code']
-                  p=peers.get(c,{})
-                  filing=(r.get('source_growth') or {}).get('source_url')
-                  prior=p.get('prior_filing_link')
-                  out.append(dict(code=c,name=r['name'],bucket=r['bucket'],filing=filing,prior_filing=prior,
-                      business=p.get('business_description'),industry=p.get('krx_industry'),
-                      peer=p.get('peer_coverage'),leading=p.get('multi_window_leading'),
-                      verified=p.get('business_relationship_verified') is True,
-                      sector_points=None))
-              counts={k:sum(bool(r[k]) for r in out) for k in ('filing','prior_filing','business','peer','verified')}
-              counts['joined']=sum(bool(r['business'] and r['prior_filing'] and r['peer']) for r in out)
-              return dict(asof=d['asof'],source_sha256=d['source_sha256'],source_artifact=d['source_artifact'],
-                          rows=out,counts=counts,score_applied=False,trade_approved=False,delivery_authorized=False)
-          import os,urllib.request,urllib.parse
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self,*args):return None
-          phase='Drive lookup'
-          try:
-              import re
-              auth={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']}
-              def download(name):
-                  global phase
-                  query=urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id,sha256Checksum)',pageSize=10))
-                  listing=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+query,headers=auth)
-                  with urllib.request.build_opener(NoRedirect).open(listing,timeout=30) as resp:
-                      listing=json.load(resp)
-                  phase='archive selection'
-                  if not listing.get('nextPageToken') and not listing['files']:raise FileNotFoundError(name)
-                  if listing.get('nextPageToken') or len(listing['files'])!=1:
-                      raise ValueError('archive selection')
-                  file_id=listing['files'][0]['id']
-                  if not re.fullmatch('[a-zA-Z0-9_-]{10,200}',file_id) or not os.environ['DRIVE_TOKEN']:
-                      raise ValueError('invalid Drive credentials')
-                  phase='Drive download'
-                  req=urllib.request.Request('https://www.googleapis.com/drive/v3/files/'+file_id+'?alt=media',
-                      headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
-                  with urllib.request.build_opener(NoRedirect).open(req,timeout=40) as f:
-                      raw_data=f.read(10000000)
-                      if name in ('KRX_session_20261221.zip','KRX_12025_delta_20261221.zip') and hashlib.sha256(raw_data).hexdigest()==empty:raise FileNotFoundError(name)
-                      return raw_data
-              slots=['SWING_RAW_20261221.zip','SWING_PNG_20261221.zip']+["KRX_session_20261221.zip","KRX_12025_delta_20261221.zip"]
-              pins=['567e086416e0dfd81883a2a848beeb0468a67351a5b4bacc0474bb7c26bd9508', '0124730cf99fa28c948ccade54e47468f805ad01944d5634e5f0fc7d15f3c067']+["9dfbe0aeffd7015417a01e5dc0e205ef55a59950dbc359f64b1ef727986073a4","009405d9edf8546cea4877e58aa042342402e1e595152f115f9d0ee55749c5ee"]
-              def slot(key):
-                  name=slots[key]
-                  q=urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id,sha256Checksum)'))
-                  req=urllib.request.Request('https://www.googleapis.com/drive/v3/files?'+q,headers=auth)
-                  with urllib.request.build_opener(NoRedirect).open(req,timeout=20) as resp:
-                      result_slot=json.load(resp)
-                  item,=result_slot['files']
-                  if result_slot.get('nextPageToken') or hashlib.sha256(item['id'].encode()).hexdigest()!=pins[key]:
-                      raise ValueError('slot mismatch')
-                  return item['sha256Checksum']
-              empty='8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85'
-              phase='Private output visibility'
-              raw_slot,png_slot=slot(0),slot(1)
-              print('Official private slots verified',slot(2)==empty,slot(3)==empty)
-              print('Private slots identified',raw_slot==empty,png_slot==empty)
-              payload=download('V3_private_20261218.zip')
-              with io.BytesIO(payload) as data:
-                  phase='archive digest and contents'
-                  verify(payload)
-                  phase='issuer linkage'
-                  result=join(payload)
-                  phase='DOTS import'
-                  import sys
-                  sys.path.insert(0,'research/premarket')
-                  from stage_v3_sector import stage
-                  from v3_confirmed_weight_intake import prepare,require_weights
-                  with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
-                      handoff=json.loads(bundle.read('dots.json'))
-                  scope=(result['asof'],result['source_artifact'],result['source_sha256'])
-                  phase='sector staging'
-                  sector,context=stage(handoff,*scope)
-                  phase='weight intake'
-                  intake=prepare(result,*scope,sector)
-                  require_weights(intake['expected_weights'])
-                  if len(intake['rows'])!=351 or any(intake[k] for k in ('ranking_ready','score_applied','trade_approved','delivery_authorized')):
-                      raise ValueError('invalid frozen intake')
-                  phase='approved calculation'
-                  from pathlib import Path
-                  sys.path.insert(0,'daily/scripts')
-                  sys.path.insert(0,'daily/research/premarket')
-                  from v3_daily_join import increment
-                  from v3_operating import operating
-                  with zipfile.ZipFile(data) as bundle:
-                      snapshot=json.loads(bundle.read('V3_session_classification_20261218.json'))
-                  scored=operating(snapshot,intake,handoff)
-                  if scored['trade_approved'] or scored['orders_enabled'] or scored['delivery_authorized']:
-                      raise ValueError('trade enabled')
-                  phase='TOP selection'
-                  import subprocess
-                  request=json.loads(Path('request-data/research/premarket/daily_v2/private_check_request.json').read_bytes())
-                  phase='increment scope'
-                  if request['trade_approved'] is not False or request['delivery_authorized'] is not False:
-                      raise ValueError('invalid flags')
-                  from datetime import datetime,timedelta
-                  from zoneinfo import ZoneInfo
-                  def api(path):
-                      return subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/'+path],capture_output=True,check=True).stdout
-                  def info(path):return json.loads(api(path))
-                  def check(ok,label):
-                      if not ok:raise SystemExit('SWING 중단 · '+label)
-                  def sha(data):return hashlib.sha256(data).hexdigest()
-                  def latest():
-                      aid=17393842468
-                      raw=api(f'actions/artifacts/{aid}/zip')
-                      digest=sha(raw)
-                      check(digest=='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb','C3 원본 해시 불일치')
-                      with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                          m=json.loads(z.read('krx_source_manifest.json'))
-                          g=json.loads(z.read('entry_geometry_audit.json'))
-                      day=m['asof']
-                      dates=m['session_dates']
-                      check(m['verification']['valid'] is True and len(dates)==60 and dates==sorted(set(dates)) and day==dates[-1]==g['asof'],'C3 기준일 또는 거래일 누락')
-                      now=datetime.now(ZoneInfo('Asia/Seoul'))
-                      check(now>=datetime.strptime(day,'%Y%m%d').replace(hour=8,tzinfo=now.tzinfo)+timedelta(days=1),'한국시간 다음 날 08시 이전')
-                      expiry=datetime.fromisoformat(g['entry_valid_until']).astimezone(now.tzinfo)
-                      if day=='20261218' and now.strftime('%Y%m%d')=='20261222' and now.hour>=8:
-                          check(digest=='c2d6265b408c0416ba09dfba033c39cfa80d8ee2b45f07b1bdcbd5fe74ee58bb','prior digest')
-                          check(raw_slot!=empty and slot(2)!=empty and slot(3)!=empty,'missing stored input')
-                          from swing_roll import NAMES,current
-                          tmp=Path(os.environ['RUNNER_TEMP'])
-                          if raw_slot!=empty:
-                              recovered=download(slots[0])
-                              check(sha(recovered)==raw_slot,'기보관 증분 해시 불일치')
-                              current(recovered)
-                              (tmp/'reused.zip').write_bytes(recovered)
-                          (tmp/'swing-prior.zip').write_bytes(raw)
-                          (tmp/'swing-base.zip').write_bytes(payload)
-                          for name in NAMES+['SWING_NEWS_20261221.json']:
-                              try:private=download(name)
-                              except FileNotFoundError:continue
-                              except Exception:
-                                  if name.endswith('NEWS_20261221.json'):continue
-                                  raise
-                              (tmp/name).write_bytes(private)
-                          if not (tmp/NAMES[2]).exists():
-                              from swing_roll import recent_history
-                              history_roll=recent_history(info,dates[1:]+['20261221'],snapshot)
-                              (tmp/'swing-history.json').write_text(json.dumps(history_roll))
-                          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
-                              print('delta=yes',file=f)
-                              print('reuse='+('yes' if raw_slot!=empty else 'no'),file=f)
-                          raise SystemExit(0)
-                      raise SystemExit('outside review window')
-                  latest()
-          except urllib.error.HTTPError as exc:
-              raise SystemExit(f'{phase} HTTP {exc.code}') from None
-          except Exception as exc:
-              raise SystemExit(f'{phase} failed ({type(exc).__name__})') from None
-      - name: Classify independent roll and render validated private cards
-        if: steps.scope.outputs.delta == 'yes'
-        shell: python
+          test "$GITHUB_RUN_ATTEMPT" -gt 1
+          python -m venv "$RUNNER_TEMP/krx-env" --system-site-packages
+          "$RUNNER_TEMP/krx-env/bin/python" -m pip install --disable-pip-version-check -q pykrx==1.2.9
+          "$RUNNER_TEMP/krx-env/bin/python" - <<'PY'
+          import ast,importlib.metadata as md
+          p=md.distribution('pykrx').locate_file('pykrx/website/krx/market/core.py')
+          tree=ast.parse(p.read_text('utf-8'))
+          for name,screen in [('전종목시세','MDCSTAT01501'),('업종분류현황','MDCSTAT03901')]:
+              cl=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==name)
+              assert screen in ast.unparse(cl) and any(getattr(f,'name','')=='fetch' for f in cl.body)
+          print('KRX adapters verified offline')
+          PY
+      - name: Fetch only the absent session
+        id: collect
+        if: steps.cache.outputs.missing == 'true'
+        env:
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: '"$RUNNER_TEMP/krx-env/bin/python" daily/research/premarket/swing_daily.py collect'
+      - name: Check public notices without sharing private selections
+        env:
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: python daily/research/premarket/swing_daily.py news
+      - name: Review candidates and verify PNGs
+        id: review
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          import os,sys,tempfile,subprocess
-          sys.path[:0]=['daily/scripts','daily/research/premarket','research/premarket']
-          from swing_roll import Path,NAMES,standalone,output,datetime,KST
-          tmp=Path(os.environ['RUNNER_TEMP'])
-          def fetch(n):
-              if n==17393842468:return (tmp/'swing-prior.zip').read_bytes()
-              if n!=14980471712:raise ValueError('unrecognized archive')
-              return subprocess.run(['gh','api','repos/shdmfpsj-beep/krx-auto-scanner/actions/artifacts/14980471712/zip'],capture_output=True,check=True).stdout
-          try:
-              from swing_official import bind,current as read_delta,sha as digest
-              raw_path=tmp/'reused.zip'
-              if not raw_path.exists():raw_path=tmp/'SWING_RAW_20261221.zip'
-              blob=raw_path.read_bytes()
-              for n,b in bind(tmp,read_delta(blob),digest(blob),datetime.now(KST)).items():
-                  with (tmp/n).open('xb') as f:f.write(b)
-                  (tmp/('verified-'+n)).write_bytes(b)
-              missing=[n for n in NAMES if not (tmp/n).is_file()]
-              if missing==[NAMES[2]] and (tmp/'swing-history.json').is_file():
-                  from swing_roll import current,observation_snapshot,sha,zipfile,io,json
-                  with zipfile.ZipFile(tmp/'swing-base.zip') as z:
-                      prior=json.loads(z.read('V3_session_classification_20261218.json'))
-                  with zipfile.ZipFile(tmp/'swing-prior.zip') as z:
-                      dates=json.loads(z.read('krx_source_manifest.json'))['session_dates'][1:]+['20261221']
-                  src=tmp/'reused.zip'
-                  if not src.exists():src=tmp/'SWING_RAW_20261221.zip'
-                  data=src.read_bytes()
-                  hist=json.loads((tmp/'swing-history.json').read_bytes())
-                  files={n:(tmp/n).read_bytes() for n in NAMES[:2]}
-                  payload=observation_snapshot(current(data),files,dates,datetime.now(KST),sha(data),hist,prior)
-                  (tmp/NAMES[2]).write_bytes(payload)
-                  missing.clear()
-                  print('Verified observation-only classification, no formal signal')
-              if missing:raise SystemExit('Drive 입력 확인 필요 · '+', '.join(missing))
-              delta=tmp/'reused.zip'
-              if not delta.exists():delta=tmp/'SWING_RAW_20261221.zip'
-              files={n:(tmp/n).read_bytes() for n in NAMES}
-              records,stats=standalone(fetch(17393842468),delta.read_bytes(),(tmp/'swing-base.zip').read_bytes(),files,datetime.now(KST))
-              with tempfile.TemporaryDirectory() as out:
-                  from swing_official import dated_notes
-                  import swing_cards
-                  dated_notes(records,swing_cards.EVENTS,tmp)
-                  output(records,stats,fetch,lambda n:(tmp/n).read_bytes(),out,tmp/'SWING_PNG_20261221.zip')
-              with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
-                  print('SWING 20261221 · 전체 패턴',stats['matches'],'· 기술 후보',stats['technical_top'],'· 정식 후보',stats['top'],'· 발송 0',file=report)
-          except Exception as exc:raise SystemExit('Private SWING roll failed '+type(exc).__name__) from None
-          finally:
-              for n in NAMES+['swing-prior.zip','swing-base.zip','swing-history.json','SWING_NEWS_20261221.json','reused.zip']:
-                  (tmp/n).unlink(missing_ok=True)
+        run: python daily/research/premarket/swing_daily.py analyze
+      - name: Obtain short-lived Drive output credentials
+        if: always() && !cancelled() && (steps.review.outcome == 'success' || steps.collect.outcome == 'success')
+        id: store_drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 120s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Append to two restricted archives and verify hashes
+        if: always() && !cancelled() && steps.store_drive.outcome == 'success'
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+        run: python daily/research/premarket/swing_daily.py save
