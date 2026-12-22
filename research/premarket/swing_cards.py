@@ -30,7 +30,7 @@ from itertools import groupby
 
 def extend_weekly(records,fetch,deltas=()):
     import io,json,zipfile,re
-    rows={x['code']:x for x in records if x['technical_rank']}
+    rows={x['code']:x for x in records if x['technical_rank'] or x['selected']}
     if not rows:return
     dates=list(next(iter(rows.values()))['sessions'])
     if any(list(x['sessions'])!=dates or len(x['bars'])!=60 for x in rows.values()):
@@ -156,7 +156,7 @@ def card(x,day,p):
     t(45,142,x['name'],62,INK,True);right(143,f"{x['close']:,}원",60,INK,True)
     status,detail,avg,ratio,alerts,event=timing(x,day)
     t(49,229,f"{x['code']}   ·   {x['kind']}   ·   {status}",32,SUB)
-    right(227,f"기술 {x['technical_rank']}위    {x['total']:.2f}점",34,GREEN,True)
+    right(227,(f"기술 {x['technical_rank']}위" if x['technical_rank'] else "실전 선정")+f"    {x['total']:.2f}점",34,GREEN,True)
     def chart(data,ds,top,bot,week=False):
         d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
         t(68,top+30,('주봉   '+str(len(data))+'주'+(' · 진행 중' if datetime.strptime(day,'%Y%m%d').weekday()<4 else '')) if week else '일봉   60거래일',35,INK,True)
@@ -223,9 +223,14 @@ def card(x,day,p):
 def preview(records,stats,day,root):
     rows=sorted((x for x in records if x['technical_rank']),key=lambda x:x['technical_rank'])
     if len(rows)!=stats['technical_top'] or len(rows)>5:raise ValueError('rank mismatch')
+    if any(i!=x['technical_rank'] for i,x in enumerate(rows,1)):raise ValueError('rank mismatch')
+    selected=[x for x in records if x['selected']]
+    if len(selected)!=stats['top'] or len(selected)>5:raise ValueError('selection mismatch')
+    rows+=sorted((x for x in selected if not x['technical_rank']),key=lambda x:(-x['total'],x['code']))
+    if len({x['code'] for x in rows})!=len(rows):raise ValueError('duplicate card')
     hashes=[]
     for i,x in enumerate(rows,1):
-        if i!=x['technical_rank'] or x['technical_blocks'] or x['risk_pct']>5:raise ValueError('ineligible')
+        if x['technical_blocks'] or x['risk_pct']>5:raise ValueError('ineligible')
         p=Path(root)/f"SWING_{day}_{i}_{x['code']}.png"
         card(x,day,p)
         with Image.open(p) as img:img.verify()
