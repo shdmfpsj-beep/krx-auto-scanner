@@ -27,6 +27,19 @@ class Contract(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate(row, dict(evidence, sector_input=dict(s, official=False)))
 
+    def test_reviewed_inputs(self):
+        validate = load_function("swing_roll.py", "reviewed_sector_inputs", dict(require=require))
+        snapshot = dict(asof="20261221", source_sha256="a"*64)
+        item = dict(code="000001", official=True, sector_evidence=True, source_url="https://example.org", basis="fixture", peer_coverage="VERIFIED_DATED_ROSTER", business_relationship_verified=True, multi_window_leading=True)
+        doc = dict(snapshot, schema="DOTS_DAILY_OFFICIAL_SECTOR_V1", trade_approved=False, delivery_authorized=False, rows=[item])
+        rows = {"000001": {}}
+        self.assertEqual(validate(doc, snapshot, rows), {"000001":15})
+        self.assertEqual(validate(dict(doc, rows=[dict(item, sector_evidence=False)]), snapshot, rows), {"000001":0})
+        self.assertEqual(validate(None, snapshot, rows), {})
+        for bad in [dict(doc, asof="20261218"), dict(doc, source_sha256="b"*64), dict(doc, rows=[item,item]), dict(doc, rows=[dict(item, business_relationship_verified=False)]), dict(doc, rows=[dict(item, multi_window_leading=False)])]:
+            with self.assertRaises(ValueError):
+                validate(bad, snapshot, rows)
+
     def test_all_eligible(self):
         review = load_function("swing_pool.py", "swing_review", dict(validate_window=lambda *a: None))
         rows = [dict(code=str(i), technical_rank=i if i<=5 else None, technical_blocks=[], excluded=False, evidence=dict(duplicate_clear=True), why=[], confirmed_entry=i>5, total=100-i) for i in range(1,10)]
