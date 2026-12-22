@@ -40,6 +40,12 @@ class Contract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(bad, snapshot, rows)
 
+    def test_krx_sector(self):
+        tree = ast.parse((ROOT / "swing_pool.py").read_text(encoding="utf-8"))
+        node = next(n for n in ast.walk(tree) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "sector_pts" for t in n.targets) and isinstance(n.value, ast.IfExp))
+        for windows, expected in [({"A":[True,True,False]},15), ({"A":[True,False,True]},0), ({"A":[False,True,True]},0), ({},None)]:
+            self.assertEqual(eval(compile(ast.Expression(node.value), "swing_pool.py", "eval"), {"c":"A","windows":windows}), expected)
+
     def test_all_eligible(self):
         review = load_function("swing_pool.py", "swing_review", dict(validate_window=lambda *a: None))
         rows = [dict(code=str(i), technical_rank=i if i<=5 else None, technical_blocks=[], excluded=False, evidence=dict(duplicate_clear=True), why=[], confirmed_entry=i>5, total=100-i) for i in range(1,10)]
