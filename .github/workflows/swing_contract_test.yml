@@ -16,5 +16,6 @@ jobs:
             /research/premarket/test_swing_contract.py
             /research/premarket/swing_pool.py
             /research/premarket/v3_daily_join.py
+            /research/premarket/swing_roll.py
           sparse-checkout-cone-mode: false
       - run: python3 research/premarket/test_swing_contract.py -v
