@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "SWING-latest 12/22 08:00~15:30 자동 수집·분석·Drive 저장 / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
+        description: "SWING-latest 거래일 08:00~15:30 전일 증분·분석·비공개 저장 / latest-C3 1차 검사 / SWING-20261218 시안 · 모두 발송 없음"
         type: choice
         required: true
         default: SWING-latest
@@ -156,15 +156,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          kst=$(TZ=Asia/Seoul date +%Y%m%d%H%M)
-          if [[ "$kst" < "202612220800" || "$kst" > "202612221529" ]]; then
-            echo "SWING 신규 자료 실행은 12월 22일 오전 8시부터 15시 30분 전까지 가능합니다." >> "$GITHUB_STEP_SUMMARY"
+          kst=$(TZ=Asia/Seoul date +%H%M)
+          if [[ "$kst" < "0800" || "$kst" > "1529" ]]; then
+            echo "SWING 신규 자료 실행은 거래일 오전 8시부터 15시 30분 전까지 가능합니다." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          api="repos/$GITHUB_REPOSITORY/actions/runs/50820540779"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/50931764604"
           gh api "$api" > old.json
-          jq -e '.head_sha=="4378b38b7b5023f37b9e23f2f2f7765f4a8fb8f0" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
-          echo "[최신 자료 확인 및 누락 내역](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50820540779)" >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.head_sha=="e6f2e050c13d693ef11b4be6839f0a48f6dfa3d2" and .event=="push" and .head_branch=="integration/v3-private-input-20261220" and .status=="completed"' old.json
+          echo "[SWING 비공개 분석 결과 확인](https://github.com/shdmfpsj-beep/krx-auto-scanner/actions/runs/50931764604)" >> "$GITHUB_STEP_SUMMARY"
           prev=$(jq .run_attempt old.json)
           gh api -X POST "$api/rerun"
 
