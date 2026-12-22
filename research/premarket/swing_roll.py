@@ -80,6 +80,28 @@ def verify_files(rows,inputs,dates,now,expected=None):
     require(len(ds)==len({t['code'] for t in ds}) and all(t['asof']==DAY and int(rows[t['code']]['TDD_CLSPRC'])==t['close'] for t in ds))
     return x
 
+def reviewed_sector_inputs(document, snapshot, rows):
+    """Accept only explicitly reviewed, current-session official sector inputs."""
+    if document is None:
+        return {}
+    require(document['schema']=='DOTS_DAILY_OFFICIAL_SECTOR_V1')
+    require(document['asof']==snapshot['asof'] and document['source_sha256']==snapshot['source_sha256'])
+    require(document['trade_approved'] is False and document['delivery_authorized'] is False)
+    from urllib.parse import urlsplit
+    result={}
+    for item in document['rows']:
+        c=item['code']
+        require(c in rows and c not in result)
+        require(item['official'] is True and type(item['sector_evidence']) is bool)
+        url=urlsplit(item['source_url'])
+        require(url.scheme=='https' and bool(url.hostname) and url.username is None and url.password is None)
+        require(isinstance(item['basis'],str) and bool(item['basis'].strip()))
+        require(item['peer_coverage']=='VERIFIED_DATED_ROSTER')
+        if item['sector_evidence']:
+            require(item['business_relationship_verified'] is True and item['multi_window_leading'] is True)
+        result[c]=15 if item['sector_evidence'] else 0
+    return result
+
 def standalone(prior,delta,baseline,inputs,now,chain=()):
     """Use the unmodified pool. Require separately sourced audit records for standalone data."""
     from swing_pool import pool
