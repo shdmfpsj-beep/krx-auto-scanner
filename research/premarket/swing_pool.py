@@ -9,7 +9,10 @@ from v3_swing import require
 from v3_select import proximity
 
 def industry(history,day):
-    if not history:return {}
+    if diagnostics is None:diagnostics={}
+    if not history:
+        diagnostics.update({c:['NO_HISTORY'] for c in codes})
+        return {}
     z=zipfile.ZipFile(io.BytesIO(history))
     out={}
     for m in ('KOSPI','KOSDAQ'):
@@ -19,7 +22,7 @@ def industry(history,day):
             out[code]=(t['업종명'],int(t['종가'].replace(',','')))
     return out
 
-def peer_windows(z,dates,history,codes):
+def peer_windows(z,dates,history,codes,diagnostics=None):
     """WORK sector_pulse, excluding issuer from both group and market."""
     from collections import defaultdict
     if not history:return {}
@@ -53,10 +56,15 @@ def peer_windows(z,dates,history,codes):
             basket.sort()
             for c in codes & values.keys():
                 ind,v,ch=values[c]
-                if not ind or identities.setdefault(c,(market,ind))!=(market,ind) or ch is None or v<=0:continue
+                reason = ('NO_INDUSTRY' if not ind else 'INDUSTRY_CHANGED' if identities.setdefault(c,(market,ind))!=(market,ind) else 'NO_CHANGE' if ch is None else 'NO_TURNOVER' if v<=0 else None)
+                if reason:
+                    diagnostics.setdefault(c,[]).append(reason)
+                    continue
                 group=groups[ind].copy()
                 group.remove(ch)
-                if len(group)<8 or total<=v:continue
+                if len(group)<8 or total<=v:
+                    diagnostics.setdefault(c,[]).append('PEERS_LT_8' if len(group)<8 else 'NO_MARKET_TURNOVER')
+                    continue
                 others=basket.copy()
                 others.remove(ch)
                 amt=totals[ind]-v
@@ -69,6 +77,8 @@ def peer_windows(z,dates,history,codes):
             return (sum(x[0] for x in now)>sum(x[0] for x in prior) and sum(x[1] for x in now)>0
                     and sum(x[2] for x in now)/n>=.55 and sum(x[3] for x in now)>sum(x[3] for x in prior))
         out[c]=[leading(n) for n in (5,10,20)]
+    for c in codes-out.keys():
+        diagnostics[c]=sorted(set(diagnostics.get(c,[])+['INCOMPLETE_40_SESSIONS']))
     return out
 
 def joins(z,day,dates,snapshot,quarter):
@@ -265,7 +275,8 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
                      active=all(snapshot.get(k) is True for k in ('regular_session_certified','duplicate_scope_verified','source_complete','signal_active')) and now<datetime.fromisoformat(snapshot['expiry']))
     attach=joins(z,day,manifest["session_dates"],snapshot,quarter or {})
     matches={c for c,x in tech.items() if x['pullback'] or x['early']}
-    windows=peer_windows(z,manifest['session_dates'][-40:],history,matches|set(evidence))
+    sector_diagnostics={}
+    windows=peer_windows(z,manifest['session_dates'][-40:],history,matches|set(evidence),sector_diagnostics)
     for c,r in evidence.items():
         if c in windows and r['points']['sector']==0 and r.get('sector_basis')=='DATED_PEER_NOT_LEADING':
             require(not all(windows[c][:2]))
@@ -298,7 +309,6 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
         link=attach(c)
         link['core_missing']=(context or {}).get('index',{}).get(c,{}).get('core_risk_reasons',[])
         why.extend(reassess(context,c,day,case,last,now,link))
-        sector_pts=old.get('points',{}).get('sector')
         # SWING: verified KRX industry roster is the approved issuer-industry link.
         sector_pts=(15 if all(windows[c][:2]) else 0) if c in windows else None
         if sector_pts is None:why.append('동종 비교 요건 미충족' if c not in windows and history else '섹터 점수 미확인')
@@ -309,7 +319,7 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
         parts=[chart,activity,strength,sector_pts,rr]
         total=sum(parts) if None not in parts and c in valid else None
         records.append(dict(evidence=link,code=c,name=name,sector=sector,market=m,kind=kind,close=last,low=lo,high=hi,stop=stop,r1=r1,
-            windows=windows.get(c),parts=parts,total=total,why=list(dict.fromkeys(why)),excluded=any(k in why for k in ['제약·바이오','가격 연속성·거래대금','20일 거래대금 미달','과열','기존 제외']),
+            windows=windows.get(c),sector_diagnostics=sector_diagnostics.get(c,[]),parts=parts,total=total,why=list(dict.fromkeys(why)),excluded=any(k in why for k in ['제약·바이오','가격 연속성·거래대금','20일 거래대금 미달','과열','기존 제외']),
             value=value,rvol=rv,rs=rs,state=state,bars=b))
     qualified=technical_rank(records,manifest['session_dates'],context)
     for r in records:
@@ -329,6 +339,8 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
                complete=sum(not r['excluded'] and r['total']!=None for r in records),top=len(selected))
     focus=[x['evidence'] for x in records if not x['excluded'] and x['state']=='ENTRY_READY']
     stats.update(duplicate_clear=sum(x['duplicate_clear'] is True for x in focus),corp=sum(bool(x['corp']) for x in focus),receipt=sum(bool(x['receipt']) for x in focus),window=sum(bool(x['expiry']) for x in focus))
+    scope=[r for r in records if not r['excluded']]
+    stats.update(sector_scope=len(scope),sector_covered=sum(r['windows'] is not None for r in scope),sector_coverage_pct=round(100*sum(r['windows'] is not None for r in scope)/len(scope),2) if scope else None)
     print('Swing pool',stats)
     return records,stats
 
