@@ -11,4 +11,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /research/premarket/test_swing_contract.py
+            /research/premarket/swing_pool.py
+            /research/premarket/v3_daily_join.py
+          sparse-checkout-cone-mode: false
       - run: python3 research/premarket/test_swing_contract.py -v
