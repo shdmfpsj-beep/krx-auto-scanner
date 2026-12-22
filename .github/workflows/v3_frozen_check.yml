@@ -33,7 +33,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 039323b7ff6fee1a1bda48d28884e3e738f42323
+          ref: e8b5320643ca272082363dfe1887a9bc2bf7417e
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -65,7 +65,7 @@ jobs:
           python -m pip install Pillow==11.3.0
           python -m pip install -q 'exchange-calendars>=4.12,<5' 'pandas<3'
       - name: Compile modified Python modules
-        run: python -m py_compile daily/research/premarket/swing_pool.py daily/research/premarket/swing_cards.py daily/research/premarket/swing_daily.py
+        run: python -m py_compile daily/research/premarket/swing_pool.py daily/research/premarket/swing_cards.py daily/research/premarket/swing_daily.py daily/research/premarket/swing_roll.py
       - name: Resolve previous XKRX session and local expiry
         run: |
           python -c "import exchange_calendars as xc; c=xc.get_calendar('XKRX');print(xc.__version__,c.last_session)"
