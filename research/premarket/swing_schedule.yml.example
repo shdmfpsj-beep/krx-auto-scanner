@@ -1,0 +1,33 @@
+# Review-only proposal. Do not install in .github/workflows until approval.
+name: SWING 08:35 KST approved integration dispatcher
+on:
+  schedule:
+    - cron: '35 23 * * 0-4'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: swing-scheduled-dispatch
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch only the approved protected integration commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: __APPROVED_INTEGRATION_COMMIT__
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          kst=$(TZ=Asia/Seoul date +%H%M)
+          [[ ! "$kst" < "0835" && "$kst" < "1530" ]] || exit 1
+          ref=integration/v3-private-input-20261220
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/branches/$ref" --jq .commit.sha)
+          test "$actual" = "$EXPECTED_SHA"
+          gh workflow run v3_frozen_check.yml --repo "$GITHUB_REPOSITORY" --ref "$ref" -f expected_sha="$EXPECTED_SHA"
+          echo "Dispatch accepted; verify the resulting integration run, not this dispatcher alone." >> "$GITHUB_STEP_SUMMARY"
