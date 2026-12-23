@@ -35,7 +35,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d6fc5280fbc2325e1add4fe81e1ff007357055fe
+          ref: 1bfb208963151f1eb2683d162c82f8f9db2657ff
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -89,8 +89,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py load
-      - name: Require saved session for analysis retry
-        run: test '${{ steps.cache.outputs.missing }}' = 'false'
       - name: Install isolated official adapter only if needed
         if: steps.cache.outputs.missing == 'true'
         run: |
