@@ -69,7 +69,14 @@ def window(now):
     require(ds[:2]==['20261218','20261221'] and ds[-1]==local.strftime('%Y%m%d') and len(ds)>=3)
     return ds[1:-1],ds[-1]
 def prepare():
-    days,trading=window(datetime.now(KST))
+    import exchange_calendars as xc
+    now=datetime.now(KST)
+    if not xc.get_calendar('XKRX').is_session(now.strftime('%Y-%m-%d')):
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('trading=false',file=f)
+        print('SWING non-trading day')
+        return
+    days,trading=window(now)
+    with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('trading=true',file=f)
     (root/'days.json').write_text(json.dumps(days))
     with open(os.environ['GITHUB_ENV'],'a') as f:
         print('SWING_SESSION='+days[-1],file=f)
