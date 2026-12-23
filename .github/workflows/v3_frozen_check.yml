@@ -1,16 +1,119 @@
 name: SWING daily private review
 on:
   workflow_dispatch:
-  push:
-    branches: [integration/v3-private-input-20261220]
-    paths: [.github/workflows/v3_frozen_check.yml]
+    inputs:
+      mode:
+        description: Validation is read-only; operate runs current approved session
+        required: true
+        type: choice
+        default: validation
+        options: [validation, operate]
+      expected_sha:
+        description: Approved integration commit
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
   group: private-swing-daily
   cancel-in-progress: false
 jobs:
+  dispatch_validation:
+    if: github.ref == 'refs/heads/integration/v3-private-input-20261220' && inputs.mode == 'validation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SWING_DELIVERY: "0"
+      SWING_ALLOW_NEW_SESSION: "0"
+    steps:
+      - name: Check approved integration ref before credential access
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: test "$GITHUB_SHA" = "$EXPECTED_SHA"
+      - name: Obtain short-lived Drive reader credentials
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Confirm exact private archive and accepted historical result
+        env:
+          DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
+        shell: python
+        run: |
+          import os,json,urllib.request,urllib.parse,hashlib
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          def read(path):
+              req=urllib.request.Request('https://www.googleapis.com/'+path,headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=35) as response:return response.read()
+          pins={'SWING_INPUTS_DAILY.zip':'189c2b0834ef7b83524affa0c59dbfb6aba276465a19e1e5a0d74d3690b2f111','SWING_RESULTS_DAILY.zip':'ed7b74391b640413e03a35a241dcb95f9c1bc101ec2269b3bb8c00b924458a94'}
+          def locate(name):
+              q=urllib.parse.urlencode(dict(q="trashed=false and name='"+name+"'",fields='nextPageToken,files(id,sha256Checksum)'))
+              listing=json.loads(read('drive/v3/files?'+q))
+              item,=listing['files']
+              assert not listing.get('nextPageToken')
+              assert hashlib.sha256(item['id'].encode()).hexdigest()==pins[name]
+              return item
+          import zipfile,io
+          for name in pins:locate(name)
+          item=locate('SWING_RESULTS_DAILY.zip')
+          raw=read('drive/v3/files/'+item['id']+'?alt=media')
+          assert hashlib.sha256(raw).hexdigest()==item['sha256Checksum']
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              prefix='validation/all-eligible-v2/51422568352/20261222/'
+              review=json.loads(z.read(prefix+'review.json'))
+              assert review['asof']=='20261222' and review['trade_approved'] is False and review['delivery_authorized'] is False and review['orders_enabled'] is False
+              assert len([k for k in z.namelist() if k.startswith(prefix) and k.endswith('.png')])==5
+          print('DISPATCH_READER_OK; prior accepted private result verified')
+      - name: Obtain short-lived Drive output credentials
+        id: store_drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Confirm writer ACL without writing or sending
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+        shell: python
+        run: |
+          import os,json,urllib.request,urllib.parse,hashlib
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          def read(path):
+              req=urllib.request.Request('https://www.googleapis.com/'+path,headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN']})
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=35) as response:return response.read()
+          pins={'SWING_INPUTS_DAILY.zip':'189c2b0834ef7b83524affa0c59dbfb6aba276465a19e1e5a0d74d3690b2f111','SWING_RESULTS_DAILY.zip':'ed7b74391b640413e03a35a241dcb95f9c1bc101ec2269b3bb8c00b924458a94'}
+          def locate(name):
+              q=urllib.parse.urlencode(dict(q="trashed=false and name='"+name+"'",fields='nextPageToken,files(id,sha256Checksum)'))
+              listing=json.loads(read('drive/v3/files?'+q))
+              item,=listing['files']
+              assert not listing.get('nextPageToken')
+              assert hashlib.sha256(item['id'].encode()).hexdigest()==pins[name]
+              return item
+          for name in pins:
+              item=locate(name)
+              m=json.loads(read('drive/v3/files/'+item['id']+'?fields=permissions(type,role,emailAddress),capabilities(canEdit)'))
+              assert m['capabilities']['canEdit'] and len(m['permissions'])==2
+              assert all(p['type']=='user' for p in m['permissions'])
+              assert any(p['role']=='owner' for p in m['permissions'])
+              assert any(p['role']=='writer' and p['emailAddress']=='v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com' for p in m['permissions'])
+          print('DISPATCH_WIF_OK; writer ACL confirmed; source fetch 0, archive writes 0, send 0')
   private:
+    if: github.ref == 'refs/heads/integration/v3-private-input-20261220' && inputs.mode == 'operate' && false
     runs-on: ubuntu-latest
     timeout-minutes: 14
     permissions:
@@ -23,6 +126,11 @@ jobs:
       SWING_DELIVERY: "1"
       SWING_ALLOW_NEW_SESSION: "1"
     steps:
+      - name: Check approved integration ref before credential access
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
@@ -35,7 +143,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b039146cfc8e2e0c1ac59a1f1b28de556bd666b2
+          ref: 4b978a90770c0587787dbb641e7384de62ae3deb
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -57,6 +165,7 @@ jobs:
             /research/premarket/work_krx_kind_20261214.json
             /research/premarket/private_evidence_bridge.py
             /research/premarket/swing_daily.py
+            /research/premarket/swing_recovery.py
       - name: Install private preview renderer
         run: |
           if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
@@ -69,10 +178,12 @@ jobs:
       - name: Compile modified Python modules
         run: python -m py_compile daily/research/premarket/swing_pool.py daily/research/premarket/swing_cards.py daily/research/premarket/swing_daily.py daily/research/premarket/swing_roll.py
       - name: Resolve previous XKRX session and local expiry
+        id: calendar
         run: |
           python -c "import exchange_calendars as xc; c=xc.get_calendar('XKRX');print(xc.__version__,c.last_session)"
           python daily/research/premarket/swing_daily.py prepare
       - name: Obtain short-lived Drive reader credentials
+        if: steps.calendar.outputs.trading == 'true'
         id: google
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
@@ -84,13 +195,14 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Verify private cache and detect missing session
+        if: steps.calendar.outputs.trading == 'true'
         id: cache
         env:
           GH_TOKEN: ${{ github.token }}
           DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py load
       - name: Install isolated official adapter only if needed
-        if: steps.cache.outputs.missing == 'true'
+        if: steps.calendar.outputs.trading == 'true' && steps.cache.outputs.missing == 'true'
         run: |
           python -m venv "$RUNNER_TEMP/krx-env" --system-site-packages
           "$RUNNER_TEMP/krx-env/bin/python" -m pip install --disable-pip-version-check -q pykrx==1.2.9
@@ -105,23 +217,25 @@ jobs:
           PY
       - name: Fetch only the absent session
         id: collect
-        if: steps.cache.outputs.missing == 'true'
+        if: steps.calendar.outputs.trading == 'true' && steps.cache.outputs.missing == 'true'
         env:
           KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
         run: '"$RUNNER_TEMP/krx-env/bin/python" daily/research/premarket/swing_daily.py collect'
       - name: Check public notices without sharing private selections
+        if: steps.calendar.outputs.trading == 'true'
         env:
           OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: python daily/research/premarket/swing_daily.py news
       - name: Review candidates and verify PNGs
+        if: steps.calendar.outputs.trading == 'true'
         id: review
         env:
           GH_TOKEN: ${{ github.token }}
         run: python daily/research/premarket/swing_daily.py analyze
       - name: Obtain short-lived Drive output credentials
-        if: always() && !cancelled() && (steps.review.outcome == 'success' || steps.collect.outcome == 'success')
+        if: always() && !cancelled() && steps.calendar.outputs.trading == 'true' && steps.cache.outcome == 'success' && (steps.review.outcome == 'success' || steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
         id: store_drive
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
@@ -133,13 +247,13 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Append to two restricted archives and verify hashes
-        if: always() && !cancelled() && steps.store_drive.outcome == 'success'
+        if: always() && !cancelled() && steps.calendar.outputs.trading == 'true' && steps.store_drive.outcome == 'success'
         env:
           DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py save
 
       - name: Deliver saved SWING decision once
-        if: success() && steps.review.outcome == 'success'
+        if: success() && steps.calendar.outputs.trading == 'true' && steps.review.outcome == 'success'
         env:
           DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
