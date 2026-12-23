@@ -1,0 +1,25 @@
+name: SWING V2 operations isolated regression
+on:
+  push:
+    branches: [research/swing-operations-v2-20261224]
+    paths: [.github/workflows/swing_operations_v2_test.yml, research/premarket/swing_recovery.py, research/premarket/swing_daily.py, research/premarket/test_swing_recovery.py, research/premarket/swing_operations_integration.yml.example]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          sparse-checkout: |
+            research/premarket/swing_recovery.py
+            research/premarket/swing_daily.py
+            research/premarket/test_swing_recovery.py
+            research/premarket/swing_operations_integration.yml.example
+      - run: python -m pip install -q 'exchange-calendars>=4.12,<5' 'pandas<3'
+      - run: |
+          python -m py_compile research/premarket/swing_daily.py research/premarket/swing_recovery.py
+          python research/premarket/test_swing_recovery.py
