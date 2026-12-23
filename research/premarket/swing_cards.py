@@ -155,8 +155,8 @@ def card(x,day,p):
     right(32,day[:4]+'.'+day[4:6]+'.'+day[6:]+'  종가',32,'white')
     t(45,142,x['name'],62,INK,True);right(143,f"{x['close']:,}원",60,INK,True)
     status,detail,avg,ratio,alerts,event=timing(x,day)
-    t(49,229,f"{x['code']}   ·   {x['kind']}   ·   {status}",32,SUB)
-    right(227,(f"기술 {x['technical_rank']}위" if x['technical_rank'] else "실전 선정")+f"    {x['total']:.2f}점",34,GREEN,True)
+    t(49,229,f"{x['code']}   ·   {x['kind']}",32,SUB)
+    right(227,(f"기술 {x['technical_rank']}위"+(' · 실전 후보' if x['selected'] else '') if x['technical_rank'] else "실전 선정")+f"    {x['total']:.2f}점",34,GREEN,True)
     def chart(data,ds,top,bot,week=False):
         d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
         t(68,top+30,('주봉   '+str(len(data))+'주'+(' · 진행 중' if datetime.strptime(day,'%Y%m%d').weekday()<4 else '')) if week else '일봉   60거래일',35,INK,True)
@@ -210,14 +210,14 @@ def card(x,day,p):
         for y,s,n,c,bold in [(1606,label,29,SUB,False),(1655,val,35,col,True),(1712,note,27,SUB,False)]:
             t(u+159,y,s,n,c,bold,'mt')
     t(48,1800,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
-    right(1800,f"손절 거리  {ratio:.2f} × ATR14" if ratio is not None else "ATR14 미확인",31)
-    t(48,1856,f"거래대금   20일 평균 {avg/1e8:,.1f}억    ·    직전 5일 대비 최근 5일 {x['trade_value_change']:+.1f}%",32,INK)
-    t(48,1912,'주의   '+'  ·  '.join(alerts) if alerts else '구간 미도달 시 PASS',31,RED,True)
+    t(48,1856,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {x['trade_value_change']:+.1f}%",32,INK)
+    risk_alerts=[v for v in alerts if v not in ('증빙 미확인','승인 보류')]
+    t(48,1912,'주의   '+'  ·  '.join(risk_alerts) if risk_alerts else '기술적 위험 경고 없음',31,RED,True)
     if event:t(48,1968,'공개 정보   '+event[0],31,INK)
     d.line((48,2026,1350,2026),'#dad7cf',2)
     until=x.get('signal_valid_until') or x['evidence']['expiry']
     t(48,2068,'기한   '+until[:16].replace('T',' ').replace('-','/'),30,SUB)
-    right(2068,'매수 승인 전   ·   추격 및 분할매수 금지',31,INK,True)
+    right(2068,'추격 및 분할매수 금지',31,INK,True)
     im.save(p)
 
 def preview(records,stats,day,root):
