@@ -1,0 +1,167 @@
+name: SWING operations V2 cached private acceptance (no send)
+on:
+  push:
+    branches: [integration/v3-private-input-20261220]
+    paths: [.github/workflows/swing_operations_v2_private_validation.yml]
+permissions:
+  contents: read
+concurrency:
+  group: private-swing-daily
+  cancel-in-progress: false
+jobs:
+  private:
+    if: github.ref == 'refs/heads/integration/v3-private-input-20261220'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
+      PYTHONDONTWRITEBYTECODE: "1"
+      SWING_VALIDATION: "1"
+      SWING_DELIVERY: "0"
+      SWING_ALLOW_NEW_SESSION: "0"
+      SWING_SESSION: "20261222"
+      SWING_TRADING: "20261223"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/dots_v3_pattern_gaps_20261218.json
+            /research/premarket/ultimate_v3_confirmed_score.py
+            /research/premarket/v3_confirmed_weight_intake.py
+            /research/premarket/stage_v3_sector.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4b978a90770c0587787dbb641e7384de62ae3deb
+          path: daily
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/v3_daily_join.py
+            /research/premarket/v3_operating.py
+            /research/premarket/v3_select.py
+            /research/premarket/v3_swing.py
+            /research/premarket/v3_market_scan.py
+            /research/premarket/swing_pool.py
+            /research/premarket/swing_cards.py
+            /research/premarket/swing_roll.py
+            /research/premarket/swing_official.py
+            /scripts/c3_source_archive.py
+            /scripts/c3_nextgen_structure.py
+            /scripts/c3_nextgen_logic.py
+            /scripts/c3_nextgen_engine.py
+            /scripts/c3_nextgen_price.py
+            /research/premarket/work_krx_kind_20261214.json
+            /research/premarket/private_evidence_bridge.py
+            /research/premarket/swing_daily.py
+            /research/premarket/swing_recovery.py
+      - name: Install private preview renderer
+        run: |
+          if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15)
+            sudo apt-get "${opts[@]}" update -qq
+            sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
+          fi
+          python -m pip install Pillow==11.3.0 requests
+          python -m pip install -q 'exchange-calendars>=4.12,<5' 'pandas<3'
+      - name: Compile modified Python modules
+        run: python -m py_compile daily/research/premarket/swing_pool.py daily/research/premarket/swing_cards.py daily/research/premarket/swing_daily.py daily/research/premarket/swing_roll.py daily/research/premarket/swing_recovery.py
+      - name: Resolve fixed historical acceptance window
+        shell: python
+        run: |
+          import swing_daily as d
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          KST=ZoneInfo('Asia/Seoul')
+          class ReplayClock(datetime):
+              @classmethod
+              def now(cls,tz=None):
+                  t=datetime(2026,12,23,8,35,tzinfo=KST)
+                  return t.astimezone(tz) if tz else t.replace(tzinfo=None)
+          d.datetime=ReplayClock
+          d.prepare()
+          assert d.DAY=='20261222'
+          print('Historical replay clock; no current market signal')
+      - name: Obtain short-lived Drive reader credentials
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Verify cached inputs and original private result member hashes
+        id: cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
+        shell: python
+        run: |
+          import swing_daily as d
+          d.load_inputs()
+          assert (d.root/'missing-days.json').read_text()=='[]', 'CACHE_REQUIRED'
+          old=d.unpack(d.read('SWING_RESULTS_DAILY.zip'))
+          assert '20261222/review.json' in old
+          (d.root/'old-results-hashes.json').write_text(d.json.dumps({k:d.sha(v) for k,v in old.items()}))
+          print('Existing private result member count',len(old))
+      - name: Analyze cached historical input and verify result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import swing_daily as d
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          KST=ZoneInfo('Asia/Seoul')
+          class ReplayClock(datetime):
+              @classmethod
+              def now(cls,tz=None):
+                  t=datetime(2026,12,23,8,35,tzinfo=KST)
+                  return t.astimezone(tz) if tz else t.replace(tzinfo=None)
+          d.datetime=ReplayClock
+          assert not (d.root/'delta.zip').exists()
+          d.analyze()
+          result=d.unpack((d.root/'result.zip').read_bytes())
+          review=d.json.loads(result['20261222/review.json'])
+          assert review['asof']=='20261222' and review['orders_enabled'] is False and review['trade_approved'] is False and review['delivery_authorized'] is False
+          png=[b for k,b in result.items() if k.endswith('.png')]
+          assert len(png)==len(result)-1 and all(b.startswith(b'\x89PNG\r\n\x1a\n') for b in png)
+          print('V2 cached acceptance candidates',review['stats']['technical_eligible'],review['stats']['technical_top'],review['stats']['top'],'PNG',len(png))
+      - name: Obtain short-lived Drive output credentials
+        id: store_drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Save only validation namespace and verify all prior members
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+        shell: python
+        run: |
+          import swing_daily as d
+          import os
+          assert os.environ['SWING_VALIDATION']=='1' and os.environ['SWING_DELIVERY']=='0' and os.environ['SWING_ALLOW_NEW_SESSION']=='0'
+          assert not (d.root/'delta.zip').exists()
+          d.save()
+          saved=d.unpack(d.read('SWING_RESULTS_DAILY.zip'))
+          prior=d.json.loads((d.root/'old-results-hashes.json').read_text())
+          assert all(k in saved and d.sha(saved[k])==v for k,v in prior.items())
+          prefix='validation/all-eligible-v2/'+os.environ['GITHUB_RUN_ID']+'/'
+          new=d.unpack((d.root/'result.zip').read_bytes())
+          assert all(saved[prefix+k]==v for k,v in new.items())
+          assert set(saved)==set(prior)|{prefix+k for k in new}
+          print('PRIVATE_ACCEPTANCE_OK; prior members',len(prior),'new members',len(new),'source fetch 0; send 0')
