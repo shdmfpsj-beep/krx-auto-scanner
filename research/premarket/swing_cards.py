@@ -146,7 +146,7 @@ def card(x,day,p):
     if dates[-1]!=day:raise ValueError('date mismatch')
     older=x.get('earlier',[])
     wd,w=weekly([d for d,_ in older]+dates,[v for _,v in older]+b)
-    im=Image.new('RGB',(1400,2160),'#faf9f5');d=ImageDraw.Draw(im)
+    im=Image.new('RGB',(1400,2026),'#faf9f5');d=ImageDraw.Draw(im)
     def t(a,y,s,n=32,c=INK,bold=False,anchor='lt'):
         limit=(a-40 if anchor=='rt' else 2*min(a-40,1360-a) if anchor=='mt' else 1360-a)
         while n>22 and d.textlength(s,font=font(n,bold))>limit:n-=1
@@ -159,7 +159,7 @@ def card(x,day,p):
     t(45,142,x['name'],62,INK,True);right(143,f"{x['close']:,}원",60,INK,True)
     status,detail,avg,ratio,alerts,event=timing(x,day)
     t(49,229,f"{x['code']}   ·   {x['kind']}",32,SUB)
-    right(227,(f"기술 {x['technical_rank']}위"+(' · 실전 후보' if x['selected'] else '') if x['technical_rank'] else "실전 선정")+f"    {x['total']:.2f}점",34,GREEN,True)
+    right(227,(f"기술 {x['technical_rank']}위"+(' · 실전 후보' if x['selected'] else '') if x['technical_rank'] else "실전 선정")+f" · 100점 만점에 {x['total']:.2f}점",34,GREEN,True)
     def chart(data,ds,top,bot,week=False):
         d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
         t(68,top+30,('주봉   '+str(len(data))+'주'+(' · 진행 중' if datetime.strptime(day,'%Y%m%d').weekday()<4 else '')) if week else '일봉   60거래일',35,INK,True)
@@ -217,16 +217,12 @@ def card(x,day,p):
         u=48+i*264
         value=x['parts'][i]
         t(u,1710,label,28,SUB)
-        t(u,1750,('미확인' if value is None else f'{value:.2f}/{cap}'),30,INK,True)
+        t(u,1750,('미확인' if value is None else f'{cap}점 만점에 {value:.2f}점'),30,INK,True)
     t(48,1800,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
     t(48,1856,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {x['trade_value_change']:+.1f}%",32,INK)
     risk_alerts=[v for v in alerts if v not in ('증빙 미확인','승인 보류')]
     t(48,1912,'주의   '+'  ·  '.join(risk_alerts) if risk_alerts else '기술적 위험 경고 없음',31,RED,True)
     if event:t(48,1968,'공개 정보   '+event[0],31,INK)
-    d.line((48,2026,1350,2026),'#dad7cf',2)
-    until=x.get('signal_valid_until') or x['evidence']['expiry']
-    t(48,2068,'기한   '+until[:16].replace('T',' ').replace('-','/'),30,SUB)
-    right(2068,'추격 및 분할매수 금지',31,INK,True)
     im.save(p)
 
 def preview(records,stats,day,root):
