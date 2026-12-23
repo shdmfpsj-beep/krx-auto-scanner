@@ -1,0 +1,29 @@
+name: SWING V2 08:35 dispatcher
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/swing_v2_dispatch.yml]
+permissions: {}
+concurrency:
+  group: swing-scheduled-dispatch
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch exact approved integration ref in read-only validation mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: d4b1763163fa9bb2c8f35a351a3e87da065756d7
+        run: |
+          set -euo pipefail
+          ref=integration/v3-private-input-20261220
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/branches/$ref" --jq .commit.sha)
+          test "$actual" = "$EXPECTED_SHA"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/v3_frozen_check.yml/dispatches" -f ref="$ref" -f 'inputs[mode]=validation' -f "inputs[expected_sha]=$EXPECTED_SHA"
+          echo "Validation dispatch accepted; confirm integration-run result separately." >> "$GITHUB_STEP_SUMMARY"
