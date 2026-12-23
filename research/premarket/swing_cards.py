@@ -148,6 +148,9 @@ def card(x,day,p):
     wd,w=weekly([d for d,_ in older]+dates,[v for _,v in older]+b)
     im=Image.new('RGB',(1400,2160),'#faf9f5');d=ImageDraw.Draw(im)
     def t(a,y,s,n=32,c=INK,bold=False,anchor='lt'):
+        limit=(a-40 if anchor=='rt' else 2*min(a-40,1360-a) if anchor=='mt' else 1360-a)
+        while n>22 and d.textlength(s,font=font(n,bold))>limit:n-=1
+        while len(s)>1 and d.textlength(s,font=font(n,bold))>limit:s=s[:-2]+'…'
         d.text((a,y),s,font=font(n,bold),fill=c,anchor=anchor)
     def right(y,s,n=32,c=SUB,b=False,a=1344):t(a,y,s,n,c,b,'rt')
     d.rectangle((0,0,1400,99),fill=INK);d.rectangle((0,96,1400,100),fill=GOLD)
@@ -196,19 +199,25 @@ def card(x,day,p):
         for j in range(6):
             i=round(j*(len(data)-1)/5);s=ds[i]
             t(px(i),h+21,s[4:6]+'/'+s[6:],24,SUB,False,'mt')
-    chart(b,dates,310,1030)
-    chart(w,wd,1054,1460,True)
-    t(48,1504,'매매 참고 가격',37,INK,True)
-    right(1506,'구간 상단 기준',29)
+    t(48,290,'매매 참고 가격',37,INK,True)
+    right(292,'구간 상단 기준',29)
     boxes=[('매수 관찰 범위',f"{x['low']:,} ~ {x['high']:,}",'미도달 PASS',GREEN),('구조손절',f"{x['stop']:,}",f"위험 {x['risk_pct']:.2f}%",RED)]
     for i,v in enumerate(x['targets']):
         boxes.append((str(i+1)+'차 저항'+(' (참고)' if i==0 and 'NO_CONFIRMED_R1' in x['native_notes'] else ''),f"{v['price']:,}" if v else '미확인',f"+{v['upside_pct']:.2f}%  ·  {v['reward_risk']:.2f}배" if v else '',[GOLD,PURPLE][i]))
     for i,(label,val,note,col) in enumerate(boxes):
         u=42+332*i
-        d.rounded_rectangle((u,1572,u+318,1762),12,'white','#dbdcd7',2)
-        d.line((u+9,1578,u+309,1578),col,6)
-        for y,s,n,c,bold in [(1606,label,29,SUB,False),(1655,val,35,col,True),(1712,note,27,SUB,False)]:
+        d.rounded_rectangle((u,350,u+318,540),12,'white','#dbdcd7',2)
+        d.line((u+9,356,u+309,1578),col,6)
+        for y,s,n,c,bold in [(384,label,29,SUB,False),(433,val,35,col,True),(490,note,27,SUB,False)]:
             t(u+159,y,s,n,c,bold,'mt')
+    chart(b,dates,570,1240)
+    chart(w,wd,1260,1640,True)
+    t(48,1665,'항목별 평가',32,INK,True)
+    for i,(label,cap) in enumerate(zip(('차트·매수','거래량·대금','상대강도','섹터','상승여력'),(40,20,15,15,10))):
+        u=48+i*264
+        value=x['parts'][i]
+        t(u,1710,label,28,SUB)
+        t(u,1750,('미확인' if value is None else f'{value:.2f}/{cap}'),30,INK,True)
     t(48,1800,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
     t(48,1856,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {x['trade_value_change']:+.1f}%",32,INK)
     risk_alerts=[v for v in alerts if v not in ('증빙 미확인','승인 보류')]
