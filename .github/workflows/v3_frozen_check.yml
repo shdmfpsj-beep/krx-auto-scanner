@@ -112,18 +112,16 @@ jobs:
           KRX_PW: ${{ secrets.KRX_PW }}
         run: '"$RUNNER_TEMP/krx-env/bin/python" daily/research/premarket/swing_daily.py collect'
       - name: Check public notices without sharing private selections
-        if: false
         env:
           OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
         run: python daily/research/premarket/swing_daily.py news
       - name: Review candidates and verify PNGs
-        if: false
         id: review
         env:
           GH_TOKEN: ${{ github.token }}
         run: python daily/research/premarket/swing_daily.py analyze
       - name: Obtain short-lived Drive output credentials
-        if: success() && steps.cache.outputs.missing == 'false'
+        if: always() && !cancelled() && (steps.review.outcome == 'success' || steps.collect.outcome == 'success')
         id: store_drive
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
@@ -135,13 +133,13 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Append to two restricted archives and verify hashes
-        if: false
+        if: always() && !cancelled() && steps.store_drive.outcome == 'success'
         env:
           DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py save
 
       - name: Deliver saved SWING decision once
-        if: success() && steps.store_drive.outcome == 'success'
+        if: success() && steps.review.outcome == 'success'
         env:
           DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
