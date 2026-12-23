@@ -90,7 +90,9 @@ def load_inputs():
     days=json.loads((root/'days.json').read_bytes())
     require(DAY==days[-1])
     for day in days[:-1]:
-        require(all(k in data for k in names(day)))
+        if not all(k in data for k in names(day)):
+            print('SWING missing historical session',day)
+            raise ValueError('HISTORICAL_SESSION_MISSING')
     flags=[k in data for k in names(DAY)]
     require(all(flags) or not any(flags))
     (root/'cache.zip').write_bytes(zipped(data))
@@ -208,8 +210,12 @@ def deliver():
         if os.environ.get('SWING_RECONCILED_RETRY')==DAY and json.loads(saved.get(prefix+'outcome.json',b'{}')).get('status')=='REVIEW_REQUIRED_NO_AUTOMATIC_RESEND':
             prefix+='reconciled-retry/'
         if prefix+'claim.json' in saved:
-            print('SWING delivery DUPLICATE_BLOCKED')
-            return
+            receipt=json.loads(saved.get(prefix+'outcome.json',b'{}'))
+            if receipt.get('status')=='DELIVERED':
+                print('SWING delivery ALREADY_DELIVERED')
+                return
+            print('SWING delivery REVIEW_REQUIRED: existing claim without confirmed delivery')
+            raise ValueError('DELIVERY_RECONCILIATION_REQUIRED')
     def api(method,payload,files=None):
         import requests
         response=requests.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(10,65),allow_redirects=False)
