@@ -101,6 +101,44 @@ class Recovery(unittest.TestCase):
             ns.update(append=lambda idx,old,extra:saved.append((idx,unpack(old),extra)))
             fn('save',ns)()
             self.assertEqual(saved,[(0,self.old,{**self.old,**triplet(self.days[1])})])
+    def test_actual_delivery_claim_blocks_second_send(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from hashlib import sha256
+        import sys
+        day='20261223';chat='-100123456789';kst=ZoneInfo('Asia/Seoul')
+        review=dict(asof=day,expiry='2026-12-24T15:30:00+09:00',orders_enabled=False,trade_approved=False,
+                    candidates=[],stats=dict(top=0,technical_top=0))
+        encoded=lambda x:json.dumps(x).encode()
+        for scenario in ('confirmed','timeout','reject'):
+            saved={day+'/review.json':encoded(review)}
+            calls=[]
+            def read(_):return zipped(saved)
+            def append(idx,old,extra):
+                self.assertEqual(unpack(old),saved)
+                self.assertFalse(set(saved)&set(extra))
+                saved.update(extra)
+            def post(url,**kwargs):
+                method=url.rsplit('/',1)[-1];calls.append(method)
+                if method=='getChat':obj=dict(ok=True,result=dict(id=int(chat),type='group',title='강현AI'))
+                elif scenario=='confirmed':obj=dict(ok=True,result=dict(chat=dict(id=int(chat)),message_id=7))
+                elif scenario=='timeout':raise TimeoutError()
+                else:obj=dict(ok=False,description='Bad Request')
+                return SimpleNamespace(status_code=200 if obj['ok'] else 400,json=lambda:obj)
+            clock=SimpleNamespace(now=lambda _:datetime(2026,12,24,8,35,tzinfo=kst),fromisoformat=datetime.fromisoformat)
+            context=dict(DAY=day,pins={'in':1,'out':2},read=read,append=append,unpack=unpack,json=json,
+                         os=os,re=__import__('re'),require=require,sha=lambda b:sha256(b).hexdigest(),
+                         datetime=clock,KST=kst,official=SimpleNamespace(guard=lambda _:None,encoded=encoded))
+            with patch.dict(os.environ,{'SWING_DELIVERY':'1','SWING_RECONCILED_RETRY':'','TELEGRAM_BOT_TOKEN':'FAKE','TELEGRAM_CHAT_ID':chat}),patch.dict(sys.modules,{'requests':SimpleNamespace(post=post)}):
+                run=fn('deliver',context)
+                if scenario=='confirmed':
+                    run();run()
+                else:
+                    with self.assertRaises(ValueError):run()
+                    with self.assertRaisesRegex(ValueError,'DELIVERY_RECONCILIATION_REQUIRED'):run()
+            self.assertEqual(calls,['getChat','sendMessage'])
+            outcome=next(json.loads(v) for k,v in saved.items() if k.endswith('outcome.json'))
+            self.assertEqual(outcome['status'],'DELIVERED' if scenario=='confirmed' else 'REVIEW_REQUIRED_NO_AUTOMATIC_RESEND')
     def test_year_end_calendar(self):
         try:
             import exchange_calendars as xc
