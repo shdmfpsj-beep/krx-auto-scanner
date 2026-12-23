@@ -146,7 +146,7 @@ def card(x,day,p):
     if dates[-1]!=day:raise ValueError('date mismatch')
     older=x.get('earlier',[])
     wd,w=weekly([d for d,_ in older]+dates,[v for _,v in older]+b)
-    im=Image.new('RGB',(1400,2026),'#faf9f5');d=ImageDraw.Draw(im)
+    im=Image.new('RGB',(1400,2040),'#faf9f5');d=ImageDraw.Draw(im)
     def t(a,y,s,n=32,c=INK,bold=False,anchor='lt'):
         limit=(a-40 if anchor=='rt' else 2*min(a-40,1360-a) if anchor=='mt' else 1360-a)
         while n>22 and d.textlength(s,font=font(n,bold))>limit:n-=1
@@ -217,12 +217,13 @@ def card(x,day,p):
         u=48+i*264
         value=x['parts'][i]
         t(u,1710,label,28,SUB)
-        t(u,1750,('미확인' if value is None else f'{cap}점 만점에 {value:.2f}점'),30,INK,True)
-    t(48,1800,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
-    t(48,1856,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {x['trade_value_change']:+.1f}%",32,INK)
+        t(u,1744,f'{cap}점 만점',26,SUB)
+        t(u,1777,('미확인' if value is None else f'{value:.2f}점'),32,INK,True)
+    t(48,1830,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
+    t(48,1880,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {x['trade_value_change']:+.1f}%",32,INK)
     risk_alerts=[v for v in alerts if v not in ('증빙 미확인','승인 보류')]
-    t(48,1912,'주의   '+'  ·  '.join(risk_alerts) if risk_alerts else '기술적 위험 경고 없음',31,RED,True)
-    if event:t(48,1968,'공개 정보   '+event[0],31,INK)
+    t(48,1930,'주의   '+'  ·  '.join(risk_alerts) if risk_alerts else '기술적 위험 경고 없음',31,RED,True)
+    if event:t(48,1980,'공개 정보   '+event[0],31,INK)
     im.save(p)
 
 def preview(records,stats,day,root):
