@@ -1,8 +1,15 @@
 name: SWING V2 08:35 dispatcher
 on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/swing_v2_dispatch.yml]
+  schedule:
+    - cron: '35 23 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Validation is read-only; operate runs current approved session and sends eligible cards
+        type: choice
+        required: true
+        default: validation
+        options: [validation, operate]
 permissions: {}
 concurrency:
   group: swing-scheduled-dispatch
@@ -16,14 +23,25 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Dispatch exact approved integration ref in read-only validation mode
+      - name: Dispatch only approved integration commit
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: 79d85bfa20d84bf336d880ab67af758be5c81710
+          EXPECTED_SHA: e6a721aa654c9bd4c80d03f2c61ff2af7f5ec1a7
+          REQUESTED_MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            mode=operate
+          else
+            mode="$REQUESTED_MODE"
+          fi
+          case "$mode" in validation|operate) ;; *) exit 1;; esac
+          if [ "$mode" = operate ]; then
+            kst=$(TZ=Asia/Seoul date +%H%M)
+            [[ ! "$kst" < "0835" && "$kst" < "1530" ]] || { echo "Outside approved KST time window; nothing dispatched"; exit 1; }
+          fi
           ref=integration/v3-private-input-20261220
           actual=$(gh api "repos/$GITHUB_REPOSITORY/branches/$ref" --jq .commit.sha)
           test "$actual" = "$EXPECTED_SHA"
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/v3_frozen_check.yml/dispatches" -f ref="$ref" -f 'inputs[mode]=validation' -f "inputs[expected_sha]=$EXPECTED_SHA"
-          echo "Validation dispatch accepted; confirm integration-run result separately." >> "$GITHUB_STEP_SUMMARY"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/v3_frozen_check.yml/dispatches" -f ref="$ref" -f "inputs[mode]=$mode" -f "inputs[expected_sha]=$EXPECTED_SHA"
+          echo "SWING $mode dispatched. The integration workflow must be checked separately for the analysis and delivery outcome." >> "$GITHUB_STEP_SUMMARY"
