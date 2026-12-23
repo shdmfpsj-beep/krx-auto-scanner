@@ -1,11 +1,29 @@
-name: SWING V2 08:35 dispatcher (inactive)
+name: SWING V2 08:35 dispatcher
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/swing_v2_dispatch.yml]
 permissions: {}
+concurrency:
+  group: swing-scheduled-dispatch
+  cancel-in-progress: false
 jobs:
-  inactive:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
     steps:
-      - run: |
-          echo "Automatic activation blocked pending WIF verification; no data collection or delivery."
+      - name: Dispatch exact approved integration ref in read-only validation mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: 79d85bfa20d84bf336d880ab67af758be5c81710
+        run: |
+          set -euo pipefail
+          ref=integration/v3-private-input-20261220
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/branches/$ref" --jq .commit.sha)
+          test "$actual" = "$EXPECTED_SHA"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/v3_frozen_check.yml/dispatches" -f ref="$ref" -f 'inputs[mode]=validation' -f "inputs[expected_sha]=$EXPECTED_SHA"
+          echo "Validation dispatch accepted; confirm integration-run result separately." >> "$GITHUB_STEP_SUMMARY"
