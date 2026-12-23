@@ -227,7 +227,7 @@ def deliver():
     append(1,old,{prefix+'claim.json':official.encoded(claim)})
     try:
         if not photos:
-            messages=[api('sendMessage',{'chat_id':chat,'text':DAY+' 기준 강현AI PRO SWING\\nCASH · 실전 후보 0종목\\n기술적 TOP '+str(review['stats']['technical_top'])+'종목 · 진입 조건 충족 대기'})]
+            messages=[api('sendMessage',{'chat_id':chat,'text':DAY+' 기준 강현AI PRO SWING\nCASH · 실전 후보 0종목\n기술적 TOP '+str(review['stats']['technical_top'])+'종목 · 진입 조건 충족 대기'})]
         elif len(photos)==1:
             messages=[api('sendPhoto',{'chat_id':chat},[('photo',('swing.png',photos[0],'image/png'))])]
         else:
