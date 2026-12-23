@@ -205,14 +205,18 @@ def deliver():
     require(bool(token) and re.fullmatch(r'-?[0-9]{4,20}',chat))
     prefix='delivery/swing-charts/'+DAY+'-'+sha(chat.encode())[:16]+'/'
     if prefix+'claim.json' in saved:
-        print('SWING delivery DUPLICATE_BLOCKED')
-        return
+        if os.environ.get('SWING_RECONCILED_RETRY')==DAY and json.loads(saved.get(prefix+'outcome.json',b'{}')).get('status')=='REVIEW_REQUIRED_NO_AUTOMATIC_RESEND':
+            prefix+='reconciled-retry/'
+        if prefix+'claim.json' in saved:
+            print('SWING delivery DUPLICATE_BLOCKED')
+            return
     def api(method,payload,files=None):
         import requests
         response=requests.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(10,65),allow_redirects=False)
-        require(response.status_code==200)
         obj=response.json()
-        require(obj.get('ok') is True)
+        if response.status_code!=200 or obj.get('ok') is not True:
+            print('Telegram rejected',method,response.status_code,str(obj.get('description',''))[:200])
+            raise ValueError('TELEGRAM_API_REJECTED')
         return obj['result']
     group=api('getChat',{'chat_id':chat})
     require(str(group['id'])==chat and group['type'] in ('group','supergroup') and ''.join(unicodedata.normalize('NFKC',group['title']).split())=='강현AI')
