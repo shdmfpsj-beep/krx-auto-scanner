@@ -207,7 +207,7 @@ def card(x,day,p):
     for i,(label,val,note,col) in enumerate(boxes):
         u=42+332*i
         d.rounded_rectangle((u,350,u+318,540),12,'white','#dbdcd7',2)
-        d.line((u+9,356,u+309,1578),col,6)
+        d.line((u+9,356,u+309,356),col,6)
         for y,s,n,c,bold in [(384,label,29,SUB,False),(433,val,35,col,True),(490,note,27,SUB,False)]:
             t(u+159,y,s,n,c,bold,'mt')
     chart(b,dates,570,1240)
@@ -219,8 +219,8 @@ def card(x,day,p):
         t(u,1710,label,28,SUB)
         t(u,1744,f'{cap}점 만점',26,SUB)
         t(u,1777,('미확인' if value is None else f'{value:.2f}점'),32,INK,True)
-    t(48,1830,detail+('  ·  가격 압축' if x['compressed'] else ''),32,INK,True)
-    t(48,1880,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {x['trade_value_change']:+.1f}%",32,INK)
+    t(48,1830,detail+('  ·  가격 압축' if x.get('compressed',False) else ''),32,INK,True)
+    t(48,1880,f"거래대금 20일 평균 {avg/1e8:,.1f}억 · 최근 5일 변화 {(100*(sum(v[2] for v in b[-5:])/sum(v[2] for v in b[-10:-5])-1) if sum(v[2] for v in b[-10:-5]) else 0):+.1f}%",32,INK)
     risk_alerts=[v for v in alerts if v not in ('증빙 미확인','승인 보류')]
     t(48,1930,'주의   '+'  ·  '.join(risk_alerts) if risk_alerts else '기술적 위험 경고 없음',31,RED,True)
     if event:t(48,1980,'공개 정보   '+event[0],31,INK)
