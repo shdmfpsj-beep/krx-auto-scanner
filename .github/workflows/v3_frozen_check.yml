@@ -20,7 +20,7 @@ jobs:
     env:
       PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
       PYTHONDONTWRITEBYTECODE: "1"
-      SWING_VALIDATION: "1"
+      SWING_DELIVERY: "1"
       SWING_ALLOW_NEW_SESSION: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -35,7 +35,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 1bfb208963151f1eb2683d162c82f8f9db2657ff
+          ref: 3426b0349e0d0bdabb3bef32db1031336b8355f3
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -64,7 +64,7 @@ jobs:
             sudo apt-get "${opts[@]}" update -qq
             sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
           fi
-          python -m pip install Pillow==11.3.0
+          python -m pip install Pillow==11.3.0 requests
           python -m pip install -q 'exchange-calendars>=4.12,<5' 'pandas<3'
       - name: Compile modified Python modules
         run: python -m py_compile daily/research/premarket/swing_pool.py daily/research/premarket/swing_cards.py daily/research/premarket/swing_daily.py daily/research/premarket/swing_roll.py
@@ -129,7 +129,7 @@ jobs:
           service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/drive
-          access_token_lifetime: 120s
+          access_token_lifetime: 300s
           create_credentials_file: false
           export_environment_variables: false
       - name: Append to two restricted archives and verify hashes
@@ -137,5 +137,13 @@ jobs:
         env:
           DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
         run: python daily/research/premarket/swing_daily.py save
+
+      - name: Deliver saved SWING decision once
+        if: success() && steps.review.outcome == 'success'
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python daily/research/premarket/swing_daily.py deliver
 
 # Authorized push validation for 20261222 session; preserve existing WIF policy.
