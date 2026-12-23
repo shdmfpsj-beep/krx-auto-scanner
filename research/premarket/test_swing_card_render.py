@@ -18,4 +18,6 @@ with tempfile.TemporaryDirectory() as tmp:
     with Image.open(p) as im:
         assert im.size==(1400,2040)
         im.verify()
+    import shutil
+    shutil.copyfile(p,'SWING_SYNTHETIC_PREVIEW.png')
 print('Synthetic renderer smoke test passed')
