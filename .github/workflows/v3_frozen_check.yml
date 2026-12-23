@@ -113,7 +113,7 @@ jobs:
               assert any(p['role']=='writer' and p['emailAddress']=='v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com' for p in m['permissions'])
           print('DISPATCH_WIF_OK; writer ACL confirmed; source fetch 0, archive writes 0, send 0')
   private:
-    if: github.ref == 'refs/heads/integration/v3-private-input-20261220' && inputs.mode == 'operate' && false
+    if: github.ref == 'refs/heads/integration/v3-private-input-20261220' && inputs.mode == 'operate'
     runs-on: ubuntu-latest
     timeout-minutes: 14
     permissions:
