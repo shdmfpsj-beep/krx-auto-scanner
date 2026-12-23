@@ -181,16 +181,21 @@ def swing_review(records, context, now):
         if r['technical_blocks'] or r['excluded']:
             continue
         if not context or not context['verified'] or not context['active']:
+            r['formal_gate']='CONTEXT_INACTIVE'
             continue
         link = r['evidence']
         src = context['index'].get(r['code'])
         if validate_window(link, src, now) or link['duplicate_clear'] is not True:
+            r['formal_gate']='WINDOW_OR_DUPLICATE'
             continue
         if set(r['why']) - {'기업 심사 자료 미확인', '핵심 증빙 미확인'}:
+            r['formal_gate']='OTHER_WARNING'
             continue
         if not r.get('confirmed_entry'):
+            r['formal_gate']='ENTRY_UNCONFIRMED'
             r['why'].append('패턴 진입 또는 1차 저항 미확정')
             continue
+        r['formal_gate']='PASSED'
         result.append(r)
     return sorted(result, key=lambda r: (-r['total'], r['code']))[:5]
 
@@ -341,6 +346,7 @@ def pool(archive,tech,day,history=None,scored=None,snapshot=None,now=None,quarte
     stats.update(duplicate_clear=sum(x['duplicate_clear'] is True for x in focus),corp=sum(bool(x['corp']) for x in focus),receipt=sum(bool(x['receipt']) for x in focus),window=sum(bool(x['expiry']) for x in focus))
     scope=[r for r in records if not r['excluded']]
     stats.update(sector_scope=len(scope),sector_covered=sum(r['windows'] is not None for r in scope),sector_coverage_pct=round(100*sum(r['windows'] is not None for r in scope)/len(scope),2) if scope else None)
+    stats.update(formal_gates=dict(Counter(r.get('formal_gate','UNRECORDED') for r in records if not r['technical_blocks'] and not r['excluded'])),sector_points={str(p):sum(r['parts'][3]==p for r in scope) for p in (15,0,None)},sector_missing_reasons=dict(Counter(reason for r in scope if r['windows'] is None for reason in r['sector_diagnostics'])))
     print('Swing pool',stats)
     return records,stats
 
