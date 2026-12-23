@@ -1,0 +1,166 @@
+name: SWING daily private review
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Approved integration commit for scheduled execution
+        required: false
+        type: string
+  push:
+    branches: [integration/v3-private-input-20261220]
+    paths: [.github/workflows/v3_frozen_check.yml]
+permissions:
+  contents: read
+concurrency:
+  group: private-swing-daily
+  cancel-in-progress: false
+jobs:
+  private:
+    if: github.ref == 'refs/heads/integration/v3-private-input-20261220'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
+      PYTHONDONTWRITEBYTECODE: "1"
+      SWING_DELIVERY: "1"
+      SWING_ALLOW_NEW_SESSION: "1"
+    steps:
+      - name: Check approved integration ref before credential access
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [ -n "$EXPECTED_SHA" ]; then test "$GITHUB_SHA" = "$EXPECTED_SHA"; fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/dots_v3_pattern_gaps_20261218.json
+            /research/premarket/ultimate_v3_confirmed_score.py
+            /research/premarket/v3_confirmed_weight_intake.py
+            /research/premarket/stage_v3_sector.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: __REVIEWED_OPERATIONS_COMMIT__
+          path: daily
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/v3_daily_join.py
+            /research/premarket/v3_operating.py
+            /research/premarket/v3_select.py
+            /research/premarket/v3_swing.py
+            /research/premarket/v3_market_scan.py
+            /research/premarket/swing_pool.py
+            /research/premarket/swing_cards.py
+            /research/premarket/swing_roll.py
+            /research/premarket/swing_official.py
+            /scripts/c3_source_archive.py
+            /scripts/c3_nextgen_structure.py
+            /scripts/c3_nextgen_logic.py
+            /scripts/c3_nextgen_engine.py
+            /scripts/c3_nextgen_price.py
+            /research/premarket/work_krx_kind_20261214.json
+            /research/premarket/private_evidence_bridge.py
+            /research/premarket/swing_daily.py
+            /research/premarket/swing_recovery.py
+      - name: Install private preview renderer
+        run: |
+          if [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -s /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            opts=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15)
+            sudo apt-get "${opts[@]}" update -qq
+            sudo apt-get "${opts[@]}" install -y fonts-noto-cjk
+          fi
+          python -m pip install Pillow==11.3.0 requests
+          python -m pip install -q 'exchange-calendars>=4.12,<5' 'pandas<3'
+      - name: Compile modified Python modules
+        run: python -m py_compile daily/research/premarket/swing_pool.py daily/research/premarket/swing_cards.py daily/research/premarket/swing_daily.py daily/research/premarket/swing_roll.py
+      - name: Resolve previous XKRX session and local expiry
+        id: calendar
+        run: |
+          python -c "import exchange_calendars as xc; c=xc.get_calendar('XKRX');print(xc.__version__,c.last_session)"
+          python daily/research/premarket/swing_daily.py prepare
+      - name: Obtain short-lived Drive reader credentials
+        if: steps.calendar.outputs.trading == 'true'
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Verify private cache and detect missing session
+        if: steps.calendar.outputs.trading == 'true'
+        id: cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRIVE_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: python daily/research/premarket/swing_daily.py load
+      - name: Install isolated official adapter only if needed
+        if: steps.calendar.outputs.trading == 'true' && steps.cache.outputs.missing == 'true'
+        run: |
+          python -m venv "$RUNNER_TEMP/krx-env" --system-site-packages
+          "$RUNNER_TEMP/krx-env/bin/python" -m pip install --disable-pip-version-check -q pykrx==1.2.9
+          "$RUNNER_TEMP/krx-env/bin/python" - <<'PY'
+          import ast,importlib.metadata as md
+          p=md.distribution('pykrx').locate_file('pykrx/website/krx/market/core.py')
+          tree=ast.parse(p.read_text('utf-8'))
+          for name,screen in [('전종목시세','MDCSTAT01501'),('업종분류현황','MDCSTAT03901')]:
+              cl=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==name)
+              assert screen in ast.unparse(cl) and any(getattr(f,'name','')=='fetch' for f in cl.body)
+          print('KRX adapters verified offline')
+          PY
+      - name: Fetch only the absent session
+        id: collect
+        if: steps.calendar.outputs.trading == 'true' && steps.cache.outputs.missing == 'true'
+        env:
+          KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: '"$RUNNER_TEMP/krx-env/bin/python" daily/research/premarket/swing_daily.py collect'
+      - name: Check public notices without sharing private selections
+        if: steps.calendar.outputs.trading == 'true'
+        env:
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY || secrets.OPEN_DART_API_KEY || secrets.DART_API_KEY }}
+        run: python daily/research/premarket/swing_daily.py news
+      - name: Review candidates and verify PNGs
+        if: steps.calendar.outputs.trading == 'true'
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python daily/research/premarket/swing_daily.py analyze
+      - name: Obtain short-lived Drive output credentials
+        if: always() && !cancelled() && steps.calendar.outputs.trading == 'true' && steps.cache.outcome == 'success' && (steps.review.outcome == 'success' || steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        id: store_drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Append to two restricted archives and verify hashes
+        if: always() && !cancelled() && steps.calendar.outputs.trading == 'true' && steps.store_drive.outcome == 'success'
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+        run: python daily/research/premarket/swing_daily.py save
+
+      - name: Deliver saved SWING decision once
+        if: success() && steps.calendar.outputs.trading == 'true' && steps.review.outcome == 'success'
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python daily/research/premarket/swing_daily.py deliver
+
+# Authorized push validation for 20261222 session; preserve existing WIF policy.
