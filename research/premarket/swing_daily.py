@@ -189,9 +189,61 @@ def save():
         print('Reused saved day without replacement',DAY)
     else:
         append(1,old,new)
+def deliver():
+    # Separate SWING receipt namespace; never retry an uncertain send.
+    import unicodedata
+    require(os.environ.get('SWING_DELIVERY')=='1')
+    official.guard(datetime.now(KST))
+    old=read(list(pins)[1])
+    saved=unpack(old)
+    key=DAY+'/review.json'
+    review=json.loads(saved[key])
+    require(review['asof']==DAY and datetime.now(KST)<datetime.fromisoformat(review['expiry']))
+    require(review['orders_enabled'] is False and review['trade_approved'] is False)
+    token=os.environ['TELEGRAM_BOT_TOKEN']
+    chat=os.environ['TELEGRAM_CHAT_ID']
+    require(bool(token) and re.fullmatch(r'-?[0-9]{4,20}',chat))
+    prefix='delivery/swing/'+DAY+'-'+sha(chat.encode())[:16]+'/'
+    if prefix+'claim.json' in saved:
+        print('SWING delivery DUPLICATE_BLOCKED')
+        return
+    def api(method,payload,files=None):
+        import requests
+        response=requests.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(10,65),allow_redirects=False)
+        require(response.status_code==200)
+        obj=response.json()
+        require(obj.get('ok') is True)
+        return obj['result']
+    group=api('getChat',{'chat_id':chat})
+    require(str(group['id'])==chat and group['type'] in ('group','supergroup') and ''.join(unicodedata.normalize('NFKC',group['title']).split())=='강현AI')
+    picks=[r for r in review['candidates'] if r['selected']]
+    require(len(picks)==review['stats']['top']<=5)
+    photos=[]
+    for row in picks:
+        matches=[v for k,v in saved.items() if k.startswith(DAY+'/') and k.endswith('_'+row['code']+'.png')]
+        require(len(matches)==1)
+        photos.append(matches[0])
+    claim=dict(asof=DAY,review_sha256=sha(saved[key]),photos=[sha(p) for p in photos],automatic_resend_allowed=False)
+    append(1,old,{prefix+'claim.json':official.encoded(claim)})
+    try:
+        if not photos:
+            messages=[api('sendMessage',{'chat_id':chat,'text':DAY+' 기준 강현AI PRO SWING\\nCASH · 실전 후보 0종목\\n기술적 TOP '+str(review['stats']['technical_top'])+'종목 · 진입 조건 충족 대기'})]
+        elif len(photos)==1:
+            messages=[api('sendPhoto',{'chat_id':chat},[('photo',('swing.png',photos[0],'image/png'))])]
+        else:
+            messages=api('sendMediaGroup',{'chat_id':chat,'media':json.dumps([{'type':'photo','media':'attach://p'+str(i)} for i in range(len(photos))])},[('p'+str(i),('swing'+str(i)+'.png',p,'image/png')) for i,p in enumerate(photos)])
+        require(len(messages)==max(1,len(photos)) and all(str(m['chat']['id'])==chat and type(m['message_id']) is int and m['message_id']>0 for m in messages))
+        require(len({m['message_id'] for m in messages})==len(messages))
+        outcome=dict(status='DELIVERED',message_ids=[m['message_id'] for m in messages],photos=len(photos))
+    except Exception as e:
+        outcome=dict(status='REVIEW_REQUIRED_NO_AUTOMATIC_RESEND',error_type=type(e).__name__)
+    append(1,read(list(pins)[1]),{prefix+'outcome.json':official.encoded(outcome)})
+    print('SWING delivery',outcome['status'])
+    require(outcome['status']=='DELIVERED')
+
 if __name__=='__main__':
     try:
-        {'prepare':prepare,'load':load_inputs,'collect':collect,'analyze':analyze,'save':save,
+        {'prepare':prepare,'load':load_inputs,'collect':collect,'analyze':analyze,'save':save,'deliver':deliver,
          'news':lambda:official.public_sources(root,datetime.now(KST))}[sys.argv[1]]()
     except Exception as e:
         import traceback
