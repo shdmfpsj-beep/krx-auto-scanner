@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 from functools import lru_cache
 
-INK=(42,43,44);SUB=(91,96,98);GOLD=(172,136,72)
+INK=(42,43,44);SUB=(91,96,98);GOLD=(135,99,36)
 GREEN=(41,119,86);BLUE=(54,124,175);RED=(184,75,72);PURPLE=(133,104,160)
 
 @lru_cache(None)
@@ -143,12 +143,14 @@ def timing(x,day):
 
 def card(x,day,p):
     b=x['bars'];dates=x['sessions']
+    if len(x['parts'])!=5 or len(x['targets'])!=2 or any(v is None for v in x['parts']) or abs(sum(x['parts'])-x['total'])>.051 or x['close']!=b[-1][0]:raise ValueError('card input mismatch')
     if dates[-1]!=day:raise ValueError('date mismatch')
     older=x.get('earlier',[])
     wd,w=weekly([d for d,_ in older]+dates,[v for _,v in older]+b)
     im=Image.new('RGB',(1400,2040),'#faf9f5');d=ImageDraw.Draw(im)
-    def t(a,y,s,n=32,c=INK,bold=False,anchor='lt'):
+    def t(a,y,s,n=32,c=INK,bold=False,anchor='lt',maxwidth=None):
         limit=(a-40 if anchor=='rt' else 2*min(a-40,1360-a) if anchor=='mt' else 1360-a)
+        if maxwidth is not None:limit=min(limit,maxwidth)
         while n>22 and d.textlength(s,font=font(n,bold))>limit:n-=1
         while len(s)>1 and d.textlength(s,font=font(n,bold))>limit:s=s[:-2]+'…'
         d.text((a,y),s,font=font(n,bold),fill=c,anchor=anchor)
@@ -156,10 +158,10 @@ def card(x,day,p):
     d.rectangle((0,0,1400,99),fill=INK);d.rectangle((0,96,1400,100),fill=GOLD)
     t(48,30,'강현AI PRO   |   SWING',40,'white',True)
     right(32,day[:4]+'.'+day[4:6]+'.'+day[6:]+'  종가',32,'white')
-    t(45,142,x['name'],62,INK,True);right(143,f"{x['close']:,}원",60,INK,True)
+    t(45,142,x['name'],62,INK,True,maxwidth=850);right(143,f"{x['close']:,}원",60,INK,True)
     status,detail,avg,ratio,alerts,event=timing(x,day)
-    t(49,229,f"{x['code']}   ·   {x['kind']}",32,SUB)
-    right(227,(f"기술 {x['technical_rank']}위"+(' · 실전 후보' if x['selected'] else '') if x['technical_rank'] else "실전 선정")+f" · 100점 만점에 {x['total']:.2f}점",34,GREEN,True)
+    t(49,229,f"{x['code']} · {x['kind']}",32,SUB,maxwidth=570)
+    right(227,(f"기술 후보 {x['technical_rank']}위"+(' · 실전 후보' if x['selected'] else '') if x['technical_rank'] else "실전 선정")+f" · 100점 만점에 {x['total']:.2f}점",34,GREEN,True)
     def chart(data,ds,top,bot,week=False):
         d.rounded_rectangle((40,top,1360,bot),18,'white','#d8d8d3',2)
         t(68,top+30,('주봉   '+str(len(data))+'주'+(' · 진행 중' if datetime.strptime(day,'%Y%m%d').weekday()<4 else '')) if week else '일봉   60거래일',35,INK,True)
@@ -167,17 +169,18 @@ def card(x,day,p):
             change=100*(data[-1][0]/data[-5][0]-1)
             right(top+34,f'4주 등락  {change:+.2f}%',32,RED if change>=0 else BLUE,True,1318)
         else:right(top+35,'거래량',30,SUB,False,1318)
-        l,r=166,1119
+        l,r=220,1100
         a,h=top+117,bot-(64 if week else 182)
         vs=[v['price'] for v in x['targets'] if v]
-        lo=min([z[4] for z in data]+[x['stop']]);hi=max([z[3] for z in data]+vs)
+        lo=min([z[4] for z in data]+([] if week else [x['stop']]));hi=max([z[3] for z in data]+([] if week else vs+[x['high']]))
+        pad=max(1,(hi-lo)*.04);lo-=pad;hi+=pad
         step=(r-l)/(len(data)-1)
         px=lambda i:round(l+i*step)
         py=lambda v:round(h-(v-lo)*(h-a)/(hi-lo))
         for j in range(3 if week else 5):
             v=round(lo+(hi-lo)*j/(2 if week else 4));y=py(v)
             d.line((l-15,y,r+15,y),'#e8e9e6',2)
-            right(y-13,f'{v:,}',25,SUB,False,135)
+            right(y-13,f'{v:,}',29,SUB,False,190)
         if not week:
             d.rectangle((l,py(x['high'])-2,r,py(x['low'])+2),fill='#e0f2e9')
             for v,col in [(x['stop'],RED),(x['low'],GREEN),(x['high'],GREEN)]+list(zip(vs,[GOLD,PURPLE])):
@@ -189,11 +192,11 @@ def card(x,day,p):
             u,v=sorted((py(cl),py(op)));bw=min(18,int(step*.25)) if week else 5
             d.rectangle((xx-bw,u,xx+bw,max(u+2,v)),color)
             if not week:d.rectangle((xx-5,bot-28-round(88*vol/peak),xx+5,bot-28),color)
-        for j,(k,col) in enumerate([(5,'#32496e'),(10 if week else 20,'#bb8421')]+([] if week else [(60,PURPLE)])):
+        for j,(k,col) in enumerate([(5,'#32496e'),(10 if week else 20,'#946511')]+([] if week else [(60,PURPLE)])):
             points=[(px(i),py(sum(z[0] for z in data[i-k+1:i+1])/k)) for i in range(k-1,len(data))]
             if len(points)>1:d.line(points,col,4)
             xx,y=points[-1];d.ellipse((xx-6,y-6,xx+6,y+6),fill=col)
-            t(460+180*j,top+35,str(k)+('주선' if week else '일선' if k<60 else '일 값'),29,col,True)
+            t(460+180*j,top+35,str(k)+('주선' if week else '일선' if k<60 else f'일값 {sum(z[0] for z in data[-60:])/60:,.0f}'),29,col,True)
         y=py(data[-1][0]);d.rounded_rectangle((1150,y-26,1335,y+26),6,INK)
         t(1242,y-14,f"{data[-1][0]:,}",29,'white',True,'mt')
         for j in range(6):
@@ -201,7 +204,7 @@ def card(x,day,p):
             t(px(i),h+21,s[4:6]+'/'+s[6:],24,SUB,False,'mt')
     t(48,290,'매매 참고 가격',37,INK,True)
     right(292,'구간 상단 기준',29)
-    boxes=[('매수 관찰 범위',f"{x['low']:,} ~ {x['high']:,}",'미도달 PASS',GREEN),('구조손절',f"{x['stop']:,}",f"위험 {x['risk_pct']:.2f}%",RED)]
+    boxes=[('매수 관찰 범위',f"{x['low']:,} ~ {x['high']:,}",'',GREEN),('구조손절',f"{x['stop']:,}",f"위험 {x['risk_pct']:.2f}%",RED)]
     for i,v in enumerate(x['targets']):
         boxes.append((str(i+1)+'차 저항'+(' (참고)' if i==0 and 'NO_CONFIRMED_R1' in x['native_notes'] else ''),f"{v['price']:,}" if v else '미확인',f"+{v['upside_pct']:.2f}%  ·  {v['reward_risk']:.2f}배" if v else '',[GOLD,PURPLE][i]))
     for i,(label,val,note,col) in enumerate(boxes):
@@ -209,7 +212,7 @@ def card(x,day,p):
         d.rounded_rectangle((u,350,u+318,540),12,'white','#dbdcd7',2)
         d.line((u+9,356,u+309,356),col,6)
         for y,s,n,c,bold in [(384,label,29,SUB,False),(433,val,35,col,True),(490,note,27,SUB,False)]:
-            t(u+159,y,s,n,c,bold,'mt')
+            t(u+159,y,s,n,c,bold,'mt',maxwidth=294)
     chart(b,dates,570,1240)
     chart(w,wd,1260,1640,True)
     t(48,1665,'항목별 평가',32,INK,True)
