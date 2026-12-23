@@ -203,7 +203,7 @@ def deliver():
     token=os.environ['TELEGRAM_BOT_TOKEN']
     chat=os.environ['TELEGRAM_CHAT_ID']
     require(bool(token) and re.fullmatch(r'-?[0-9]{4,20}',chat))
-    prefix='delivery/swing/'+DAY+'-'+sha(chat.encode())[:16]+'/'
+    prefix='delivery/swing-charts/'+DAY+'-'+sha(chat.encode())[:16]+'/'
     if prefix+'claim.json' in saved:
         print('SWING delivery DUPLICATE_BLOCKED')
         return
@@ -216,8 +216,9 @@ def deliver():
         return obj['result']
     group=api('getChat',{'chat_id':chat})
     require(str(group['id'])==chat and group['type'] in ('group','supergroup') and ''.join(unicodedata.normalize('NFKC',group['title']).split())=='강현AI')
-    picks=[r for r in review['candidates'] if r['selected']]
-    require(len(picks)==review['stats']['top']<=5)
+    picks=sorted([r for r in review['candidates'] if r['technical_rank'] or r['selected']],key=lambda r:(not r['selected'],r['technical_rank'] or 999,r['code']))
+    require(sum(bool(r['selected']) for r in picks)==review['stats']['top']<=5)
+    require(sum(bool(r['technical_rank']) for r in picks)==review['stats']['technical_top']<=5 and len(picks)<=10)
     photos=[]
     for row in picks:
         matches=[v for k,v in saved.items() if k.startswith(DAY+'/') and k.endswith('_'+row['code']+'.png')]
