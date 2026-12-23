@@ -1,20 +1,19 @@
 {
   "schema": "C3_SELECTION_EVIDENCE_V16",
-  "input_count": 220,
-  "evidence_rows": 220,
-  "joined_count": 195,
+  "input_count": 306,
+  "evidence_rows": 306,
+  "joined_count": 281,
   "excluded": {
-    "EXCLUDED_PHARMA_NAME": 2,
-    "EXCLUDED_SPECIAL_NAME": 14,
-    "EXCLUDED_INSTRUMENT_EVIDENCE": 9
+    "EXCLUDED_SPECIAL_NAME": 13,
+    "EXCLUDED_INSTRUMENT_EVIDENCE": 12
   },
   "provisional_watch_top2": [
     {
-      "ticker": "005500",
-      "name": "삼진제약",
-      "price_date": "2026-12-22",
+      "ticker": "188040",
+      "name": "바이오포트",
+      "price_date": "2026-12-23",
       "stage": "PULLBACK_PROXY",
-      "technical_priority": 85.0,
+      "technical_priority": 84.0,
       "business_scope": "UNREVIEWED_BUSINESS",
       "evidence_blockers": [
         "ACTUAL_SOURCE_TURNOVER_MISSING",
@@ -37,11 +36,11 @@
       "buy_approved": false
     },
     {
-      "ticker": "239610",
-      "name": "에이치엘사이언스",
-      "price_date": "2026-12-22",
-      "stage": "PULLBACK_PROXY",
-      "technical_priority": 84.0,
+      "ticker": "268280",
+      "name": "미원에스씨",
+      "price_date": "2026-12-23",
+      "stage": "BREAKOUT",
+      "technical_priority": 80.0,
       "business_scope": "UNREVIEWED_BUSINESS",
       "evidence_blockers": [
         "ACTUAL_SOURCE_TURNOVER_MISSING",
@@ -66,36 +65,9 @@
   ],
   "provisional_watch_top5": [
     {
-      "ticker": "005500",
-      "name": "삼진제약",
-      "price_date": "2026-12-22",
-      "stage": "PULLBACK_PROXY",
-      "technical_priority": 85.0,
-      "business_scope": "UNREVIEWED_BUSINESS",
-      "evidence_blockers": [
-        "ACTUAL_SOURCE_TURNOVER_MISSING",
-        "ACTUAL_TURNOVER_UNVERIFIED",
-        "BUSINESS_SCOPE_REVIEW_REQUIRED",
-        "BUSINESS_SCOPE_UNVERIFIED",
-        "COMPANY_SECTOR_FLOW_FINAL_SCORE_AND_ENTRY_REVIEW_REQUIRED",
-        "CURRENT_COMMON_SHARE_PROOF_MISSING",
-        "CURRENT_COMMON_UNVERIFIED",
-        "REGULAR_SESSION_PRICE_PROOF_MISSING",
-        "REGULAR_SESSION_UNVERIFIED"
-      ],
-      "sector_strength": "UNVERIFIED",
-      "financial_health": "UNVERIFIED",
-      "entry_range": null,
-      "entry_status": "재산정 대기",
-      "entry_registered_at": null,
-      "structural_stop": null,
-      "nearest_resistance": null,
-      "buy_approved": false
-    },
-    {
-      "ticker": "239610",
-      "name": "에이치엘사이언스",
-      "price_date": "2026-12-22",
+      "ticker": "188040",
+      "name": "바이오포트",
+      "price_date": "2026-12-23",
       "stage": "PULLBACK_PROXY",
       "technical_priority": 84.0,
       "business_scope": "UNREVIEWED_BUSINESS",
@@ -120,37 +92,10 @@
       "buy_approved": false
     },
     {
-      "ticker": "002600",
-      "name": "조흥",
-      "price_date": "2026-12-22",
-      "stage": "PULLBACK_PROXY",
-      "technical_priority": 82.0,
-      "business_scope": "UNREVIEWED_BUSINESS",
-      "evidence_blockers": [
-        "ACTUAL_SOURCE_TURNOVER_MISSING",
-        "ACTUAL_TURNOVER_UNVERIFIED",
-        "BUSINESS_SCOPE_REVIEW_REQUIRED",
-        "BUSINESS_SCOPE_UNVERIFIED",
-        "COMPANY_SECTOR_FLOW_FINAL_SCORE_AND_ENTRY_REVIEW_REQUIRED",
-        "CURRENT_COMMON_SHARE_PROOF_MISSING",
-        "CURRENT_COMMON_UNVERIFIED",
-        "REGULAR_SESSION_PRICE_PROOF_MISSING",
-        "REGULAR_SESSION_UNVERIFIED"
-      ],
-      "sector_strength": "UNVERIFIED",
-      "financial_health": "UNVERIFIED",
-      "entry_range": null,
-      "entry_status": "재산정 대기",
-      "entry_registered_at": null,
-      "structural_stop": null,
-      "nearest_resistance": null,
-      "buy_approved": false
-    },
-    {
-      "ticker": "012620",
-      "name": "원일특강",
-      "price_date": "2026-12-22",
-      "stage": "PULLBACK_PROXY",
+      "ticker": "268280",
+      "name": "미원에스씨",
+      "price_date": "2026-12-23",
+      "stage": "BREAKOUT",
       "technical_priority": 80.0,
       "business_scope": "UNREVIEWED_BUSINESS",
       "evidence_blockers": [
@@ -174,11 +119,65 @@
       "buy_approved": false
     },
     {
-      "ticker": "008370",
-      "name": "원풍",
-      "price_date": "2026-12-22",
-      "stage": "PULLBACK_PROXY",
+      "ticker": "016580",
+      "name": "환인제약",
+      "price_date": "2026-12-23",
+      "stage": "BREAKOUT",
       "technical_priority": 79.0,
+      "business_scope": "EXCLUDE_PHARMA_BIOTECH",
+      "evidence_blockers": [
+        "ACTUAL_SOURCE_TURNOVER_MISSING",
+        "ACTUAL_TURNOVER_UNVERIFIED",
+        "BUSINESS_SCOPE_UNVERIFIED",
+        "COMPANY_SECTOR_FLOW_FINAL_SCORE_AND_ENTRY_REVIEW_REQUIRED",
+        "CURRENT_COMMON_SHARE_PROOF_MISSING",
+        "CURRENT_COMMON_UNVERIFIED",
+        "EXCLUDE_PHARMA_BIOTECH",
+        "REGULAR_SESSION_PRICE_PROOF_MISSING",
+        "REGULAR_SESSION_UNVERIFIED"
+      ],
+      "sector_strength": "UNVERIFIED",
+      "financial_health": "UNVERIFIED",
+      "entry_range": null,
+      "entry_status": "재산정 대기",
+      "entry_registered_at": null,
+      "structural_stop": null,
+      "nearest_resistance": null,
+      "buy_approved": false
+    },
+    {
+      "ticker": "068330",
+      "name": "일신바이오",
+      "price_date": "2026-12-23",
+      "stage": "BREAKOUT",
+      "technical_priority": 78.0,
+      "business_scope": "UNREVIEWED_BUSINESS",
+      "evidence_blockers": [
+        "ACTUAL_SOURCE_TURNOVER_MISSING",
+        "ACTUAL_TURNOVER_UNVERIFIED",
+        "BUSINESS_SCOPE_REVIEW_REQUIRED",
+        "BUSINESS_SCOPE_UNVERIFIED",
+        "COMPANY_SECTOR_FLOW_FINAL_SCORE_AND_ENTRY_REVIEW_REQUIRED",
+        "CURRENT_COMMON_SHARE_PROOF_MISSING",
+        "CURRENT_COMMON_UNVERIFIED",
+        "REGULAR_SESSION_PRICE_PROOF_MISSING",
+        "REGULAR_SESSION_UNVERIFIED"
+      ],
+      "sector_strength": "UNVERIFIED",
+      "financial_health": "UNVERIFIED",
+      "entry_range": null,
+      "entry_status": "재산정 대기",
+      "entry_registered_at": null,
+      "structural_stop": null,
+      "nearest_resistance": null,
+      "buy_approved": false
+    },
+    {
+      "ticker": "007540",
+      "name": "샘표",
+      "price_date": "2026-12-23",
+      "stage": "PULLBACK_PROXY",
+      "technical_priority": 77.0,
       "business_scope": "UNREVIEWED_BUSINESS",
       "evidence_blockers": [
         "ACTUAL_SOURCE_TURNOVER_MISSING",

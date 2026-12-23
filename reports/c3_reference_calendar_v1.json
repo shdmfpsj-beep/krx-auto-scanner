@@ -2,7 +2,6 @@
   "schema": "C3_REFERENCE_CALENDAR_V1",
   "ticker": "069500",
   "dates": [
-    "2025-06-20",
     "2025-06-23",
     "2025-06-24",
     "2025-06-25",
@@ -371,7 +370,8 @@
     "2026-12-17",
     "2026-12-18",
     "2026-12-21",
-    "2026-12-22"
+    "2026-12-22",
+    "2026-12-23"
   ],
   "source": {
     "ticker": "069500",
@@ -385,12 +385,12 @@
     "source_label": "pykrx",
     "api": "get_market_ohlcv_by_date",
     "request": {
-      "start": "20250620",
-      "end": "20261222",
+      "start": "20250621",
+      "end": "20261223",
       "adjusted": true
     },
-    "fetch_started_at_utc": "2026-12-22T18:00:19.294710+00:00",
-    "response_received_at_utc": "2026-12-22T18:00:20.225572+00:00",
+    "fetch_started_at_utc": "2026-12-23T17:55:59.378157+00:00",
+    "response_received_at_utc": "2026-12-23T17:56:00.283500+00:00",
     "rows": 370,
     "response_columns": [
       "시가",
@@ -400,11 +400,11 @@
       "거래량",
       "등락률"
     ],
-    "latest_observed_date": "2026-12-22",
-    "latest_raw_close": 80160.0,
-    "raw_response_csv_sha256": "8b536ec9bd61f971c24f546f77bc9380b1ebdfe3ac9b736f7dbe90ecd8af0dc5",
+    "latest_observed_date": "2026-12-23",
+    "latest_raw_close": 80785.0,
+    "raw_response_csv_sha256": "dd1d63875f0431760c6c00f0f723da66c4a42eacedc0f76e98dbd4abc42401a1",
     "runtime_manifest": "c3_source_runtime_v1.json",
-    "runtime_manifest_sha256": "f094d7a8a86280ff2aa292c765f4ede82edeec0c50b731c2d460b2dbe0a566c1",
+    "runtime_manifest_sha256": "b3058eedc11dca1c71c822efc7dee5907c652f309c602c57a524f0d27853cc06",
     "route": {
       "actual_provider_calls": [
         {

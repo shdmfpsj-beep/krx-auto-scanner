@@ -2,1422 +2,1222 @@
   "schema": "C3_PROFIT_PROTECTION_V28",
   "items": [
     {
-      "ticker": "005500",
-      "name": "삼진제약",
+      "ticker": "188040",
+      "name": "바이오포트",
       "status": "RESEARCH_ONLY",
       "buy_approved": false,
-      "v27_signals": 7,
+      "v27_signals": 3,
       "v27_unfilled": 0,
-      "paired_count": 7,
-      "complete_pairs": 7,
+      "paired_count": 3,
+      "complete_pairs": 3,
       "pairs": [
         {
-          "signal_date": "2026-04-30",
-          "entry_date": "2026-05-04",
-          "entry_price": 18710.0,
+          "signal_date": "2026-08-26",
+          "entry_date": "2026-08-27",
+          "entry_price": 5211.0714,
           "fixed20": {
-            "exit_date": "2026-05-07",
-            "exit_price": 18430.0,
-            "return_pct": -1.497,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.321,
-            "max_adverse_pct": -2.084,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-05-07",
-            "exit_price": 18430.0,
-            "return_pct": -1.497,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.321,
-            "max_adverse_pct": -2.084,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -1.497,
-            "exit_date": "2026-05-07",
-            "exit_price": 18430.0,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.321,
-            "mae_low_pct": -2.084
-          },
-          "profit_lock": {
-            "return_pct": -1.497,
-            "exit_date": "2026-05-07",
-            "exit_price": 18430.0,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.321,
-            "mae_low_pct": -2.084
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-05-14",
-          "entry_date": "2026-05-15",
-          "entry_price": 21209.2857,
-          "fixed20": {
-            "exit_date": "2026-05-18",
-            "exit_price": 20000.0,
-            "return_pct": -5.702,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 12.215,
-            "max_adverse_pct": -8.861,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-05-18",
-            "exit_price": 20000.0,
-            "return_pct": -5.702,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 12.215,
-            "max_adverse_pct": -8.861,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -5.702,
-            "exit_date": "2026-05-18",
-            "exit_price": 20000.0,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 12.215,
-            "mae_low_pct": -8.861
-          },
-          "profit_lock": {
-            "return_pct": -5.702,
-            "exit_date": "2026-05-18",
-            "exit_price": 20000.0,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 12.215,
-            "mae_low_pct": -8.861
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-05-19",
-          "entry_date": "2026-05-20",
-          "entry_price": 22035.7143,
-          "fixed20": {
-            "exit_date": "2026-06-02",
-            "exit_price": 19150.0,
-            "return_pct": -13.096,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 8.233,
-            "max_adverse_pct": -11.916,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-06-02",
-            "exit_price": 19150.0,
-            "return_pct": -13.096,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 8.233,
-            "max_adverse_pct": -11.916,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -13.096,
-            "exit_date": "2026-06-02",
-            "exit_price": 19150.0,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 2.107,
-            "mfe_high_pct": 8.233,
-            "mae_low_pct": -11.916
-          },
-          "profit_lock": {
-            "return_pct": -13.096,
-            "exit_date": "2026-06-02",
-            "exit_price": 19150.0,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 2.107,
-            "mfe_high_pct": 8.233,
-            "mae_low_pct": -11.916
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-08-31",
-          "entry_date": "2026-09-01",
-          "entry_price": 18860.0,
-          "fixed20": {
-            "exit_date": "2026-09-11",
-            "exit_price": 18320.0,
-            "return_pct": -2.863,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.954,
-            "max_adverse_pct": -6.681,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-09-11",
-            "exit_price": 18320.0,
-            "return_pct": -2.863,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.954,
-            "max_adverse_pct": -6.681,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -2.863,
-            "exit_date": "2026-09-11",
-            "exit_price": 18320.0,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.954,
-            "mae_low_pct": -6.681
-          },
-          "profit_lock": {
-            "return_pct": -2.863,
-            "exit_date": "2026-09-11",
-            "exit_price": 18320.0,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.954,
-            "mae_low_pct": -6.681
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-09-15",
-          "entry_date": "2026-09-16",
-          "entry_price": 18500.0,
-          "fixed20": {
-            "exit_date": "2026-09-22",
-            "exit_price": 18550.0,
-            "return_pct": 0.27,
-            "holding_sessions": 4,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 1.351,
-            "max_adverse_pct": -2.703,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-09-22",
-            "exit_price": 18550.0,
-            "return_pct": 0.27,
-            "holding_sessions": 4,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 1.351,
-            "max_adverse_pct": -2.703,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": 0.27,
-            "exit_date": "2026-09-22",
-            "exit_price": 18550.0,
-            "holding_sessions": 4,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.162,
-            "mfe_high_pct": 1.351,
-            "mae_low_pct": -2.703
-          },
-          "profit_lock": {
-            "return_pct": 0.27,
-            "exit_date": "2026-09-22",
-            "exit_price": 18550.0,
-            "holding_sessions": 4,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.162,
-            "mfe_high_pct": 1.351,
-            "mae_low_pct": -2.703
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-09-28",
-          "entry_date": "2026-09-29",
-          "entry_price": 18860.0,
-          "fixed20": {
-            "exit_date": "2026-10-29",
-            "exit_price": 19160.0,
-            "return_pct": 1.591,
+            "exit_date": "2026-09-28",
+            "exit_price": 4840.0,
+            "return_pct": -7.121,
             "holding_sessions": 20,
             "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 28.579,
-            "max_adverse_pct": -1.485,
+            "max_favorable_pct": 20.321,
+            "max_adverse_pct": -10.479,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-10-06",
-            "exit_price": 19140.0,
-            "return_pct": 1.485,
-            "holding_sessions": 4,
+            "exit_date": "2026-10-16",
+            "exit_price": 4745.0,
+            "return_pct": -8.944,
+            "holding_sessions": 32,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 28.579,
-            "max_adverse_pct": -1.485,
+            "max_favorable_pct": 20.321,
+            "max_adverse_pct": -14.413,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 1.485,
-            "exit_date": "2026-10-06",
-            "exit_price": 19140.0,
-            "holding_sessions": 4,
+            "return_pct": -8.944,
+            "exit_date": "2026-10-16",
+            "exit_price": 4745.0,
+            "holding_sessions": 32,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 2.863,
-            "mfe_high_pct": 28.579,
-            "mae_low_pct": -1.485
+            "mfe_close_pct": 1.707,
+            "mfe_high_pct": 20.321,
+            "mae_low_pct": -14.413
           },
           "profit_lock": {
-            "return_pct": 1.485,
-            "exit_date": "2026-10-06",
-            "exit_price": 19140.0,
-            "holding_sessions": 4,
+            "return_pct": -8.944,
+            "exit_date": "2026-10-16",
+            "exit_price": 4745.0,
+            "holding_sessions": 32,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 2.863,
-            "mfe_high_pct": 28.579,
-            "mae_low_pct": -1.485
+            "mfe_close_pct": 1.707,
+            "mfe_high_pct": 20.321,
+            "mae_low_pct": -14.413
           },
           "complete": true
         },
         {
           "signal_date": "2026-11-03",
           "entry_date": "2026-11-04",
-          "entry_price": 19430.0,
+          "entry_price": 5390.0,
           "fixed20": {
-            "exit_date": "2026-11-18",
-            "exit_price": 17300.0,
-            "return_pct": -10.962,
-            "holding_sessions": 10,
+            "exit_date": "2026-11-17",
+            "exit_price": 4975.0,
+            "return_pct": -7.699,
+            "holding_sessions": 9,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 9.367,
-            "max_adverse_pct": -14.462,
+            "max_favorable_pct": 7.05,
+            "max_adverse_pct": -6.865,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-11-06",
-            "exit_price": 19750.0,
-            "return_pct": 1.647,
-            "holding_sessions": 2,
+            "exit_date": "2026-11-17",
+            "exit_price": 4975.0,
+            "return_pct": -7.699,
+            "holding_sessions": 9,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 9.11,
-            "max_adverse_pct": -0.206,
+            "max_favorable_pct": 7.05,
+            "max_adverse_pct": -6.865,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 1.647,
-            "exit_date": "2026-11-06",
-            "exit_price": 19750.0,
-            "holding_sessions": 2,
+            "return_pct": -7.699,
+            "exit_date": "2026-11-17",
+            "exit_price": 4975.0,
+            "holding_sessions": 9,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 6.536,
-            "mfe_high_pct": 9.11,
-            "mae_low_pct": -0.206
+            "mfe_close_pct": 1.484,
+            "mfe_high_pct": 7.05,
+            "mae_low_pct": -6.865
           },
           "profit_lock": {
-            "return_pct": 1.647,
-            "exit_date": "2026-11-06",
-            "exit_price": 19750.0,
-            "holding_sessions": 2,
+            "return_pct": -7.699,
+            "exit_date": "2026-11-17",
+            "exit_price": 4975.0,
+            "holding_sessions": 9,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 6.536,
-            "mfe_high_pct": 9.11,
-            "mae_low_pct": -0.206
+            "mfe_close_pct": 1.484,
+            "mfe_high_pct": 7.05,
+            "mae_low_pct": -6.865
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-11-18",
+          "entry_date": "2026-11-19",
+          "entry_price": 4990.0,
+          "fixed20": {
+            "exit_date": "2026-12-17",
+            "exit_price": 5160.0,
+            "return_pct": 3.407,
+            "holding_sessions": 20,
+            "exit_reason": "HORIZON_NEXT_OPEN",
+            "max_favorable_pct": 12.024,
+            "max_adverse_pct": -4.81,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-12-07",
+            "exit_price": 5210.0,
+            "return_pct": 4.409,
+            "holding_sessions": 12,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 12.024,
+            "max_adverse_pct": -4.81,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": 4.409,
+            "exit_date": "2026-12-07",
+            "exit_price": 5210.0,
+            "holding_sessions": 12,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 6.814,
+            "mfe_high_pct": 12.024,
+            "mae_low_pct": -4.81
+          },
+          "profit_lock": {
+            "return_pct": 4.409,
+            "exit_date": "2026-12-07",
+            "exit_price": 5210.0,
+            "holding_sessions": 12,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 6.814,
+            "mfe_high_pct": 12.024,
+            "mae_low_pct": -4.81
           },
           "complete": true
         }
       ],
       "comparable_summary": {
         "fixed20": {
-          "n": 7,
-          "mean_return_pct": -4.608,
-          "win_rate_pct": 28.57
+          "n": 3,
+          "mean_return_pct": -3.804,
+          "win_rate_pct": 33.33
         },
         "v27_trend60": {
-          "n": 7,
-          "mean_return_pct": -2.822,
-          "win_rate_pct": 42.86
+          "n": 3,
+          "mean_return_pct": -4.078,
+          "win_rate_pct": 33.33
         },
         "atr_trend": {
-          "n": 7,
-          "mean_return_pct": -2.822,
-          "win_rate_pct": 42.86
+          "n": 3,
+          "mean_return_pct": -4.078,
+          "win_rate_pct": 33.33
         },
         "profit_lock": {
-          "n": 7,
-          "mean_return_pct": -2.822,
-          "win_rate_pct": 42.86
+          "n": 3,
+          "mean_return_pct": -4.078,
+          "win_rate_pct": 33.33
         }
       }
     },
     {
-      "ticker": "239610",
-      "name": "에이치엘사이언스",
+      "ticker": "268280",
+      "name": "미원에스씨",
       "status": "RESEARCH_ONLY",
       "buy_approved": false,
-      "v27_signals": 3,
+      "v27_signals": 4,
       "v27_unfilled": 0,
-      "paired_count": 3,
+      "paired_count": 2,
       "complete_pairs": 2,
       "pairs": [
         {
-          "signal_date": "2026-02-23",
-          "entry_date": "2026-02-24",
-          "entry_price": 8390.0,
+          "signal_date": "2026-07-20",
+          "entry_date": "2026-07-21",
+          "entry_price": 112278.5714,
           "fixed20": {
-            "exit_date": "2026-03-05",
-            "exit_price": 7920.0,
-            "return_pct": -5.602,
-            "holding_sessions": 6,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 4.172,
-            "max_adverse_pct": -18.236,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-03-05",
-            "exit_price": 7920.0,
-            "return_pct": -5.602,
-            "holding_sessions": 6,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 4.172,
-            "max_adverse_pct": -18.236,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -5.602,
-            "exit_date": "2026-03-05",
-            "exit_price": 7920.0,
-            "holding_sessions": 6,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 4.172,
-            "mfe_high_pct": 4.172,
-            "mae_low_pct": -18.236
-          },
-          "profit_lock": {
-            "return_pct": -5.602,
-            "exit_date": "2026-03-05",
-            "exit_price": 7920.0,
-            "holding_sessions": 6,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 4.172,
-            "mfe_high_pct": 4.172,
-            "mae_low_pct": -18.236
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-04-27",
-          "entry_date": "2026-04-28",
-          "entry_price": 8550.0,
-          "fixed20": {
-            "exit_date": "2026-05-12",
-            "exit_price": 8110.0,
-            "return_pct": -5.146,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 9.24,
-            "max_adverse_pct": -6.901,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-05-12",
-            "exit_price": 8110.0,
-            "return_pct": -5.146,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 9.24,
-            "max_adverse_pct": -6.901,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -5.146,
-            "exit_date": "2026-05-12",
-            "exit_price": 8110.0,
-            "holding_sessions": 8,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 7.368,
-            "mfe_high_pct": 9.24,
-            "mae_low_pct": -6.901
-          },
-          "profit_lock": {
-            "return_pct": -2.456,
-            "exit_date": "2026-05-07",
-            "exit_price": 8340.0,
-            "holding_sessions": 5,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": true,
-            "mfe_close_pct": 7.368,
-            "mfe_high_pct": 9.24,
-            "mae_low_pct": -2.807
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-10-29",
-          "entry_date": "2026-10-30",
-          "entry_price": 5800.0,
-          "fixed20": {
-            "exit_date": "2026-11-27",
-            "exit_price": 6280.0,
-            "return_pct": 8.276,
+            "exit_date": "2026-08-19",
+            "exit_price": 130500.0,
+            "return_pct": 16.229,
             "holding_sessions": 20,
             "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 42.241,
-            "max_adverse_pct": -7.931,
+            "max_favorable_pct": 18.455,
+            "max_adverse_pct": -2.653,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-12-22",
-            "exit_price": 6560.0,
-            "return_pct": 13.103,
-            "holding_sessions": 37,
-            "exit_reason": "DATA_END_CENSORED",
-            "max_favorable_pct": 42.241,
-            "max_adverse_pct": -7.931,
-            "censored": true
+            "exit_date": "2026-08-04",
+            "exit_price": 115100.0,
+            "return_pct": 2.513,
+            "holding_sessions": 10,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 11.152,
+            "max_adverse_pct": -2.653,
+            "censored": false
           },
           "atr_trend": {
-            "return_pct": 13.103,
-            "exit_date": "2026-12-22",
-            "exit_price": 6560.0,
-            "holding_sessions": 37,
-            "exit_reason": "DATA_END_CENSORED",
-            "censored": true,
+            "return_pct": 2.513,
+            "exit_date": "2026-08-04",
+            "exit_price": 115100.0,
+            "holding_sessions": 10,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 16.552,
-            "mfe_high_pct": 42.241,
-            "mae_low_pct": -7.931
+            "mfe_close_pct": 11.152,
+            "mfe_high_pct": 11.152,
+            "mae_low_pct": -2.653
           },
           "profit_lock": {
-            "return_pct": -1.897,
-            "exit_date": "2026-11-09",
-            "exit_price": 5690.0,
-            "holding_sessions": 6,
+            "return_pct": 2.513,
+            "exit_date": "2026-08-04",
+            "exit_price": 115100.0,
+            "holding_sessions": 10,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": true,
-            "mfe_close_pct": 9.138,
-            "mfe_high_pct": 14.483,
-            "mae_low_pct": -5.862
+            "mfe_close_pct": 11.152,
+            "mfe_high_pct": 11.152,
+            "mae_low_pct": -2.653
           },
-          "complete": false
+          "complete": true
+        },
+        {
+          "signal_date": "2026-08-20",
+          "entry_date": "2026-08-21",
+          "entry_price": 124000.0,
+          "fixed20": {
+            "exit_date": "2026-09-18",
+            "exit_price": 134200.0,
+            "return_pct": 8.226,
+            "holding_sessions": 20,
+            "exit_reason": "HORIZON_NEXT_OPEN",
+            "max_favorable_pct": 11.935,
+            "max_adverse_pct": -0.323,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-08-26",
+            "exit_price": 131100.0,
+            "return_pct": 5.726,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 10.484,
+            "max_adverse_pct": -0.323,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": 5.726,
+            "exit_date": "2026-08-26",
+            "exit_price": 131100.0,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 7.177,
+            "mfe_high_pct": 10.484,
+            "mae_low_pct": -0.323
+          },
+          "profit_lock": {
+            "return_pct": 5.726,
+            "exit_date": "2026-08-26",
+            "exit_price": 131100.0,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": true,
+            "mfe_close_pct": 7.177,
+            "mfe_high_pct": 10.484,
+            "mae_low_pct": -0.323
+          },
+          "complete": true
         }
       ],
       "comparable_summary": {
         "fixed20": {
           "n": 2,
-          "mean_return_pct": -5.374,
-          "win_rate_pct": 0.0
+          "mean_return_pct": 12.227,
+          "win_rate_pct": 100.0
         },
         "v27_trend60": {
           "n": 2,
-          "mean_return_pct": -5.374,
-          "win_rate_pct": 0.0
+          "mean_return_pct": 4.12,
+          "win_rate_pct": 100.0
         },
         "atr_trend": {
           "n": 2,
-          "mean_return_pct": -5.374,
-          "win_rate_pct": 0.0
+          "mean_return_pct": 4.12,
+          "win_rate_pct": 100.0
         },
         "profit_lock": {
           "n": 2,
-          "mean_return_pct": -4.029,
-          "win_rate_pct": 0.0
+          "mean_return_pct": 4.12,
+          "win_rate_pct": 100.0
         }
       }
     },
     {
-      "ticker": "002600",
-      "name": "조흥",
+      "ticker": "016580",
+      "name": "환인제약",
       "status": "RESEARCH_ONLY",
       "buy_approved": false,
-      "v27_signals": 6,
+      "v27_signals": 10,
       "v27_unfilled": 1,
-      "paired_count": 4,
-      "complete_pairs": 4,
+      "paired_count": 8,
+      "complete_pairs": 8,
       "pairs": [
         {
-          "signal_date": "2026-01-14",
-          "entry_date": "2026-01-15",
-          "entry_price": 159264.2857,
+          "signal_date": "2026-05-04",
+          "entry_date": "2026-05-06",
+          "entry_price": 11833.5714,
           "fixed20": {
-            "exit_date": "2026-02-12",
-            "exit_price": 157800.0,
-            "return_pct": -0.919,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 1.718,
-            "max_adverse_pct": -1.673,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-03-05",
-            "exit_price": 156600.0,
-            "return_pct": -1.673,
-            "holding_sessions": 31,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 3.225,
-            "max_adverse_pct": -4.122,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -1.673,
-            "exit_date": "2026-03-05",
-            "exit_price": 156600.0,
-            "holding_sessions": 31,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 1.655,
-            "mfe_high_pct": 3.225,
-            "mae_low_pct": -4.122
-          },
-          "profit_lock": {
-            "return_pct": -1.673,
-            "exit_date": "2026-03-05",
-            "exit_price": 156600.0,
-            "holding_sessions": 31,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 1.655,
-            "mfe_high_pct": 3.225,
-            "mae_low_pct": -4.122
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-09-16",
-          "entry_date": "2026-09-17",
-          "entry_price": 138400.0,
-          "fixed20": {
-            "exit_date": "2026-09-18",
-            "exit_price": 137100.0,
-            "return_pct": -0.939,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.217,
-            "max_adverse_pct": -0.723,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-09-18",
-            "exit_price": 137100.0,
-            "return_pct": -0.939,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.217,
-            "max_adverse_pct": -0.723,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -0.939,
-            "exit_date": "2026-09-18",
-            "exit_price": 137100.0,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.217,
-            "mae_low_pct": -0.723
-          },
-          "profit_lock": {
-            "return_pct": -0.939,
-            "exit_date": "2026-09-18",
-            "exit_price": 137100.0,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.217,
-            "mae_low_pct": -0.723
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-09-21",
-          "entry_date": "2026-09-22",
-          "entry_price": 138000.0,
-          "fixed20": {
-            "exit_date": "2026-10-26",
-            "exit_price": 138150.0,
-            "return_pct": 0.109,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 3.37,
-            "max_adverse_pct": -1.739,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-09-29",
-            "exit_price": 137500.0,
-            "return_pct": -0.362,
+            "exit_date": "2026-05-11",
+            "exit_price": 11230.0,
+            "return_pct": -5.101,
             "holding_sessions": 3,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.507,
-            "max_adverse_pct": -0.942,
+            "max_favorable_pct": 1.237,
+            "max_adverse_pct": -4.931,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-05-11",
+            "exit_price": 11230.0,
+            "return_pct": -5.101,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 1.237,
+            "max_adverse_pct": -4.931,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": -0.362,
-            "exit_date": "2026-09-29",
-            "exit_price": 137500.0,
+            "return_pct": -5.101,
+            "exit_date": "2026-05-11",
+            "exit_price": 11230.0,
             "holding_sessions": 3,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
             "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.507,
-            "mae_low_pct": -0.942
+            "mfe_high_pct": 1.237,
+            "mae_low_pct": -4.931
           },
           "profit_lock": {
-            "return_pct": -0.362,
-            "exit_date": "2026-09-29",
-            "exit_price": 137500.0,
+            "return_pct": -5.101,
+            "exit_date": "2026-05-11",
+            "exit_price": 11230.0,
             "holding_sessions": 3,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
             "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.507,
-            "mae_low_pct": -0.942
+            "mfe_high_pct": 1.237,
+            "mae_low_pct": -4.931
           },
           "complete": true
         },
         {
-          "signal_date": "2026-10-27",
-          "entry_date": "2026-10-28",
-          "entry_price": 139264.2857,
+          "signal_date": "2026-05-12",
+          "entry_date": "2026-05-13",
+          "entry_price": 11460.0,
           "fixed20": {
-            "exit_date": "2026-11-25",
-            "exit_price": 139400.0,
-            "return_pct": 0.097,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 4.837,
-            "max_adverse_pct": -2.272,
+            "exit_date": "2026-05-14",
+            "exit_price": 11270.0,
+            "return_pct": -1.658,
+            "holding_sessions": 1,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 0.262,
+            "max_adverse_pct": -3.752,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-11-18",
-            "exit_price": 140800.0,
-            "return_pct": 1.103,
-            "holding_sessions": 15,
+            "exit_date": "2026-05-14",
+            "exit_price": 11270.0,
+            "return_pct": -1.658,
+            "holding_sessions": 1,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 4.837,
-            "max_adverse_pct": -2.272,
+            "max_favorable_pct": 0.262,
+            "max_adverse_pct": -3.752,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 1.103,
-            "exit_date": "2026-11-18",
-            "exit_price": 140800.0,
-            "holding_sessions": 15,
+            "return_pct": -1.658,
+            "exit_date": "2026-05-14",
+            "exit_price": 11270.0,
+            "holding_sessions": 1,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 4.549,
-            "mfe_high_pct": 4.837,
-            "mae_low_pct": -2.272
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.262,
+            "mae_low_pct": -3.752
           },
           "profit_lock": {
-            "return_pct": 1.103,
-            "exit_date": "2026-11-18",
-            "exit_price": 140800.0,
-            "holding_sessions": 15,
+            "return_pct": -1.658,
+            "exit_date": "2026-05-14",
+            "exit_price": 11270.0,
+            "holding_sessions": 1,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 4.549,
-            "mfe_high_pct": 4.837,
-            "mae_low_pct": -2.272
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.262,
+            "mae_low_pct": -3.752
           },
           "complete": true
-        }
-      ],
-      "comparable_summary": {
-        "fixed20": {
-          "n": 4,
-          "mean_return_pct": -0.413,
-          "win_rate_pct": 50.0
         },
-        "v27_trend60": {
-          "n": 4,
-          "mean_return_pct": -0.468,
-          "win_rate_pct": 25.0
-        },
-        "atr_trend": {
-          "n": 4,
-          "mean_return_pct": -0.468,
-          "win_rate_pct": 25.0
-        },
-        "profit_lock": {
-          "n": 4,
-          "mean_return_pct": -0.468,
-          "win_rate_pct": 25.0
-        }
-      }
-    },
-    {
-      "ticker": "012620",
-      "name": "원일특강",
-      "status": "RESEARCH_ONLY",
-      "buy_approved": false,
-      "v27_signals": 12,
-      "v27_unfilled": 3,
-      "paired_count": 6,
-      "complete_pairs": 6,
-      "pairs": [
         {
-          "signal_date": "2026-01-27",
-          "entry_date": "2026-01-28",
-          "entry_price": 8100.0,
+          "signal_date": "2026-05-15",
+          "entry_date": "2026-05-18",
+          "entry_price": 11470.0,
           "fixed20": {
-            "exit_date": "2026-03-03",
-            "exit_price": 8580.0,
-            "return_pct": 5.926,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 20.679,
-            "max_adverse_pct": -2.716,
+            "exit_date": "2026-05-19",
+            "exit_price": 11200.0,
+            "return_pct": -2.354,
+            "holding_sessions": 1,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 0.174,
+            "max_adverse_pct": -3.749,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-03-05",
-            "exit_price": 8590.0,
-            "return_pct": 6.049,
-            "holding_sessions": 22,
+            "exit_date": "2026-05-19",
+            "exit_price": 11200.0,
+            "return_pct": -2.354,
+            "holding_sessions": 1,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 20.679,
-            "max_adverse_pct": -2.716,
+            "max_favorable_pct": 0.174,
+            "max_adverse_pct": -3.749,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 6.049,
-            "exit_date": "2026-03-05",
-            "exit_price": 8590.0,
-            "holding_sessions": 22,
+            "return_pct": -2.354,
+            "exit_date": "2026-05-19",
+            "exit_price": 11200.0,
+            "holding_sessions": 1,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 20.0,
-            "mfe_high_pct": 20.679,
-            "mae_low_pct": -2.716
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.174,
+            "mae_low_pct": -3.749
           },
           "profit_lock": {
-            "return_pct": 8.025,
-            "exit_date": "2026-03-04",
-            "exit_price": 8750.0,
-            "holding_sessions": 21,
+            "return_pct": -2.354,
+            "exit_date": "2026-05-19",
+            "exit_price": 11200.0,
+            "holding_sessions": 1,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
-            "profit_lock_activated": true,
-            "mfe_close_pct": 20.0,
-            "mfe_high_pct": 20.679,
-            "mae_low_pct": -2.716
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.174,
+            "mae_low_pct": -3.749
           },
           "complete": true
         },
         {
-          "signal_date": "2026-04-07",
-          "entry_date": "2026-04-08",
-          "entry_price": 9265.7143,
+          "signal_date": "2026-08-07",
+          "entry_date": "2026-08-10",
+          "entry_price": 10430.0,
           "fixed20": {
-            "exit_date": "2026-05-08",
-            "exit_price": 8830.0,
-            "return_pct": -4.702,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 6.306,
-            "max_adverse_pct": -4.918,
+            "exit_date": "2026-08-19",
+            "exit_price": 10040.0,
+            "return_pct": -3.739,
+            "holding_sessions": 6,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 1.63,
+            "max_adverse_pct": -4.602,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-04-24",
-            "exit_price": 8810.0,
-            "return_pct": -4.918,
+            "exit_date": "2026-08-19",
+            "exit_price": 10040.0,
+            "return_pct": -3.739,
+            "holding_sessions": 6,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 1.63,
+            "max_adverse_pct": -4.602,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -3.739,
+            "exit_date": "2026-08-19",
+            "exit_price": 10040.0,
+            "holding_sessions": 6,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 1.63,
+            "mae_low_pct": -4.602
+          },
+          "profit_lock": {
+            "return_pct": -3.739,
+            "exit_date": "2026-08-19",
+            "exit_price": 10040.0,
+            "holding_sessions": 6,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 1.63,
+            "mae_low_pct": -4.602
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-08-26",
+          "entry_date": "2026-08-27",
+          "entry_price": 10150.0,
+          "fixed20": {
+            "exit_date": "2026-08-28",
+            "exit_price": 10080.0,
+            "return_pct": -0.69,
+            "holding_sessions": 1,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 0.0,
+            "max_adverse_pct": -1.675,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-08-28",
+            "exit_price": 10080.0,
+            "return_pct": -0.69,
+            "holding_sessions": 1,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 0.0,
+            "max_adverse_pct": -1.675,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -0.69,
+            "exit_date": "2026-08-28",
+            "exit_price": 10080.0,
+            "holding_sessions": 1,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.0,
+            "mae_low_pct": -1.675
+          },
+          "profit_lock": {
+            "return_pct": -0.69,
+            "exit_date": "2026-08-28",
+            "exit_price": 10080.0,
+            "holding_sessions": 1,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.0,
+            "mae_low_pct": -1.675
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-08-31",
+          "entry_date": "2026-09-01",
+          "entry_price": 10240.0,
+          "fixed20": {
+            "exit_date": "2026-09-17",
+            "exit_price": 10030.0,
+            "return_pct": -2.051,
             "holding_sessions": 12,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 2.421,
-            "max_adverse_pct": -4.163,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -4.918,
-            "exit_date": "2026-04-24",
-            "exit_price": 8810.0,
-            "holding_sessions": 12,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.91,
-            "mfe_high_pct": 2.421,
-            "mae_low_pct": -4.163
-          },
-          "profit_lock": {
-            "return_pct": -4.918,
-            "exit_date": "2026-04-24",
-            "exit_price": 8810.0,
-            "holding_sessions": 12,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.91,
-            "mfe_high_pct": 2.421,
-            "mae_low_pct": -4.163
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-08-14",
-          "entry_date": "2026-08-18",
-          "entry_price": 7010.0,
-          "fixed20": {
-            "exit_date": "2026-09-15",
-            "exit_price": 7020.0,
-            "return_pct": 0.143,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 2.568,
-            "max_adverse_pct": -2.71,
+            "max_favorable_pct": 2.539,
+            "max_adverse_pct": -2.637,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-09-16",
-            "exit_price": 6990.0,
-            "return_pct": -0.285,
-            "holding_sessions": 21,
+            "exit_date": "2026-09-07",
+            "exit_price": 10350.0,
+            "return_pct": 1.074,
+            "holding_sessions": 4,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 2.568,
-            "max_adverse_pct": -3.852,
+            "max_favorable_pct": 2.539,
+            "max_adverse_pct": -0.879,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": -0.285,
-            "exit_date": "2026-09-16",
-            "exit_price": 6990.0,
-            "holding_sessions": 21,
+            "return_pct": 1.074,
+            "exit_date": "2026-09-07",
+            "exit_price": 10350.0,
+            "holding_sessions": 4,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 0.999,
-            "mfe_high_pct": 2.568,
-            "mae_low_pct": -3.852
+            "mfe_close_pct": 1.953,
+            "mfe_high_pct": 2.539,
+            "mae_low_pct": -0.879
           },
           "profit_lock": {
-            "return_pct": -0.285,
-            "exit_date": "2026-09-16",
-            "exit_price": 6990.0,
-            "holding_sessions": 21,
+            "return_pct": 1.074,
+            "exit_date": "2026-09-07",
+            "exit_price": 10350.0,
+            "holding_sessions": 4,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 0.999,
-            "mfe_high_pct": 2.568,
-            "mae_low_pct": -3.852
+            "mfe_close_pct": 1.953,
+            "mfe_high_pct": 2.539,
+            "mae_low_pct": -0.879
           },
           "complete": true
         },
         {
           "signal_date": "2026-10-02",
           "entry_date": "2026-10-06",
-          "entry_price": 7120.0,
+          "entry_price": 10240.0,
           "fixed20": {
-            "exit_date": "2026-10-14",
-            "exit_price": 7030.0,
-            "return_pct": -1.264,
-            "holding_sessions": 5,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 12.219,
-            "max_adverse_pct": -2.669,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-10-14",
-            "exit_price": 7030.0,
-            "return_pct": -1.264,
-            "holding_sessions": 5,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 12.219,
-            "max_adverse_pct": -2.669,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -1.264,
-            "exit_date": "2026-10-14",
-            "exit_price": 7030.0,
-            "holding_sessions": 5,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 2.388,
-            "mfe_high_pct": 12.219,
-            "mae_low_pct": -2.669
-          },
-          "profit_lock": {
-            "return_pct": -1.264,
-            "exit_date": "2026-10-14",
-            "exit_price": 7030.0,
-            "holding_sessions": 5,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 2.388,
-            "mfe_high_pct": 12.219,
-            "mae_low_pct": -2.669
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-10-19",
-          "entry_date": "2026-10-20",
-          "entry_price": 7370.0,
-          "fixed20": {
-            "exit_date": "2026-10-26",
-            "exit_price": 6850.0,
-            "return_pct": -7.056,
-            "holding_sessions": 4,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 24.83,
-            "max_adverse_pct": -7.191,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-10-22",
-            "exit_price": 7190.0,
-            "return_pct": -2.442,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.0,
-            "max_adverse_pct": -7.191,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -2.442,
-            "exit_date": "2026-10-22",
-            "exit_price": 7190.0,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.0,
-            "mae_low_pct": -7.191
-          },
-          "profit_lock": {
-            "return_pct": -2.442,
-            "exit_date": "2026-10-22",
-            "exit_price": 7190.0,
-            "holding_sessions": 2,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.0,
-            "mae_low_pct": -7.191
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-10-27",
-          "entry_date": "2026-10-28",
-          "entry_price": 7060.0,
-          "fixed20": {
-            "exit_date": "2026-11-25",
-            "exit_price": 7100.0,
-            "return_pct": 0.567,
+            "exit_date": "2026-11-04",
+            "exit_price": 10810.0,
+            "return_pct": 5.566,
             "holding_sessions": 20,
             "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 18.13,
-            "max_adverse_pct": -1.416,
+            "max_favorable_pct": 7.031,
+            "max_adverse_pct": -2.344,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-11-02",
-            "exit_price": 7530.0,
-            "return_pct": 6.657,
-            "holding_sessions": 3,
+            "exit_date": "2026-10-27",
+            "exit_price": 10050.0,
+            "return_pct": -1.855,
+            "holding_sessions": 14,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 18.13,
-            "max_adverse_pct": -0.567,
+            "max_favorable_pct": 3.125,
+            "max_adverse_pct": -2.344,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 6.657,
-            "exit_date": "2026-11-02",
-            "exit_price": 7530.0,
-            "holding_sessions": 3,
+            "return_pct": -1.855,
+            "exit_date": "2026-10-27",
+            "exit_price": 10050.0,
+            "holding_sessions": 14,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 11.473,
-            "mfe_high_pct": 18.13,
-            "mae_low_pct": -0.567
+            "mfe_close_pct": 1.66,
+            "mfe_high_pct": 3.125,
+            "mae_low_pct": -2.344
           },
           "profit_lock": {
-            "return_pct": 6.657,
-            "exit_date": "2026-11-02",
-            "exit_price": 7530.0,
-            "holding_sessions": 3,
+            "return_pct": -1.855,
+            "exit_date": "2026-10-27",
+            "exit_price": 10050.0,
+            "holding_sessions": 14,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
-            "profit_lock_activated": true,
-            "mfe_close_pct": 11.473,
-            "mfe_high_pct": 18.13,
-            "mae_low_pct": -0.567
+            "profit_lock_activated": false,
+            "mfe_close_pct": 1.66,
+            "mfe_high_pct": 3.125,
+            "mae_low_pct": -2.344
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-11-09",
+          "entry_date": "2026-11-10",
+          "entry_price": 10740.0,
+          "fixed20": {
+            "exit_date": "2026-12-07",
+            "exit_price": 10570.0,
+            "return_pct": -1.583,
+            "holding_sessions": 19,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 4.376,
+            "max_adverse_pct": -5.307,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-12-07",
+            "exit_price": 10570.0,
+            "return_pct": -1.583,
+            "holding_sessions": 19,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 4.376,
+            "max_adverse_pct": -5.307,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -1.583,
+            "exit_date": "2026-12-07",
+            "exit_price": 10570.0,
+            "holding_sessions": 19,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 1.955,
+            "mfe_high_pct": 4.376,
+            "mae_low_pct": -5.307
+          },
+          "profit_lock": {
+            "return_pct": -1.583,
+            "exit_date": "2026-12-07",
+            "exit_price": 10570.0,
+            "holding_sessions": 19,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 1.955,
+            "mfe_high_pct": 4.376,
+            "mae_low_pct": -5.307
           },
           "complete": true
         }
       ],
       "comparable_summary": {
         "fixed20": {
-          "n": 6,
-          "mean_return_pct": -1.064,
-          "win_rate_pct": 50.0
+          "n": 8,
+          "mean_return_pct": -1.451,
+          "win_rate_pct": 12.5
         },
         "v27_trend60": {
-          "n": 6,
-          "mean_return_pct": 0.633,
-          "win_rate_pct": 33.33
+          "n": 8,
+          "mean_return_pct": -1.988,
+          "win_rate_pct": 12.5
         },
         "atr_trend": {
-          "n": 6,
-          "mean_return_pct": 0.633,
-          "win_rate_pct": 33.33
+          "n": 8,
+          "mean_return_pct": -1.988,
+          "win_rate_pct": 12.5
         },
         "profit_lock": {
-          "n": 6,
-          "mean_return_pct": 0.962,
-          "win_rate_pct": 33.33
+          "n": 8,
+          "mean_return_pct": -1.988,
+          "win_rate_pct": 12.5
         }
       }
     },
     {
-      "ticker": "008370",
-      "name": "원풍",
+      "ticker": "068330",
+      "name": "일신바이오",
       "status": "RESEARCH_ONLY",
       "buy_approved": false,
-      "v27_signals": 6,
+      "v27_signals": 2,
       "v27_unfilled": 0,
-      "paired_count": 5,
-      "complete_pairs": 4,
+      "paired_count": 2,
+      "complete_pairs": 2,
       "pairs": [
         {
-          "signal_date": "2026-03-16",
-          "entry_date": "2026-03-17",
-          "entry_price": 4880.0,
+          "signal_date": "2026-04-28",
+          "entry_date": "2026-04-29",
+          "entry_price": 1591.0,
           "fixed20": {
-            "exit_date": "2026-04-14",
-            "exit_price": 5020.0,
-            "return_pct": 2.869,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 5.123,
-            "max_adverse_pct": -0.615,
+            "exit_date": "2026-05-06",
+            "exit_price": 1525.0,
+            "return_pct": -4.148,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 1.257,
+            "max_adverse_pct": -3.457,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-04-01",
-            "exit_price": 4995.0,
-            "return_pct": 2.357,
-            "holding_sessions": 11,
+            "exit_date": "2026-05-06",
+            "exit_price": 1525.0,
+            "return_pct": -4.148,
+            "holding_sessions": 3,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 3.074,
-            "max_adverse_pct": -0.615,
+            "max_favorable_pct": 1.257,
+            "max_adverse_pct": -3.457,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 2.357,
-            "exit_date": "2026-04-01",
-            "exit_price": 4995.0,
-            "holding_sessions": 11,
+            "return_pct": -4.148,
+            "exit_date": "2026-05-06",
+            "exit_price": 1525.0,
+            "holding_sessions": 3,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 2.664,
-            "mfe_high_pct": 3.074,
-            "mae_low_pct": -0.615
+            "mfe_close_pct": 0.503,
+            "mfe_high_pct": 1.257,
+            "mae_low_pct": -3.457
           },
           "profit_lock": {
-            "return_pct": 2.357,
-            "exit_date": "2026-04-01",
-            "exit_price": 4995.0,
-            "holding_sessions": 11,
+            "return_pct": -4.148,
+            "exit_date": "2026-05-06",
+            "exit_price": 1525.0,
+            "holding_sessions": 3,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 2.664,
-            "mfe_high_pct": 3.074,
-            "mae_low_pct": -0.615
+            "mfe_close_pct": 0.503,
+            "mfe_high_pct": 1.257,
+            "mae_low_pct": -3.457
           },
           "complete": true
         },
         {
-          "signal_date": "2026-04-15",
-          "entry_date": "2026-04-16",
-          "entry_price": 5140.0,
+          "signal_date": "2026-08-28",
+          "entry_date": "2026-08-31",
+          "entry_price": 1062.3571,
           "fixed20": {
-            "exit_date": "2026-05-18",
-            "exit_price": 5010.0,
-            "return_pct": -2.529,
+            "exit_date": "2026-09-30",
+            "exit_price": 995.0,
+            "return_pct": -6.34,
             "holding_sessions": 20,
             "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 6.615,
-            "max_adverse_pct": -0.973,
+            "max_favorable_pct": 8.156,
+            "max_adverse_pct": -8.505,
             "censored": false
           },
           "v27_trend60": {
-            "exit_date": "2026-05-11",
-            "exit_price": 5210.0,
-            "return_pct": 1.362,
+            "exit_date": "2026-09-21",
+            "exit_price": 1080.0,
+            "return_pct": 1.661,
             "holding_sessions": 15,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 6.615,
-            "max_adverse_pct": -0.973,
+            "max_favorable_pct": 8.156,
+            "max_adverse_pct": -3.705,
             "censored": false
           },
           "atr_trend": {
-            "return_pct": 1.362,
-            "exit_date": "2026-05-11",
-            "exit_price": 5210.0,
+            "return_pct": 1.661,
+            "exit_date": "2026-09-21",
+            "exit_price": 1080.0,
             "holding_sessions": 15,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": false,
-            "mfe_close_pct": 5.642,
-            "mfe_high_pct": 6.615,
-            "mae_low_pct": -0.973
+            "mfe_close_pct": 7.214,
+            "mfe_high_pct": 8.156,
+            "mae_low_pct": -3.705
           },
           "profit_lock": {
-            "return_pct": 1.362,
-            "exit_date": "2026-05-11",
-            "exit_price": 5210.0,
-            "holding_sessions": 15,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 5.642,
-            "mfe_high_pct": 6.615,
-            "mae_low_pct": -0.973
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-08-25",
-          "entry_date": "2026-08-26",
-          "entry_price": 5030.0,
-          "fixed20": {
-            "exit_date": "2026-09-23",
-            "exit_price": 5350.0,
-            "return_pct": 6.362,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 7.952,
-            "max_adverse_pct": -1.59,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-09-30",
-            "exit_price": 5050.0,
-            "return_pct": 0.398,
-            "holding_sessions": 23,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 9.742,
-            "max_adverse_pct": -1.59,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": 0.398,
-            "exit_date": "2026-09-30",
-            "exit_price": 5050.0,
-            "holding_sessions": 23,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 8.946,
-            "mfe_high_pct": 9.742,
-            "mae_low_pct": -1.59
-          },
-          "profit_lock": {
-            "return_pct": 0.398,
-            "exit_date": "2026-09-30",
-            "exit_price": 5050.0,
-            "holding_sessions": 23,
+            "return_pct": -0.975,
+            "exit_date": "2026-09-17",
+            "exit_price": 1052.0,
+            "holding_sessions": 13,
             "exit_reason": "CLOSE_STOP_NEXT_OPEN",
             "censored": false,
             "profit_lock_activated": true,
-            "mfe_close_pct": 8.946,
-            "mfe_high_pct": 9.742,
-            "mae_low_pct": -1.59
+            "mfe_close_pct": 7.214,
+            "mfe_high_pct": 8.156,
+            "mae_low_pct": -1.163
           },
           "complete": true
-        },
-        {
-          "signal_date": "2026-10-14",
-          "entry_date": "2026-10-15",
-          "entry_price": 5300.0,
-          "fixed20": {
-            "exit_date": "2026-10-16",
-            "exit_price": 5290.0,
-            "return_pct": -0.189,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.0,
-            "max_adverse_pct": -3.585,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-10-16",
-            "exit_price": 5290.0,
-            "return_pct": -0.189,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "max_favorable_pct": 0.0,
-            "max_adverse_pct": -3.585,
-            "censored": false
-          },
-          "atr_trend": {
-            "return_pct": -0.189,
-            "exit_date": "2026-10-16",
-            "exit_price": 5290.0,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.0,
-            "mae_low_pct": -3.585
-          },
-          "profit_lock": {
-            "return_pct": -0.189,
-            "exit_date": "2026-10-16",
-            "exit_price": 5290.0,
-            "holding_sessions": 1,
-            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
-            "censored": false,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 0.0,
-            "mfe_high_pct": 0.0,
-            "mae_low_pct": -3.585
-          },
-          "complete": true
-        },
-        {
-          "signal_date": "2026-10-19",
-          "entry_date": "2026-10-20",
-          "entry_price": 5346.4286,
-          "fixed20": {
-            "exit_date": "2026-11-17",
-            "exit_price": 5310.0,
-            "return_pct": -0.681,
-            "holding_sessions": 20,
-            "exit_reason": "HORIZON_NEXT_OPEN",
-            "max_favorable_pct": 5.865,
-            "max_adverse_pct": -7.415,
-            "censored": false
-          },
-          "v27_trend60": {
-            "exit_date": "2026-12-22",
-            "exit_price": 5470.0,
-            "return_pct": 2.311,
-            "holding_sessions": 45,
-            "exit_reason": "DATA_END_CENSORED",
-            "max_favorable_pct": 5.865,
-            "max_adverse_pct": -7.415,
-            "censored": true
-          },
-          "atr_trend": {
-            "return_pct": 2.311,
-            "exit_date": "2026-12-22",
-            "exit_price": 5470.0,
-            "holding_sessions": 45,
-            "exit_reason": "DATA_END_CENSORED",
-            "censored": true,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 3.995,
-            "mfe_high_pct": 5.865,
-            "mae_low_pct": -7.415
-          },
-          "profit_lock": {
-            "return_pct": 2.311,
-            "exit_date": "2026-12-22",
-            "exit_price": 5470.0,
-            "holding_sessions": 45,
-            "exit_reason": "DATA_END_CENSORED",
-            "censored": true,
-            "profit_lock_activated": false,
-            "mfe_close_pct": 3.995,
-            "mfe_high_pct": 5.865,
-            "mae_low_pct": -7.415
-          },
-          "complete": false
         }
       ],
       "comparable_summary": {
         "fixed20": {
-          "n": 4,
-          "mean_return_pct": 1.628,
-          "win_rate_pct": 50.0
+          "n": 2,
+          "mean_return_pct": -5.244,
+          "win_rate_pct": 0.0
         },
         "v27_trend60": {
-          "n": 4,
-          "mean_return_pct": 0.982,
-          "win_rate_pct": 75.0
+          "n": 2,
+          "mean_return_pct": -1.243,
+          "win_rate_pct": 50.0
         },
         "atr_trend": {
-          "n": 4,
-          "mean_return_pct": 0.982,
-          "win_rate_pct": 75.0
+          "n": 2,
+          "mean_return_pct": -1.243,
+          "win_rate_pct": 50.0
         },
         "profit_lock": {
-          "n": 4,
-          "mean_return_pct": 0.982,
-          "win_rate_pct": 75.0
+          "n": 2,
+          "mean_return_pct": -2.561,
+          "win_rate_pct": 0.0
+        }
+      }
+    },
+    {
+      "ticker": "007540",
+      "name": "샘표",
+      "status": "RESEARCH_ONLY",
+      "buy_approved": false,
+      "v27_signals": 9,
+      "v27_unfilled": 2,
+      "paired_count": 6,
+      "complete_pairs": 6,
+      "pairs": [
+        {
+          "signal_date": "2026-02-26",
+          "entry_date": "2026-02-27",
+          "entry_price": 57364.2857,
+          "fixed20": {
+            "exit_date": "2026-03-05",
+            "exit_price": 54800.0,
+            "return_pct": -4.47,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 27.431,
+            "max_adverse_pct": -12.838,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-03-05",
+            "exit_price": 54800.0,
+            "return_pct": -4.47,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 27.431,
+            "max_adverse_pct": -12.838,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -4.47,
+            "exit_date": "2026-03-05",
+            "exit_price": 54800.0,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 13.311,
+            "mfe_high_pct": 27.431,
+            "mae_low_pct": -12.838
+          },
+          "profit_lock": {
+            "return_pct": -4.993,
+            "exit_date": "2026-03-04",
+            "exit_price": 54500.0,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": true,
+            "mfe_close_pct": 13.311,
+            "mfe_high_pct": 27.431,
+            "mae_low_pct": -1.158
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-03-10",
+          "entry_date": "2026-03-11",
+          "entry_price": 57000.0,
+          "fixed20": {
+            "exit_date": "2026-03-24",
+            "exit_price": 54900.0,
+            "return_pct": -3.684,
+            "holding_sessions": 9,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 4.211,
+            "max_adverse_pct": -5.614,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-03-24",
+            "exit_price": 54900.0,
+            "return_pct": -3.684,
+            "holding_sessions": 9,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 4.211,
+            "max_adverse_pct": -5.614,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -3.684,
+            "exit_date": "2026-03-24",
+            "exit_price": 54900.0,
+            "holding_sessions": 9,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 1.579,
+            "mfe_high_pct": 4.211,
+            "mae_low_pct": -5.614
+          },
+          "profit_lock": {
+            "return_pct": -3.684,
+            "exit_date": "2026-03-24",
+            "exit_price": 54900.0,
+            "holding_sessions": 9,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 1.579,
+            "mfe_high_pct": 4.211,
+            "mae_low_pct": -5.614
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-07-31",
+          "entry_date": "2026-08-03",
+          "entry_price": 43400.0,
+          "fixed20": {
+            "exit_date": "2026-09-01",
+            "exit_price": 43950.0,
+            "return_pct": 1.267,
+            "holding_sessions": 20,
+            "exit_reason": "HORIZON_NEXT_OPEN",
+            "max_favorable_pct": 7.488,
+            "max_adverse_pct": -2.074,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-09-04",
+            "exit_price": 42900.0,
+            "return_pct": -1.152,
+            "holding_sessions": 23,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 7.488,
+            "max_adverse_pct": -2.074,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -1.152,
+            "exit_date": "2026-09-04",
+            "exit_price": 42900.0,
+            "holding_sessions": 23,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 6.106,
+            "mfe_high_pct": 7.488,
+            "mae_low_pct": -2.074
+          },
+          "profit_lock": {
+            "return_pct": -1.152,
+            "exit_date": "2026-09-04",
+            "exit_price": 42900.0,
+            "holding_sessions": 23,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 6.106,
+            "mfe_high_pct": 7.488,
+            "mae_low_pct": -2.074
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-09-10",
+          "entry_date": "2026-09-11",
+          "entry_price": 57103.5714,
+          "fixed20": {
+            "exit_date": "2026-09-15",
+            "exit_price": 53200.0,
+            "return_pct": -6.836,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 26.787,
+            "max_adverse_pct": -8.937,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-09-15",
+            "exit_price": 53200.0,
+            "return_pct": -6.836,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 26.787,
+            "max_adverse_pct": -8.937,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -6.836,
+            "exit_date": "2026-09-15",
+            "exit_price": 53200.0,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.694,
+            "mfe_high_pct": 26.787,
+            "mae_low_pct": -8.937
+          },
+          "profit_lock": {
+            "return_pct": -6.836,
+            "exit_date": "2026-09-15",
+            "exit_price": 53200.0,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.694,
+            "mfe_high_pct": 26.787,
+            "mae_low_pct": -8.937
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-09-16",
+          "entry_date": "2026-09-17",
+          "entry_price": 48800.0,
+          "fixed20": {
+            "exit_date": "2026-09-22",
+            "exit_price": 47300.0,
+            "return_pct": -3.074,
+            "holding_sessions": 3,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 4.098,
+            "max_adverse_pct": -5.123,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-09-21",
+            "exit_price": 47500.0,
+            "return_pct": -2.664,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 4.098,
+            "max_adverse_pct": -3.689,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -2.664,
+            "exit_date": "2026-09-21",
+            "exit_price": 47500.0,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.615,
+            "mfe_high_pct": 4.098,
+            "mae_low_pct": -3.689
+          },
+          "profit_lock": {
+            "return_pct": -2.664,
+            "exit_date": "2026-09-21",
+            "exit_price": 47500.0,
+            "holding_sessions": 2,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.615,
+            "mfe_high_pct": 4.098,
+            "mae_low_pct": -3.689
+          },
+          "complete": true
+        },
+        {
+          "signal_date": "2026-09-23",
+          "entry_date": "2026-09-28",
+          "entry_price": 47450.0,
+          "fixed20": {
+            "exit_date": "2026-10-02",
+            "exit_price": 46500.0,
+            "return_pct": -2.002,
+            "holding_sessions": 4,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 0.527,
+            "max_adverse_pct": -3.477,
+            "censored": false
+          },
+          "v27_trend60": {
+            "exit_date": "2026-10-02",
+            "exit_price": 46500.0,
+            "return_pct": -2.002,
+            "holding_sessions": 4,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "max_favorable_pct": 0.527,
+            "max_adverse_pct": -3.477,
+            "censored": false
+          },
+          "atr_trend": {
+            "return_pct": -2.002,
+            "exit_date": "2026-10-02",
+            "exit_price": 46500.0,
+            "holding_sessions": 4,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.527,
+            "mae_low_pct": -3.477
+          },
+          "profit_lock": {
+            "return_pct": -2.002,
+            "exit_date": "2026-10-02",
+            "exit_price": 46500.0,
+            "holding_sessions": 4,
+            "exit_reason": "CLOSE_STOP_NEXT_OPEN",
+            "censored": false,
+            "profit_lock_activated": false,
+            "mfe_close_pct": 0.0,
+            "mfe_high_pct": 0.527,
+            "mae_low_pct": -3.477
+          },
+          "complete": true
+        }
+      ],
+      "comparable_summary": {
+        "fixed20": {
+          "n": 6,
+          "mean_return_pct": -3.133,
+          "win_rate_pct": 16.67
+        },
+        "v27_trend60": {
+          "n": 6,
+          "mean_return_pct": -3.468,
+          "win_rate_pct": 0.0
+        },
+        "atr_trend": {
+          "n": 6,
+          "mean_return_pct": -3.468,
+          "win_rate_pct": 0.0
+        },
+        "profit_lock": {
+          "n": 6,
+          "mean_return_pct": -3.555,
+          "win_rate_pct": 0.0
         }
       }
     }
