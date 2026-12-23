@@ -12,6 +12,7 @@ from pathlib import Path
 from swing_roll import *
 import swing_official as official
 import swing_cards as cards
+from swing_recovery import missing_sessions, recover_sessions, retry_read
 root=Path(os.environ.get('RUNNER_TEMP','.'))
 pins={'SWING_INPUTS_DAILY.zip':'189c2b0834ef7b83524affa0c59dbfb6aba276465a19e1e5a0d74d3690b2f111','SWING_RESULTS_DAILY.zip':'ed7b74391b640413e03a35a241dcb95f9c1bc101ec2269b3bb8c00b924458a94'}
 service='v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com'
@@ -21,7 +22,9 @@ class Locked(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 def drive(path,data=None):
     request=urllib.request.Request('https://www.googleapis.com/'+path,data=data,method='PATCH' if data else 'GET',headers={'Authorization':'Bearer '+os.environ['DRIVE_TOKEN'],'Content-Type':'application/zip'})
-    with urllib.request.build_opener(Locked).open(request,timeout=100) as f:return f.read()
+    def once():
+        with urllib.request.build_opener(Locked).open(request,timeout=35) as f:return f.read()
+    return once() if data is not None else retry_read(once)
 def locate(name):
     q=urllib.parse.urlencode(dict(q=f"trashed=false and name='{name}'",fields='nextPageToken,files(id,sha256Checksum)'))
     listing=json.loads(drive('drive/v3/files?'+q))
@@ -96,19 +99,16 @@ def load_inputs():
     for n,h in initial.items():require(sha(data[n])==h)
     days=json.loads((root/'days.json').read_bytes())
     require(DAY==days[-1])
-    for day in days[:-1]:
-        if not all(k in data for k in names(day)):
-            print('SWING missing historical session',day)
-            raise ValueError('HISTORICAL_SESSION_MISSING')
-    flags=[k in data for k in names(DAY)]
-    require(all(flags) or not any(flags))
+    missing=missing_sessions(days,data)
+    (root/'missing-days.json').write_text(json.dumps(missing))
+    print('SWING missing sessions',len(missing))
     (root/'cache.zip').write_bytes(zipped(data))
     b=read('V3_private_20261218.zip')
     require(sha(b)=='b93329e6102bc9757e4ac07adab757c4c6b0a07cf096e936f1605ed7c83b3bca')
     (root/'baseline.zip').write_bytes(b)
-    with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('missing='+str(not any(flags)).lower(),file=f)
+    with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('missing='+str(bool(missing)).lower(),file=f)
 def names(d):return ['SWING_RAW_'+d+'.zip','KRX_session_'+d+'.zip','KRX_12025_delta_'+d+'.zip']
-def collect():
+def collect_one():
     from c3_source_archive import LiveKRX
     official.guard(datetime.now(KST))
     require(os.environ.get('SWING_ALLOW_NEW_SESSION')=='1')
@@ -124,12 +124,38 @@ def collect():
     inputs=official.bind(root,current(data),sha(data),datetime.now(KST))
     require(set(inputs)==set(NAMES[:2]))
     (root/'delta.zip').write_bytes(zipped({names(DAY)[0]:data,**inputs}))
+def collect():
+    # Per-date subprocess isolates the existing dated KRX adapter globals.
+    # No historical result rendering or delivery is invoked.
+    import tempfile
+    official.guard(datetime.now(KST))
+    require(os.environ.get('SWING_ALLOW_NEW_SESSION')=='1')
+    days=json.loads((root/'days.json').read_bytes())
+    data=unpack((root/'cache.zip').read_bytes())
+    require(missing_sessions(days,data)==json.loads((root/'missing-days.json').read_bytes()))
+    require(not (root/'delta.zip').exists())
+    def fetch_one(day):
+        with tempfile.TemporaryDirectory(dir=root,prefix='swing-recover-'+day+'-') as tmp:
+            folder=Path(tmp)
+            (folder/'cache.zip').write_bytes(zipped({}))
+            env={**os.environ,'RUNNER_TEMP':tmp,'SWING_SESSION':day}
+            subprocess.run([sys.executable,str(Path(__file__).resolve()),'collect-one'],
+                           env=env,check=True,timeout=150)
+            return unpack((folder/'delta.zip').read_bytes())
+    def checkpoint(files):
+        p=root/'delta.checkpoint'
+        p.write_bytes(zipped(files))
+        p.replace(root/'delta.zip')
+        print('SWING verified recovery components',len(files))
+    recover_sessions(days,data,fetch_one,checkpoint,limit=2)
+
 def analyze():
     now=datetime.now(KST)
     official.guard(now)
     days=json.loads((root/'days.json').read_bytes())
     data=unpack((root/'cache.zip').read_bytes())
     if (root/'delta.zip').exists():data.update(unpack((root/'delta.zip').read_bytes()))
+    require(not missing_sessions(days,data))
     baseline=(root/'baseline.zip').read_bytes()
     base=data['17393842468']
     with zipfile.ZipFile(io.BytesIO(base)) as z:
@@ -261,7 +287,7 @@ def deliver():
 
 if __name__=='__main__':
     try:
-        {'prepare':prepare,'load':load_inputs,'collect':collect,'analyze':analyze,'save':save,'deliver':deliver,
+        {'prepare':prepare,'load':load_inputs,'collect':collect,'collect-one':collect_one,'analyze':analyze,'save':save,'deliver':deliver,
          'news':lambda:official.public_sources(root,datetime.now(KST))}[sys.argv[1]]()
     except Exception as e:
         import traceback
