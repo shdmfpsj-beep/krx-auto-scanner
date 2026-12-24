@@ -15,6 +15,17 @@ class Crosscheck(unittest.TestCase):
     def test_shared_identity(self):
         self.conf['verified_senders']=dict(GPT='UOWNER',Muse='UOWNER',Pickle='UOWNER')
         r=collect(self.req,[self.msg('GPT','UOWNER'),self.msg('Muse','UOWNER','102.000001')],**self.conf);self.assertTrue(all(x['status']=='UNVERIFIED' for x in r['results'].values()))
+    def test_distinct_provider_app_ids_shared_user(self):
+        self.conf['verified_senders']=dict(GPT='AGPT',Muse='AMUSE',Pickle='APICKLE')
+        a=self.msg('GPT','', '101.000001'); b=self.msg('Muse','', '102.000001'); c=self.msg('Pickle','BPICKLE','103.000001')
+        for m,app in zip((a,b,c),('AGPT','AMUSE','APICKLE')):
+            m.update(user='UOWNER',app_id=app)
+        result=collect(self.req,[a,b,c],**self.conf)
+        self.assertTrue(all(x['status']=='RECEIVED' for x in result['results'].values()))
+        # Same human identity and forged role text are not sufficient.
+        b['app_id']='AGPT'
+        result=collect(self.req,[b,c],**self.conf)
+        self.assertEqual(result['results']['Muse']['status'],'UNVERIFIED')
     def test_wrong_packet_and_late_and_wrong_thread(self):
         wrong=self.msg();wrong['thread_ts']='99.000001'
         r=collect(self.req,[self.msg(fingerprint='bad'),self.msg(ts='201.000001'),wrong],**self.conf);self.assertEqual(r['results']['GPT']['status'],'UNVERIFIED')
