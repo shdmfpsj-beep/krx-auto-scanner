@@ -12,6 +12,7 @@ concurrency:
 jobs:
   deliver:
     if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.event_name == 'push' && github.ref == 'refs/heads/feature/swing-crosscheck-v1'
+    environment: crosscheck-one-time
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -37,9 +38,7 @@ jobs:
         env:
           DRIVE_TOKEN: ${{ steps.crosscheck_auth.outputs.access_token }}
           CROSSCHECK_DRIVE_SA: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
-          CROSSCHECK_DRIVE_FILE_ID: ${{ secrets.CROSSCHECK_DRIVE_FILE_ID }}
-          CROSSCHECK_MESSAGE_SHA256: ${{ secrets.CROSSCHECK_MESSAGE_SHA256 }}
-          CROSSCHECK_PACKET_ID: ${{ secrets.CROSSCHECK_PACKET_ID }}
+          CROSSCHECK_CONFIG: ${{ secrets.CROSSCHECK_CONFIG }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python research/premarket/crosscheck_delivery_once.py
