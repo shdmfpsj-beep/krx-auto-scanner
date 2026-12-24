@@ -51,9 +51,9 @@ def deliver(read, write, get_chat, send, *, expected_sha, expected_packet, chat_
     return 'DELIVERED'
 
 def main():
-    gtoken, file_id, sa, bot, chat, expected_sha, expected_packet = (
-        os.environ[k] for k in ('DRIVE_TOKEN','CROSSCHECK_DRIVE_FILE_ID','CROSSCHECK_DRIVE_SA',
-        'TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID','CROSSCHECK_MESSAGE_SHA256','CROSSCHECK_PACKET_ID'))
+    gtoken, sa, bot, chat = (os.environ[k] for k in ('DRIVE_TOKEN','CROSSCHECK_DRIVE_SA','TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID'))
+    config = json.loads(os.environ['CROSSCHECK_CONFIG'])
+    file_id, expected_sha, expected_packet = (config[k] for k in ('file_id','message_sha256','packet_id'))
     require(all((gtoken,file_id,sa,bot,chat,expected_sha,expected_packet)),'CONFIG')
     path='https://www.googleapis.com/drive/v3/files/'+urllib.parse.quote(file_id,safe='')
     auth={'Authorization':'Bearer '+gtoken}
