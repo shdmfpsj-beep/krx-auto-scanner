@@ -26,6 +26,14 @@ class Crosscheck(unittest.TestCase):
         b['app_id']='AGPT'
         result=collect(self.req,[b,c],**self.conf)
         self.assertEqual(result['results']['Muse']['status'],'UNVERIFIED')
+    def test_observed_role_wrapper_and_extra_text_rejected(self):
+        self.conf['verified_senders']=dict(GPT='AGPT',Muse='AMUSE',Pickle='APICKLE')
+        msg=self.msg('Muse','','102.000001')
+        msg.update(user='UOWNER',app_id='AMUSE')
+        msg['text']='[Muse] '+msg['text']+' *다음을 사용하여 보냄* Muse'
+        self.assertEqual(collect(self.req,[msg],**self.conf)['results']['Muse']['status'],'RECEIVED')
+        msg['text']+=' arbitrary extra content'
+        self.assertEqual(collect(self.req,[msg],**self.conf)['results']['Muse']['status'],'UNVERIFIED')
     def test_wrong_packet_and_late_and_wrong_thread(self):
         wrong=self.msg();wrong['thread_ts']='99.000001'
         r=collect(self.req,[self.msg(fingerprint='bad'),self.msg(ts='201.000001'),wrong],**self.conf);self.assertEqual(r['results']['GPT']['status'],'UNVERIFIED')
