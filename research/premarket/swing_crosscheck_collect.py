@@ -32,7 +32,7 @@ def request(packet):
                    formal_count=packet['formal_count'], candidates=[{k:r.get(k) for k in allowed} for r in rows])
     fingerprint = hashlib.sha256(canonical(payload).encode()).hexdigest()
     return dict(payload=payload, fingerprint=fingerprint, tasks=ROLE_TASKS,
-                response_schema={'packet_id':payload['packet_id'], 'fingerprint':fingerprint, 'role':'GPT|Muse|Pickle',
+                response_schema={'packet_id':payload['packet_id'], 'fingerprint':fingerprint, 'role':'GPT|Muse|Pickle', 'trigger':'AUTO|MANUAL|UNKNOWN',
                                  'rows':[{'code':'six-digit code','finding':'<=160 characters','status':'OK|ISSUE|UNVERIFIED',
                                           'evidence':'PACKET_ONLY|PUBLIC_SOURCE|UNVERIFIED','source':'source URL when public'}]},
                 instruction='Reply once in this thread as JSON, one row per symbol. No new buy decision, no code changes. Do not claim chart or public-source evidence you did not read.')
@@ -79,6 +79,7 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
     unique = {r:i for r,i in configured.items() if isinstance(i,str) and re.fullmatch(r'[AUBW][A-Z0-9]{2,}',i)
               and list(configured.values()).count(i)==1}
     found = {r:[] for r in ROLES}
+    edited_roles = set()
     seen = set()
     for m in messages:
         if not isinstance(m,dict) or m.get('channel') != channel_id or m.get('thread_ts') != thread_ts:
@@ -87,7 +88,7 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
             ts = _ts(m.get('ts'))
         except (ValueError, InvalidOperation):
             continue
-        if not start < ts <= end or m.get('edited') or m.get('ts') in seen:
+        if not start < ts <= end or m.get('ts') in seen:
             continue
         seen.add(m['ts'])
         # Slack connector messages can share a human user_id but have distinct
@@ -103,6 +104,9 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
             response=parse_reply(m.get('text',''),role)
             if response['role'] != role or response['packet_id'] != req['payload']['packet_id'] or response['fingerprint'] != req['fingerprint']:
                 continue
+            trigger=response.get('trigger','UNKNOWN')
+            if trigger not in ('AUTO','MANUAL','UNKNOWN'):
+                continue
             rows=response['rows']
             if not isinstance(rows,list) or {x['code'] for x in rows} != codes or len(rows)!=len(codes):
                 continue
@@ -113,16 +117,25 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
                     raise ValueError('INVALID_FINDING')
                 if status not in ('OK','ISSUE','UNVERIFIED') or evidence not in ('PACKET_ONLY','PUBLIC_SOURCE','UNVERIFIED'):
                     raise ValueError('INVALID_ENUM')
-                if evidence=='PUBLIC_SOURCE' and not (isinstance(source,str) and source.startswith('https://') and len(source)<=500):
+                # Slack may serialize an unlabelled URL as <https://...>.
+                if isinstance(source,str) and re.fullmatch(r'<https://[^<>\s|]+>', source):
+                    source=source[1:-1]
+                if evidence=='PUBLIC_SOURCE' and not (isinstance(source,str) and re.fullmatch(r'https://[^<>\s|]+', source) and len(source)<=500):
                     raise ValueError('MISSING_SOURCE')
                 if evidence=='UNVERIFIED': status='UNVERIFIED'
                 clean.append(dict(code=row['code'],finding=finding,status=status,evidence=evidence,source=source if evidence=='PUBLIC_SOURCE' else ''))
         except (KeyError, TypeError, ValueError, AttributeError):
             continue
-        found[role].append(dict(ts=m['ts'], rows=clean))
+        if m.get('edited'):
+            # The original pre-edit contents cannot be authenticated from this snapshot.
+            edited_roles.add(role)
+            continue
+        found[role].append(dict(ts=m['ts'], trigger=trigger, rows=clean))
     results={}
     for role, replies in found.items():
-        if len(replies)==1:
+        if role in edited_roles:
+            results[role]=dict(status='UNVERIFIED',reason='EDITED_REPLY_REVIEW_REQUIRED',rows=[])
+        elif len(replies)==1:
             results[role]=dict(status='RECEIVED',**replies[0])
         else:
             results[role]=dict(status='UNVERIFIED', reason='IDENTITY_UNVERIFIED' if role not in unique else ('MISSING_REPLY' if not replies else 'CONFLICTING_REPLIES'),rows=[])
