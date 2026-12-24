@@ -1,8 +1,8 @@
-name: CROSS-CHECK V1 isolated one-time delivery
+name: CROSS-CHECK V1 isolated delivery
 on:
   push:
     branches: [feature/swing-crosscheck-v1]
-    paths: [research/premarket/crosscheck_delivery_enable.txt]
+    paths: [research/premarket/crosscheck_delivery_enable.txt, research/premarket/crosscheck_daily_enable.txt]
 permissions:
   contents: read
   id-token: write
@@ -18,13 +18,40 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 2
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            research/premarket/swing_crosscheck.py
+            research/premarket/swing_crosscheck_collect.py
             research/premarket/crosscheck_delivery_once.py
+            research/premarket/swing_crosscheck_daily.py
+            research/premarket/crosscheck_delivery_daily.py
             research/premarket/crosscheck_delivery_enable.txt
+            research/premarket/crosscheck_daily_enable.txt
           persist-credentials: false
-      - name: Require explicit one-time activation
-        run: test "$(cat research/premarket/crosscheck_delivery_enable.txt)" = 'AUTHORIZED_ONE_TIME'
+      - name: Identify single approved gate
+        id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$AFTER" ]]
+          [[ "$(git rev-parse HEAD^)" == "$BEFORE" ]]
+          changed="$(git diff --name-only "$BEFORE" "$AFTER")"
+          if [[ "$changed" == 'research/premarket/crosscheck_daily_enable.txt' ]]; then
+            day="$(cat "$changed")"
+            [[ "$day" =~ ^[0-9]{8}$ ]]
+            echo "mode=daily" >> "$GITHUB_OUTPUT"
+            echo "CROSSCHECK_DAY=$day" >> "$GITHUB_ENV"
+          elif [[ "$changed" == 'research/premarket/crosscheck_delivery_enable.txt' ]]; then
+            [[ "$(git diff --diff-filter=A --name-only "$BEFORE" "$AFTER")" == "$changed" ]]
+            test "$(cat "$changed")" = 'AUTHORIZED_ONE_TIME'
+            echo "mode=once" >> "$GITHUB_OUTPUT"
+          else
+            echo 'INVALID_GATE_CHANGE'
+            exit 1
+          fi
       - name: Isolated keyless authentication
         id: crosscheck_auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
@@ -35,6 +62,7 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/drive
           create_credentials_file: false
       - name: Deliver single verified historical report
+        if: steps.gate.outputs.mode == 'once'
         env:
           DRIVE_TOKEN: ${{ steps.crosscheck_auth.outputs.access_token }}
           CROSSCHECK_DRIVE_SA: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
@@ -42,3 +70,12 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python research/premarket/crosscheck_delivery_once.py
+      - name: Deliver only READY daily record
+        if: steps.gate.outputs.mode == 'daily'
+        env:
+          DRIVE_TOKEN: ${{ steps.crosscheck_auth.outputs.access_token }}
+          CROSSCHECK_DRIVE_SA: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          CROSSCHECK_DAILY_CONFIG: ${{ secrets.CROSSCHECK_DAILY_CONFIG }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python research/premarket/crosscheck_delivery_daily.py
