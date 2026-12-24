@@ -1,0 +1,48 @@
+name: SWING crosscheck offline smoke
+on:
+  push:
+    branches: [feature/swing-crosscheck-v1]
+    paths:
+      - research/premarket/swing_crosscheck.py
+      - .github/workflows/swing_crosscheck_smoke.yml
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /research/premarket/swing_crosscheck.py
+      - name: Verify synthetic receipt and reject tampering
+        run: |
+          PYTHONPATH=research/premarket python - <<'PY'
+          import io,json,zipfile
+          from swing_crosscheck import build,digest
+          day='20261223'
+          row=dict(code='000001',name='Synthetic',technical_rank=1,total=65,selected=False)
+          review=dict(asof=day,expiry='2026-12-24T15:30:00+09:00',orders_enabled=False,trade_approved=False,stats=dict(top=0,technical_top=1),candidates=[row],audit=[row])
+          raw=json.dumps(review).encode()
+          png=b'synthetic image'
+          prefix='delivery/swing-charts/'+day+'-'+'a'*16+'/'
+          claim=dict(asof=day,review_sha256=digest(raw),photos=[digest(png)])
+          outcome=dict(status='DELIVERED',photos=1,message_ids=[1])
+          def fixture(photo=png,status='DELIVERED'):
+              b=io.BytesIO()
+              with zipfile.ZipFile(b,'w') as z:
+                  z.writestr(day+'/review.json',raw)
+                  z.writestr(day+'/card_000001.png',photo)
+                  z.writestr(prefix+'claim.json',json.dumps(claim))
+                  z.writestr(prefix+'outcome.json',json.dumps(dict(outcome,status=status)))
+              b.seek(0)
+              return b
+          assert build(fixture(),day)['formal_count']==0
+          for b in (fixture(b'tampered'),fixture(status='REVIEW_REQUIRED')):
+              try: build(b,day)
+              except ValueError: pass
+              else: raise AssertionError('unsafe packet accepted')
+          print('Three synthetic receipt tests passed')
+          PY
