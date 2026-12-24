@@ -47,8 +47,9 @@ def _ts(value):
 def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_senders):
     """Messages come only from authenticated Slack API, not untrusted uploaded JSON.
     verified_senders maps each role to a separately authorized Slack identity
-    (user_id or bot_id supplied by the provider, never a display label).
-    Same human account relaying multiple agents is intentionally unverified.
+    (app_id, user_id or bot_id supplied by the provider, never a display label).
+    A common human user_id is not independent evidence, but distinct verified
+    provider app_ids are valid app identities even on that shared account.
     """
     if not re.fullmatch(r'[A-Z][A-Z0-9]{2,}',channel_id):
         raise ValueError('INVALID_CHANNEL')
@@ -58,7 +59,7 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
     codes = {r['code'] for r in req['payload']['candidates']}
     configured = {role: verified_senders.get(role) for role in ROLES}
     # Reject shared or missing identities; only independently identifiable replies count.
-    unique = {r:i for r,i in configured.items() if isinstance(i,str) and re.fullmatch(r'[UBW][A-Z0-9]{2,}',i)
+    unique = {r:i for r,i in configured.items() if isinstance(i,str) and re.fullmatch(r'[AUBW][A-Z0-9]{2,}',i)
               and list(configured.values()).count(i)==1}
     found = {r:[] for r in ROLES}
     seen = set()
@@ -72,10 +73,15 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
         if not start < ts <= end or m.get('edited') or m.get('ts') in seen:
             continue
         seen.add(m['ts'])
-        sender = m.get('bot_id') or m.get('user')
-        role = next((r for r,i in unique.items() if sender==i),None)
-        if role is None:
+        # Slack connector messages can share a human user_id but have distinct
+        # authenticated app_id metadata. Match the configured identity type.
+        def identity_matches(identity):
+            field = {'A':'app_id','B':'bot_id','U':'user','W':'user'}[identity[0]]
+            return m.get(field) == identity
+        matched = [r for r,i in unique.items() if identity_matches(i)]
+        if len(matched) != 1:
             continue
+        role = matched[0]
         try:
             response=json.loads(m.get('text',''))
             if response['role'] != role or response['packet_id'] != req['payload']['packet_id'] or response['fingerprint'] != req['fingerprint']:
