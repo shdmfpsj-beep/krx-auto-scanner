@@ -1,0 +1,84 @@
+name: CROSS-CHECK V1 isolated one-time delivery
+on:
+  push:
+    branches: [feature/swing-crosscheck-v1]
+    paths: [research/premarket/crosscheck_delivery_enable.txt, research/premarket/crosscheck_daily_enable.txt]
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: crosscheck-delivery-v1-one-time
+  cancel-in-progress: false
+jobs:
+  deliver:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.event_name == 'push' && github.ref == 'refs/heads/feature/swing-crosscheck-v1' && contains(github.event.head_commit.added, 'research/premarket/crosscheck_delivery_enable.txt') && !contains(github.event.head_commit.added, 'research/premarket/crosscheck_daily_enable.txt') && !contains(github.event.head_commit.modified, 'research/premarket/crosscheck_daily_enable.txt')
+    environment: crosscheck-one-time
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            research/premarket/crosscheck_delivery_once.py
+            research/premarket/crosscheck_delivery_enable.txt
+          persist-credentials: false
+      - name: Require explicit one-time activation
+        run: test "$(cat research/premarket/crosscheck_delivery_enable.txt)" = 'AUTHORIZED_ONE_TIME'
+      - name: Isolated keyless authentication
+        id: crosscheck_auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-crosscheck-v1/providers/github
+          service_account: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          create_credentials_file: false
+      - name: Deliver single verified historical report
+        env:
+          DRIVE_TOKEN: ${{ steps.crosscheck_auth.outputs.access_token }}
+          CROSSCHECK_DRIVE_SA: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          CROSSCHECK_CONFIG: ${{ secrets.CROSSCHECK_CONFIG }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python research/premarket/crosscheck_delivery_once.py
+
+  daily:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.event_name == 'push' && github.ref == 'refs/heads/feature/swing-crosscheck-v1' && (contains(github.event.head_commit.added, 'research/premarket/crosscheck_daily_enable.txt') || contains(github.event.head_commit.modified, 'research/premarket/crosscheck_daily_enable.txt')) && !contains(github.event.head_commit.added, 'research/premarket/crosscheck_delivery_enable.txt') && !contains(github.event.head_commit.modified, 'research/premarket/crosscheck_delivery_enable.txt')
+    environment: crosscheck-one-time
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            research/premarket/swing_crosscheck.py
+            research/premarket/swing_crosscheck_collect.py
+            research/premarket/crosscheck_delivery_once.py
+            research/premarket/swing_crosscheck_daily.py
+            research/premarket/crosscheck_delivery_daily.py
+            research/premarket/crosscheck_daily_enable.txt
+          persist-credentials: false
+      - name: Validate date-only activation
+        run: |
+          day="$(cat research/premarket/crosscheck_daily_enable.txt)"
+          [[ "$day" =~ ^[0-9]{8}$ ]]
+          echo "CROSSCHECK_DAY=$day" >> "$GITHUB_ENV"
+      - name: Isolated keyless authentication
+        id: crosscheck_auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-crosscheck-v1/providers/github
+          service_account: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          create_credentials_file: false
+      - name: Deliver only READY daily record
+        env:
+          DRIVE_TOKEN: ${{ steps.crosscheck_auth.outputs.access_token }}
+          CROSSCHECK_DRIVE_SA: crosscheck-delivery@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          CROSSCHECK_DAILY_CONFIG: ${{ secrets.CROSSCHECK_DAILY_CONFIG }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python research/premarket/crosscheck_delivery_daily.py
