@@ -34,6 +34,17 @@ class Crosscheck(unittest.TestCase):
         self.assertEqual(collect(self.req,[msg],**self.conf)['results']['Muse']['status'],'RECEIVED')
         msg['text']+=' arbitrary extra content'
         self.assertEqual(collect(self.req,[msg],**self.conf)['results']['Muse']['status'],'UNVERIFIED')
+    def test_provider_link_wrapper_and_edited_reply(self):
+        msg=self.msg('Pickle','BPICKLE','103.000001')
+        obj=json.loads(msg['text']);obj['trigger']='AUTO'
+        obj['rows'][0].update(evidence='PUBLIC_SOURCE',source='<https://example.com/disclosure>')
+        msg['text']=json.dumps(obj)
+        r=collect(self.req,[msg],**self.conf)['results']['Pickle']
+        self.assertEqual((r['status'],r['trigger'],r['rows'][0]['source']),('RECEIVED','AUTO','https://example.com/disclosure'))
+        msg['edited']={'ts':'104.000000'}
+        r=collect(self.req,[msg],**self.conf)['results']['Pickle']
+        self.assertEqual((r['status'],r['reason']),('UNVERIFIED','EDITED_REPLY_REVIEW_REQUIRED'))
+        self.assertEqual(r['rows'],[])
     def test_wrong_packet_and_late_and_wrong_thread(self):
         wrong=self.msg();wrong['thread_ts']='99.000001'
         r=collect(self.req,[self.msg(fingerprint='bad'),self.msg(ts='201.000001'),wrong],**self.conf);self.assertEqual(r['results']['GPT']['status'],'UNVERIFIED')
