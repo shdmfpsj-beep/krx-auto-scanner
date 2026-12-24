@@ -44,6 +44,23 @@ def _ts(value):
     return Decimal(value)
 
 
+def parse_reply(text, role):
+    """Accept only exact JSON with observed agent wrapper, not embedded commands."""
+    if not isinstance(text, str):
+        raise ValueError('INVALID_REPLY')
+    text = text.strip()
+    prefix = '[' + role + ']'
+    if text.startswith(prefix):
+        text = text[len(prefix):].lstrip()
+    obj, end = json.JSONDecoder().raw_decode(text)
+    tail = text[end:].strip()
+    # The Slack connector can append its own attribution text.
+    allowed_tails = ('', '*다음을 사용하여 보냄* ' + role)
+    if tail not in allowed_tails:
+        raise ValueError('UNSUPPORTED_REPLY_WRAPPER')
+    return obj
+
+
 def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_senders):
     """Messages come only from authenticated Slack API, not untrusted uploaded JSON.
     verified_senders maps each role to a separately authorized Slack identity
@@ -83,7 +100,7 @@ def collect(req, messages, *, channel_id, thread_ts, deadline_ts, verified_sende
             continue
         role = matched[0]
         try:
-            response=json.loads(m.get('text',''))
+            response=parse_reply(m.get('text',''),role)
             if response['role'] != role or response['packet_id'] != req['payload']['packet_id'] or response['fingerprint'] != req['fingerprint']:
                 continue
             rows=response['rows']
