@@ -153,13 +153,26 @@ def collect(day, fetch=api):
 
 def prepare_from_existing(archive, asof, trade_day, *, fetch=api, now=None):
     """Private no-send V2 connection. Preserve source receipt audit in the bundle."""
-    from catalyst_v2_bridge import prepare
+    from catalyst_v2_bridge import prepare, make_request, render
+    from global_catalyst_v2 import load_swing
     snapshots, audit=collect(trade_day,fetch)
     bundle=prepare(archive,asof,snapshots=snapshots,now=now)
-    require(bundle["report"]["trade_date"]==trade_day,"TRADE_DATE_BINDING")
+    report=bundle["report"]
+    require(report["trade_date"]==trade_day,"TRADE_DATE_BINDING")
     bundle["source_availability"]=audit
-    # Bind actual upload evidence without altering existing strategy/score.
-    bundle["report"]["source_availability_sha256"]=digest(encoded(audit))
+    for source, proof in zip(report["sources"],audit["sources"]):
+        require(source["kind"]==proof["kind"],"SOURCE_ORDER")
+        if source["kind"] not in snapshots:
+            source["status"]=proof["status"]
+    # Bind actual upload evidence to the report and distinct collaboration request.
+    report["source_availability_sha256"]=digest(encoded(audit))
+    _,packet,_,_=load_swing(archive,asof)
+    req=make_request(report,packet)
+    req["payload"]["source_availability_sha256"]=report["source_availability_sha256"]
+    req["fingerprint"]=digest(encoded(req["payload"]))
+    report["v2_request_fingerprint"]=req["fingerprint"]
+    bundle["request"]=req
+    bundle["preview"]=render(report,report["crosscheck_v1"])
     return bundle
 
 
