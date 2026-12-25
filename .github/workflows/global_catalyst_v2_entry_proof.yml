@@ -1,0 +1,36 @@
+name: GLOBAL CATALYST V2 entrypoint and source proof no-send
+on:
+  push:
+    branches: [research/global-catalyst-v2-20261225]
+    paths:
+      - .github/workflows/global_catalyst_v2_entry_proof.yml
+      - research/premarket/catalyst_v2_prepare_daily.py
+      - research/premarket/catalyst_v2_source_proof.py
+      - research/premarket/test_catalyst_v2_entry_proof.py
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/global_catalyst_v2.py
+            /research/premarket/catalyst_v2_bridge.py
+            /research/premarket/catalyst_v2_day.py
+            /research/premarket/catalyst_v2_outcomes.py
+            /research/premarket/catalyst_v2_source_intake.py
+            /research/premarket/catalyst_v2_prepare_daily.py
+            /research/premarket/catalyst_v2_source_proof.py
+            /research/premarket/test_catalyst_v2_entry_proof.py
+            /research/premarket/test_global_catalyst_v2.py
+            /research/premarket/swing_crosscheck.py
+            /research/premarket/swing_crosscheck_collect.py
+      - name: New entrypoint and source proof tests only
+        run: |
+          cd research/premarket
+          python3 -m unittest -v test_catalyst_v2_entry_proof
