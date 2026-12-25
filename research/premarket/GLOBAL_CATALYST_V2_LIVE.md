@@ -1,0 +1,17 @@
+# GLOBAL CATALYST V2 one-time live adapter
+Existing SWING and V1 untouched. No production schedule, no credential reuse, no paid API. The independent workflow only accepts a commit changing the V2 gate marker alone. No marker is included.
+ 
+## Private controller
+Use the existing authorized Drive connector and verified owner-only V2 ledger. Initialize schema `global-catalyst-v2-private-ledger-v1`, revision 0 and empty days. Never put ledger, original archives, channel IDs, receipts or private settings into Git. Each controller action consumes a freshly downloaded snapshot and writes a prospective next snapshot. Recheck original remote revision and SHA immediately before upload, upload only to the exact V2 ledger, then check exact SHA/content by remote readback. One controller and no parallel writer. This is not distributed CAS. Hand off exclusively to the delivery workflow after READY, and do not modify the ledger while delivery is in flight. An uncertain claim is terminal for automatic retry.
+
+- `freeze --ledger ... --day 20261228 --input freeze.json --output ...`: only actual preopen freeze from the existing producer. Never generate retroactively.
+- `claim --packet ... --v1 ... --ledger ... --output ...`: bind exact SWING and V1 receipt. Verify no-send CASH if V1 confirms no candidates. For POST_CLAIMED only, durably save this snapshot before a single authorized Slack call. Channel and app IDs are supplied privately as V2_SLACK_CHANNEL and V2_SLACK_APP_IDS.
+- `record-post --input receipt.json ...`: exact actual post receipt, never simulated. Wait 20 minutes.
+- `collect --input complete_thread.json ...`: only actual fully paginated provider metadata, with exact channel/thread references; no claims of independent source verification for unsupported responses.
+- `synthesize --packet ... --v1 ...`: deterministic GPT synthesis (not independent AI receipt). Retain source proof and UNKNOWN; do not modify SWING.
+- `outcomes --day ... --panel ... --panel-sha ... --pairs ...`: append certified results via existing official-close verifier. Retain prior batch, no source recollection; no results prior to actual prospective baseline and future closes.
+
+## Isolated delivery setup (not authorized by code)
+Separate environment `catalyst-v2-one-time`, protected branch restriction. Separate keyless WIF identity only for this repository/branch/workflow, push event; service account can edit only the V2 ledger, not original or V1. Private configuration vars V2_WIF_PROVIDER, V2_DRIVE_SA, V2_LEDGER_FILE_ID, V2_OWNER_EMAIL. Existing Telegram bot/chat credentials must be supplied through authorized environment secrets; do not copy or reveal existing secrets. No existing provider edits or broadened permissions. Approval/actual credential availability required. When setup is approved and confirmed, push only the gate marker `V2_AUTH_PROBE_NO_SEND` for read-only authentication and ACL validation. Only a current date verified READY ledger and one-time user approval may use `V2_APPROVED_ONE_TIME_20261228`. Runtime verifies private two-user ACL, date, frozen data, stored receipts and message hash, getChat, durable claim before a single send. No retry on uncertain result. Actual message id recorded. No automatic repeating send.
+
+No real external cooperation or delivery is established merely by adding the workflow or passing the new synthetic unit tests. Actual independent original-source verification, phone delivery and future outcomes remain contingent on real data and authorized transport.
