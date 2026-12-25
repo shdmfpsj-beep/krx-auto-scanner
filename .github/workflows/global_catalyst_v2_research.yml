@@ -1,0 +1,30 @@
+name: GLOBAL CATALYST V2 offline research tests
+on:
+  push:
+    branches:
+      - research/global-catalyst-v2-20261225
+    paths:
+      - research/premarket/global_catalyst_v2.py
+      - research/premarket/catalyst_v2_outcomes.py
+      - research/premarket/test_global_catalyst_v2.py
+      - .github/workflows/global_catalyst_v2_research.yml
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/global_catalyst_v2.py
+            /research/premarket/catalyst_v2_outcomes.py
+            /research/premarket/test_global_catalyst_v2.py
+            /research/premarket/swing_crosscheck.py
+      - name: Unit tests (synthetic inputs only, no send)
+        run: |
+          cd research/premarket
+          python3 -m unittest -v test_global_catalyst_v2
