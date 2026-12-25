@@ -1,0 +1,37 @@
+name: GLOBAL CATALYST V2 day and outcome no-send verification
+on:
+  push:
+    branches: [research/global-catalyst-v2-20261225]
+    paths:
+      - .github/workflows/global_catalyst_v2_day_research.yml
+      - research/premarket/catalyst_v2_day.py
+      - research/premarket/test_catalyst_v2_day.py
+      - research/premarket/catalyst_v2_certified_closes.py
+      - research/premarket/test_catalyst_v2_certified_closes.py
+permissions:
+  contents: read
+jobs:
+  new-integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/global_catalyst_v2.py
+            /research/premarket/catalyst_v2_bridge.py
+            /research/premarket/test_global_catalyst_v2.py
+            /research/premarket/catalyst_v2_outcomes.py
+            /research/premarket/catalyst_v2_day.py
+            /research/premarket/test_catalyst_v2_day.py
+            /research/premarket/catalyst_v2_certified_closes.py
+            /research/premarket/test_catalyst_v2_certified_closes.py
+            /research/premarket/swing_crosscheck.py
+            /research/premarket/swing_crosscheck_collect.py
+            /scripts/c3_source_archive.py
+      - name: New day and certified-close connections only (fake transport, no send)
+        run: |
+          cd research/premarket
+          PYTHONPATH=../../scripts python3 -m unittest -v test_catalyst_v2_day test_catalyst_v2_certified_closes
