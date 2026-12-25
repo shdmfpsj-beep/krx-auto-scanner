@@ -73,7 +73,8 @@ def certified_day(day, raw, session, file_hashes, *, observed_at):
                    "receipt_sha256":digest(receipt_bytes),"rows":len(seen),"observed_at":saved.isoformat()}
 
 
-def read_panel_manifest(panel_blob):
+def read_panel_manifest(panel_blob, expected_sha):
+    require(re.fullmatch("[a-f0-9]{64}",expected_sha or "") and digest(panel_blob)==expected_sha,"PANEL_ARCHIVE_HASH")
     with zipfile.ZipFile(io.BytesIO(panel_blob)) as z:
         require(z.namelist().count("krx_source_manifest.json")==1,"PANEL_MANIFEST")
         manifest=json.loads(z.read("krx_source_manifest.json"))
@@ -85,10 +86,14 @@ def read_panel_manifest(panel_blob):
     require(len(file_hashes)==len(manifest["files"]) and set(file_hashes)==
             {e+"_"+d+".json" for d in sessions for e in ENDPOINTS.values()} and
             all(re.fullmatch("[a-f0-9]{64}",h) for h in file_hashes.values()),"PANEL_COVERAGE")
+    with zipfile.ZipFile(io.BytesIO(panel_blob)) as z:
+        for name,h in file_hashes.items():
+            path="krx_live_attempt/"+name
+            require(z.namelist().count(path)==1 and digest(z.read(path))==h,"PANEL_MEMBER_HASH")
     return sessions,file_hashes
 
 
-def accumulate(freeze_record,panel_blob,pairs,*,observed_at=None,prior=None):
+def accumulate(freeze_record,panel_blob,pairs,*,expected_panel_sha,observed_at=None,prior=None):
     """pairs: day->(original delta ZIP bytes, certified regular-session ZIP bytes).
     Existing panel supplies ordered trading sessions. No synthetic day or price.
     """
@@ -99,7 +104,7 @@ def accumulate(freeze_record,panel_blob,pairs,*,observed_at=None,prior=None):
     cutoff=instant(report["cutoff"]);frozen=instant(freeze_record["frozen_at"])
     require(cutoff and frozen and cutoff<=frozen<
             datetime.combine(cutoff.astimezone(KST).date(),time(9),KST),"FREEZE_TIME")
-    sessions,hashes=read_panel_manifest(panel_blob)
+    sessions,hashes=read_panel_manifest(panel_blob,expected_panel_sha)
     require(report["asof"] in pairs and report["asof"] in sessions and set(pairs)<=set(sessions),"BASE_OR_CALENDAR")
     wanted={r["code"] for r in report["rows"]}
     closes={code:{} for code in wanted}
@@ -125,13 +130,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--freeze",required=True,type=Path)
     p.add_argument("--panel",required=True,type=Path)
+    p.add_argument("--panel-sha256",required=True,help="Existing independently verified archive SHA-256")
     p.add_argument("--pairs",required=True,type=Path,help="Private JSON map day to [raw ZIP path, regular ZIP path]")
     p.add_argument("--prior",type=Path)
     p.add_argument("--output",required=True,type=Path)
     a=p.parse_args()
     pairs={d:tuple(Path(x).read_bytes() for x in names) for d,names in json.loads(a.pairs.read_bytes()).items()}
     result=accumulate(json.loads(a.freeze.read_bytes()),a.panel.read_bytes(),pairs,
-                      prior=json.loads(a.prior.read_bytes()) if a.prior else None)
+                      expected_panel_sha=a.panel_sha256,prior=json.loads(a.prior.read_bytes()) if a.prior else None)
     with a.output.open("xb") as f:f.write(encoded(result)+b"\n")
     print("CERTIFIED_OUTCOME_RECORDS",len(result["results"]),"NO_SEND")
 
