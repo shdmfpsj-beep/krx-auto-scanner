@@ -1,0 +1,34 @@
+name: GLOBAL CATALYST V2 existing source intake verification
+on:
+  push:
+    branches: [research/global-catalyst-v2-20261225]
+    paths:
+      - .github/workflows/global_catalyst_v2_intake_research.yml
+      - research/premarket/catalyst_v2_source_intake.py
+      - research/premarket/test_catalyst_v2_source_intake.py
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/catalyst_v2_source_intake.py
+            /research/premarket/test_catalyst_v2_source_intake.py
+            /research/premarket/global_catalyst_v2.py
+      - name: New availability integrity tests only
+        run: |
+          cd research/premarket
+          python3 -m unittest -v test_catalyst_v2_source_intake
+      - name: Verify existing actual holiday-day source artifacts (not market signal)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd research/premarket
+          python3 catalyst_v2_source_intake.py --trade-day 20261225
