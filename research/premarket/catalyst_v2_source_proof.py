@@ -46,7 +46,8 @@ def bind(row,original,original_bytes,business,business_bytes,review,cutoff,*,aut
     """
     try:
         require(authenticated_reviewer and review.get("reviewer_id")==authenticated_reviewer
-                and authenticated_reviewer!=review.get("claimant_id"),"REVIEWER_INDEPENDENCE")
+                and isinstance(review.get("claimant_id"),str) and review["claimant_id"]
+                and authenticated_reviewer!=review["claimant_id"],"REVIEWER_INDEPENDENCE")
         require(review.get("code")==row.get("code") and review.get("event_id")==row.get("event_id") and
                 review.get("tag")==row.get("tag") and review.get("priced_in")==row.get("priced_in") and
                 review.get("source_body_sha256")==digest(original_bytes) and
@@ -61,8 +62,7 @@ def bind(row,original,original_bytes,business,business_bytes,review,cutoff,*,aut
         event_excerpt=normal(review["source_excerpt"]);issuer_excerpt=normal(review["business_excerpt"])
         require(8<=len(event_excerpt)<=300 and 8<=len(issuer_excerpt)<=300 and
                 event_excerpt in text and issuer_excerpt in company,"EXCERPT_BINDING")
-        require(str(review.get("issuer_identifier","")) in ("",row["code"]) and
-                business.get("issuer_code")==row["code"] and review.get("issuer_identifier")==row["code"],"ISSUER_BINDING")
+        require(business.get("issuer_code")==row["code"] and review.get("issuer_identifier")==row["code"],"ISSUER_BINDING")
         candidate=dict(row,observed_at=seen.isoformat(),available_at=available.isoformat(),
                        business_observed_at=bseen.isoformat(),original_content_verified=True,business_link_verified=True)
         verdict=assessment_row(candidate,cutoff,row["code"])
