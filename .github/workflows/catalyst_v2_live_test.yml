@@ -1,0 +1,26 @@
+name: GLOBAL CATALYST V2 new live adapter tests (no-send)
+on:
+  push:
+    branches: [research/global-catalyst-v2-20261225]
+    paths: [.github/workflows/catalyst_v2_live_test.yml]
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            research/premarket/catalyst_v2_*.py
+            research/premarket/global_catalyst_v2.py
+            research/premarket/swing_crosscheck.py
+            research/premarket/swing_crosscheck_collect.py
+            research/premarket/test_catalyst_v2_live.py
+          persist-credentials: false
+      - name: New persistent adapter only
+        run: |
+          cd research/premarket
+          python -m unittest -v test_catalyst_v2_live
