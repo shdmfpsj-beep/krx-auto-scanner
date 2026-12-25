@@ -1,0 +1,32 @@
+name: GLOBAL CATALYST V2 bridge no-send
+on:
+  push:
+    branches:
+      - research/global-catalyst-v2-20261225
+    paths:
+      - research/premarket/catalyst_v2_bridge.py
+      - research/premarket/test_catalyst_v2_bridge.py
+      - .github/workflows/global_catalyst_v2_bridge_research.yml
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/global_catalyst_v2.py
+            /research/premarket/catalyst_v2_outcomes.py
+            /research/premarket/test_global_catalyst_v2.py
+            /research/premarket/catalyst_v2_bridge.py
+            /research/premarket/test_catalyst_v2_bridge.py
+            /research/premarket/swing_crosscheck.py
+            /research/premarket/swing_crosscheck_collect.py
+      - name: New bridge tests (fake transport, no credentials)
+        run: |
+          cd research/premarket
+          python3 -m unittest -v test_catalyst_v2_bridge
