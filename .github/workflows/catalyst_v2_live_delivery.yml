@@ -1,0 +1,74 @@
+name: GLOBAL CATALYST V2 isolated one-time transport
+on:
+  push:
+    branches: [research/global-catalyst-v2-20261225]
+    paths: [research/premarket/catalyst_v2_live_enable.txt]
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: catalyst-v2-private-ledger-one-writer
+  cancel-in-progress: false
+jobs:
+  isolated:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.event_name == 'push' && github.ref == 'refs/heads/research/global-catalyst-v2-20261225'
+    environment: catalyst-v2-one-time
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            research/premarket/catalyst_v2_*.py
+            research/premarket/global_catalyst_v2.py
+            research/premarket/swing_crosscheck.py
+            research/premarket/swing_crosscheck_collect.py
+            research/premarket/catalyst_v2_live_enable.txt
+          persist-credentials: false
+      - name: Explicit isolated gate
+        id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          marker=research/premarket/catalyst_v2_live_enable.txt
+          [[ "$(git rev-parse HEAD)" == "$AFTER" ]]
+          [[ "$(git rev-parse HEAD^)" == "$BEFORE" ]]
+          [[ "$(git diff --name-only "$BEFORE" "$AFTER")" == "$marker" ]]
+          case "$(cat "$marker")" in
+            V2_AUTH_PROBE_NO_SEND) echo "mode=probe" >> "$GITHUB_OUTPUT" ;;
+            V2_APPROVED_ONE_TIME_20261228)
+              [[ "$(TZ=Asia/Seoul date +%Y%m%d)" == 20261228 ]]
+              echo "mode=deliver" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - name: Separate V2 keyless identity
+        id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: ${{ vars.V2_WIF_PROVIDER }}
+          service_account: ${{ vars.V2_DRIVE_SA }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          create_credentials_file: false
+      - name: Check private ledger read without accessing Telegram
+        if: steps.gate.outputs.mode == 'probe'
+        env:
+          DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
+          V2_LEDGER_FILE_ID: ${{ vars.V2_LEDGER_FILE_ID }}
+          V2_DRIVE_SA: ${{ vars.V2_DRIVE_SA }}
+          V2_OWNER_EMAIL: ${{ vars.V2_OWNER_EMAIL }}
+        run: python research/premarket/catalyst_v2_live.py probe
+      - name: Deliver one verified V2 report only
+        if: steps.gate.outputs.mode == 'deliver'
+        env:
+          DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
+          V2_LEDGER_FILE_ID: ${{ vars.V2_LEDGER_FILE_ID }}
+          V2_DRIVE_SA: ${{ vars.V2_DRIVE_SA }}
+          V2_OWNER_EMAIL: ${{ vars.V2_OWNER_EMAIL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python research/premarket/catalyst_v2_live.py deliver
