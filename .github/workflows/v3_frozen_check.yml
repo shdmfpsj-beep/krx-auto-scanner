@@ -1,5 +1,8 @@
 name: SWING daily private review
 on:
+  push:
+    branches: [integration/v3-private-input-20261220]
+    paths: [.github/workflows/v3_frozen_check.yml]
   workflow_dispatch:
     inputs:
       mode:
@@ -143,7 +146,7 @@ jobs:
             /research/premarket/stage_v3_sector.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4b978a90770c0587787dbb641e7384de62ae3deb
+          ref: 3ec451adb16fd7c573050e1f21d78017b9eb42ed
           path: daily
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -261,3 +264,90 @@ jobs:
         run: python daily/research/premarket/swing_daily.py deliver
 
 # Authorized push validation for 20261222 session; preserve existing WIF policy.
+  recovered_album:
+    if: github.event_name == 'push' && github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/integration/v3-private-input-20261220' && github.event.before == 'e6a721aa654c9bd4c80d03f2c61ff2af7f5ec1a7' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PYTHONPATH: daily/scripts:daily/research/premarket:research/premarket
+      PYTHONDONTWRITEBYTECODE: "1"
+      SWING_DELIVERY: "1"
+      SWING_ALLOW_NEW_SESSION: "0"
+      SWING_SESSION: "20261224"
+      SWING_TRADING: "20261228"
+      SWING_RECONCILED_RETRY: "20261224"
+    steps:
+      - name: Verify single approved recovery date
+        run: test "$(TZ=Asia/Seoul date +%Y%m%d)" = 20261228
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 705eb0a600029e361cf7ab5b56f82262a893c0a2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/dots_v3_pattern_gaps_20261218.json
+            /research/premarket/ultimate_v3_confirmed_score.py
+            /research/premarket/v3_confirmed_weight_intake.py
+            /research/premarket/stage_v3_sector.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3ec451adb16fd7c573050e1f21d78017b9eb42ed
+          path: daily
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/v3_daily_join.py
+            /research/premarket/v3_operating.py
+            /research/premarket/v3_select.py
+            /research/premarket/v3_swing.py
+            /research/premarket/v3_market_scan.py
+            /research/premarket/swing_pool.py
+            /research/premarket/swing_cards.py
+            /research/premarket/swing_roll.py
+            /research/premarket/swing_official.py
+            /scripts/c3_source_archive.py
+            /scripts/c3_nextgen_structure.py
+            /scripts/c3_nextgen_logic.py
+            /scripts/c3_nextgen_engine.py
+            /scripts/c3_nextgen_price.py
+            /research/premarket/work_krx_kind_20261214.json
+            /research/premarket/private_evidence_bridge.py
+            /research/premarket/swing_daily.py
+            /research/premarket/swing_recovery.py
+      - run: python -m pip install -q Pillow==11.3.0 requests 'exchange-calendars>=4.12,<5' 'pandas<3'
+      - name: Authenticate for the existing archive
+        id: store_drive
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/806451750340/locations/global/workloadIdentityPools/ultimate-v3/providers/github
+          service_account: v3-drive-reader@ultimate-v3-7e80f19694be.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 300s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Check saved claim and recover the original album once
+        env:
+          DRIVE_TOKEN: ${{ steps.store_drive.outputs.access_token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os,sys,json
+          import swing_daily as d
+          try:
+              data=d.unpack(d.read('SWING_RESULTS_DAILY.zip'))
+              p='delivery/swing-charts/'+d.DAY+'-'+d.sha(os.environ['TELEGRAM_CHAT_ID'].encode())[:16]+'/'
+              d.require(set(k for k in data if k.startswith(p))=={p+'claim.json',p+'outcome.json'})
+              prev=json.loads(data[p+'outcome.json'])
+              d.require(prev['status']=='REVIEW_REQUIRED_NO_AUTOMATIC_RESEND' and prev['error_type']=='ConnectionError' and not prev.get('message_ids'))
+              claim=json.loads(data[p+'claim.json'])
+              d.require(len(claim['photos'])==5 and claim['review_sha256']==d.sha(data[d.DAY+'/review.json']))
+              d.deliver()
+          except Exception as e:
+              print('RECOVERY_BLOCKED_OR_UNCERTAIN',type(e).__name__)
+              sys.exit(1)
+          PY
