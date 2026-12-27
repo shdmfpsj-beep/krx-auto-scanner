@@ -249,12 +249,18 @@ def deliver():
                 return
             print('SWING delivery REVIEW_REQUIRED: existing claim without confirmed delivery')
             raise ValueError('DELIVERY_RECONCILIATION_REQUIRED')
+    import requests
+    with requests.Session() as session:
+        session.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+        _deliver_saved(session,old,saved,review,key,token,chat,prefix)
+
+def _deliver_saved(session,old,saved,review,key,token,chat,prefix):
+    import unicodedata
     def api(method,payload,files=None):
-        import requests
-        response=requests.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(10,65),allow_redirects=False)
+        response=session.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(10,65),allow_redirects=False)
         obj=response.json()
         if response.status_code!=200 or obj.get('ok') is not True:
-            print('Telegram rejected',method,response.status_code,str(obj.get('description',''))[:200])
+            print('Telegram rejected',method,response.status_code,obj.get('error_code'))
             raise ValueError('TELEGRAM_API_REJECTED')
         return obj['result']
     group=api('getChat',{'chat_id':chat})
@@ -268,6 +274,10 @@ def deliver():
         require(len(matches)==1)
         photos.append(matches[0])
     claim=dict(asof=DAY,review_sha256=sha(saved[key]),photos=[sha(p) for p in photos],automatic_resend_allowed=False)
+    if prefix.endswith('reconciled-retry/'):
+        prev=json.loads(saved[prefix.removesuffix('reconciled-retry/')+'claim.json'])
+        require(all(prev[k]==claim[k] for k in ('asof','review_sha256','photos')))
+        require(prefix+'outcome.json' not in saved)
     append(1,old,{prefix+'claim.json':official.encoded(claim)})
     try:
         if not photos:
@@ -280,7 +290,16 @@ def deliver():
         require(len({m['message_id'] for m in messages})==len(messages))
         outcome=dict(status='DELIVERED',message_ids=[m['message_id'] for m in messages],photos=len(photos))
     except Exception as e:
-        outcome=dict(status='REVIEW_REQUIRED_NO_AUTOMATIC_RESEND',error_type=type(e).__name__)
+        # Only type names. Exception strings and URLs may contain bot credentials.
+        causes=[]
+        pending=[e]
+        while pending and len(causes)<6:
+            item=pending.pop()
+            if type(item).__name__ in causes:continue
+            causes.append(type(item).__name__)
+            pending.extend(v for v in (item.__cause__,item.__context__,*item.args) if isinstance(v,BaseException))
+        print('Telegram send uncertain; no retry',len(photos),sum(map(len,photos)),causes)
+        outcome=dict(status='REVIEW_REQUIRED_NO_AUTOMATIC_RESEND',error_type=type(e).__name__,error_classes=causes)
     append(1,read(list(pins)[1]),{prefix+'outcome.json':official.encoded(outcome)})
     print('SWING delivery',outcome['status'])
     require(outcome['status']=='DELIVERED')
