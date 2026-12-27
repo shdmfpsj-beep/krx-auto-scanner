@@ -39,6 +39,10 @@ def assess(req,page,channel,root,apps,member):
     roots=[m for m in messages if m.get('ts')==root]
     if len(roots)!=1 or len({m['ts'] for m in messages})!=len(messages):
         raise ValueError('THREAD')
+    # Slack omits thread_ts on a root with zero replies. Bind only the
+    # authenticated parent, never infer a reply's thread from its channel.
+    if len(messages)==1 and roots[0].get("thread_ts") in ("",None):
+        roots[0]["thread_ts"]=root
     verify_root(roots[0],req,channel_id=channel,thread_ts=root,
                 gpt_app=apps['GPT'],attribution_member=member)
     cfg=dict(channel_id=channel,thread_ts=root,deadline_ts=str(Decimal(root)+1200),
