@@ -257,7 +257,7 @@ def deliver():
 def _deliver_saved(session,old,saved,review,key,token,chat,prefix):
     import unicodedata
     def api(method,payload,files=None):
-        response=session.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(10,65),allow_redirects=False)
+        response=session.post('https://api.telegram.org/bot'+token+'/'+method,data=payload,files=files,timeout=(90,90) if files else (10,65),allow_redirects=False)
         obj=response.json()
         if response.status_code!=200 or obj.get('ok') is not True:
             print('Telegram rejected',method,response.status_code,obj.get('error_code'))
