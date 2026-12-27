@@ -39,6 +39,7 @@ jobs:
         shell: python
         env:
           GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: ${{ github.workspace }}/research/premarket
         run: |
           import json,re,math
           from catalyst_v2_source_intake import collect
