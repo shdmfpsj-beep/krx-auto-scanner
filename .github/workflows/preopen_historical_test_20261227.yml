@@ -1,0 +1,80 @@
+name: PREOPEN historical TEST transport (one time)
+on:
+  push:
+    branches: ['test/preopen-e2e-20261227']
+    paths: ['ops/preopen_test_20261227_ready.json']
+permissions:
+  contents: read
+concurrency:
+  group: preopen-historical-test-20261227
+  cancel-in-progress: false
+jobs:
+  test-delivery:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/test/preopen-e2e-20261227' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            ops/preopen_test_20261227_ready.json
+          persist-credentials: false
+      - name: Confirm one-time marker addition
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker=ops/preopen_test_20261227_ready.json
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(TZ=Asia/Seoul date +%Y%m%d)" = 20261227
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-only "$BEFORE" "$AFTER")" = "$marker"
+          test "$(git diff --diff-filter=A --name-only "$BEFORE" "$AFTER")" = "$marker"
+      - name: Send one clearly labelled TEST status, never a live signal
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import json,os,sys,unicodedata,urllib.request
+          from pathlib import Path
+          def require(ok):
+              if not ok: raise ValueError("TEST_BLOCKED")
+          try:
+              s=json.loads(Path("ops/preopen_test_20261227_ready.json").read_bytes())
+              require(set(s)=={"schema","v1","v2","source_limit"})
+              require(s["schema"]=="preopen-historical-test-20261227" and s["source_limit"]=="UNKNOWN")
+              roles=("GPT","Muse","Pickle")
+              for k in ("v1","v2"):
+                  require(set(s[k])==set(roles))
+                  require(all(v in {"RECEIVED","UNVERIFIED"} for v in s[k].values()))
+              require(s["v1"]["GPT"]=="RECEIVED" and s["v2"]["GPT"]=="RECEIVED")
+              bot,chat=(os.environ[k] for k in ("TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID"))
+              require(bool(bot and chat))
+              def telegram(method,payload):
+                  req=urllib.request.Request("https://api.telegram.org/bot"+bot+"/"+method,
+                      data=json.dumps(payload,ensure_ascii=False).encode(),headers={"Content-Type":"application/json"},method="POST")
+                  with urllib.request.urlopen(req,timeout=25) as r:
+                      result=json.load(r)
+                  require(result.get("ok") is True and isinstance(result.get("result"),dict))
+                  return result["result"]
+              dest=telegram("getChat",{"chat_id":chat})
+              require(str(dest.get("id"))==chat and dest.get("type") in {"group","supergroup"} and
+                  "".join(unicodedata.normalize("NFKC",dest.get("title","")).split())=="강현AI")
+              words={"RECEIVED":"회신 확인","UNVERIFIED":"미검증"}
+              lines=["[TEST / 과거 검증] 강현AI 장전 종합검증 1회 시험", "SWING 보관 자료 재현 완료. 신규 매매 신호 아님."]
+              for k in ("v1","v2"):
+                  lines.append(k.upper()+" · "+" / ".join(r+" "+words[s[k][r]] for r in roles))
+              lines.extend(["GPT 수동 시험 응답. 독립 회신은 주장 자체의 검증이 아님.","과거 장전 원문 부족: UNKNOWN. 기존 순위·실전 원장·예약 변경 없음.","상세 검증 결과는 비공개 ChatGPT 확인."])
+              result=telegram("sendMessage",{"chat_id":chat,"text":"\n".join(lines),"link_preview_options":{"is_disabled":True}})
+              require(str(result.get("chat",{}).get("id"))==chat and type(result.get("message_id")) is int and result["message_id"]>0)
+              print("TEST_TELEGRAM_DELIVERED message_id="+str(result["message_id"]))
+          except Exception:
+              print("TEST_TELEGRAM_BLOCKED_OR_UNCERTAIN; DO NOT RETRY",file=sys.stderr)
+              sys.exit(1)
+          PY
