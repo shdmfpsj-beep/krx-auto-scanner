@@ -1,0 +1,2 @@
+## 2026-12-28 Telegram recovery candidate
+SWING run 52189245653 ended with ConnectionError after the group lookup. Remote acceptance of the media is unknown. No automatic resend. Read-only getChat check 52190378008 succeeded. Candidate 3ec451a, offline tests 4cd9b40 passed for missing clearance, acknowledged retry, interrupted retry and changed images. Deployment pending. Do not infer non-delivery from missing message IDs. Keep original claims and reconcile destination before authorizing a single recovery.
