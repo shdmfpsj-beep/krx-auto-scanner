@@ -16,12 +16,12 @@ class Handoff(unittest.TestCase):
         self.roles={"GPT":"ATEST1","Muse":"ATEST2","Pickle":"ATEST3"}
         self.channel="CTEST"
         for p in [patch.object(c.live,"CHANNEL",self.channel),patch.object(c.live,"APPS",self.roles),
-                  patch.dict(os.environ,AUTHENTICATED_GPT_APP="ATEST1")]:
+                  patch.dict(os.environ,AUTHENTICATED_GPT_APP="ATEST1",GPT_ATTRIBUTION_MEMBER="UTEST")]:
             p.start()
             self.addCleanup(p.stop)
         a="20261224"
         self.a=a
-        r=dict(code="123456",name="fixture",total=80,selected=False,technical_rank=1,technical_blocks=[],
+        r=dict(code="123456",name="fixture",total=80,selected=False,confirmed_entry=False,technical_rank=1,technical_blocks=[],
                low=99,high=100,stop=95,risk_pct=5,parts=[30,15,15,10,10],targets=[])
         raw=encoded(dict(asof=a,expiry="2026-12-28T15:30:00+09:00",orders_enabled=False,trade_approved=False,
                     stats=dict(top=0,technical_top=1,technical_eligible=1),candidates=[r],audit=[r]))
@@ -55,14 +55,15 @@ class Handoff(unittest.TestCase):
         self.runstep(v+"-posted")
         req=(self.one["days"][self.a]["request"] if v=="v1" else self.two["days"][c.live.TRIAL]["freeze"]["bundle"]["request"])
         p=req["payload"]
-        messages=[dict(ts=root)]
+        suffix=" *다음을 사용하여 보냄* <@UTEST>"
+        messages=[dict(ts=root,thread_ts=root,app_id=self.roles["GPT"],text=c.plain(req)+suffix)]
         for i,(role,app) in enumerate(self.roles.items()):
             data=dict(role=role,trigger="AUTO",fingerprint=req["fingerprint"],packet_id=p.get("packet_id",p.get("request_id")),
                       source_cutoff=p.get("cutoff"),rows=[dict(code="123456",tag="UNKNOWN",status="OK",finding="fixture",evidence="PACKET_ONLY")])
-            messages.append(dict(ts=f"{self.now.timestamp()+i+1:.6f}",thread_ts=root,app_id=app,text=encoded(data).decode()))
+            messages.append(dict(ts=f"{self.now.timestamp()+i+1:.6f}",thread_ts=root,app_id=app,text=encoded(data).decode()+(suffix if role=="GPT" else "")))
         page=dict(cursor="",slack_data=dict(channel_id=self.channel,message_ts=root,messages=messages,ok=True,has_more=False))
         Path("pages.json").write_bytes(encoded([page]))
-        self.now+=timedelta(minutes=21)
+        self.now+=timedelta(minutes=1)
         return page
     def test_full(self):
         self.runstep("v1-claim")
@@ -85,6 +86,7 @@ class Handoff(unittest.TestCase):
         message=page["slack_data"]["messages"][-1]
         message["edited"]={"ts":message["ts"]}
         Path("pages.json").write_bytes(encoded([page]))
+        self.now=self.now.replace(minute=54)
         self.runstep("v2-collect")
         Path("gpt.json").write_bytes(b"{}")
         with self.assertRaisesRegex(ValueError,"MISSING_AUTO"):self.runstep("v2-final")
@@ -158,12 +160,10 @@ class Handoff(unittest.TestCase):
         Path("background.json").write_bytes(encoded(self.data))
         self.runstep("v2-freeze")
         self.page1=self.post("v1")
-        self.now-=timedelta(minutes=20)
         Path("v1.json").write_bytes(encoded(self.one))
         Path("v1-pages.json").write_bytes(encoded([self.page1]))
         self.assertEqual(self.runstep("v2-parallel"),"POST_CLAIMED")
         self.page2=self.post("v2")
-        self.now-=timedelta(minutes=20)
 
     def ready_one(self):
         Path("pages.json").write_bytes(encoded([self.page1]))
@@ -225,12 +225,12 @@ class Handoff(unittest.TestCase):
         Path("pages.json").write_bytes(encoded([self.page2]))
         with self.assertRaisesRegex(ValueError,"WAIT"):self.runstep("v2-final")
 
-    def test_wait_to_original_deadline(self):
+    def test_wait_to_preopen_cap(self):
         self.start_parallel()
         self.page1["slack_data"]["messages"].pop()
         Path("pages.json").write_bytes(encoded([self.page1]))
         with self.assertRaisesRegex(ValueError,"WAIT"):self.runstep("v1-ready")
-        self.now+=timedelta(minutes=20)
+        self.now=self.now.replace(minute=51)
         self.assertEqual("READY",self.runstep("v1-ready"))
         self.assertEqual("UNVERIFIED",self.one["days"][self.a]["report"]["results"]["Pickle"]["status"])
 
@@ -242,3 +242,39 @@ class Handoff(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"V1_NOT_POSTED"):self.runstep("v2-parallel")
         self.now=self.now.replace(hour=9)
         with self.assertRaisesRegex(ValueError,"PARALLEL_PREOPEN_ONLY"):self.runstep("v2-parallel")
+
+
+    def test_plain_binding(self):
+        self.start_parallel()
+        for page, action in [(self.page1,"v1-ready"),(self.page2,"v2-collect")]:
+            for field in ["packet_id=", "fingerprint=", "99~100", "UTEST"]:
+                altered=c.deepcopy(page)
+                root=altered["slack_data"]["messages"][0]
+                self.assertIn(field,root["text"])
+                self.assertIn(r"\u002e",root["text"])
+                root["text"]=root["text"].replace(field,"changed")
+                Path("pages.json").write_bytes(encoded([altered]))
+                with self.assertRaisesRegex(ValueError,"ROOT_CHANGED"):
+                    self.runstep(action)
+        req=c.deepcopy(self.one["days"][self.a]["request"])
+        req["payload"]["candidates"][0]["parts"][0]+=1
+        with self.assertRaisesRegex(ValueError,"REQUEST_FINGERPRINT"):c.plain(req)
+
+    def test_plain_reject_wrong_member(self):
+        self.start_parallel()
+        for page, action in [(self.page1,"v1-ready"),(self.page2,"v2-collect")]:
+            gpt=page["slack_data"]["messages"][1]
+            gpt["text"]=gpt["text"].replace("UTEST","UOTHER")
+            Path("pages.json").write_bytes(encoded([page]))
+            with self.assertRaisesRegex(ValueError,"WAIT"):self.runstep(action)
+
+    def test_plain_late(self):
+        self.start_parallel()
+        self.now=self.now.replace(minute=54,second=10)
+        self.page2["slack_data"]["messages"][2]["ts"]=c.daily.ts(self.now-timedelta(seconds=1))
+        Path("pages.json").write_bytes(encoded([self.page2]))
+        self.runstep("v2-collect")
+        got=self.two["days"][c.live.TRIAL]["replies"]["received"]
+        self.assertEqual(got["Muse"]["status"],"UNVERIFIED")
+        self.now=self.now.replace(minute=57)
+        with self.assertRaisesRegex(ValueError,"FINAL_WINDOW_CLOSED"):self.runstep("v2-final")
