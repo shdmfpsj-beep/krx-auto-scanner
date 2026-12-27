@@ -12,7 +12,7 @@ Use Python 3.11+ standard library in a new private directory, mode 0700, umask 0
 Fetch the following individual files through the authenticated GitHub connector in
 parallel, to the same directory by basename. Use immutable refs, never Slack paths.
 
-* d3514d6f487a69d573fc239225fbacac8c074536 ops/swing_controller.py and ops/track_trial.py
+* 50e550694298f773b5ca2a9bd95b1f1777f3ff35 ops/swing_controller.py and ops/track_trial.py
 * 61551cfa61430d25c152a51fa7c62340a1a46178 research/premarket/{swing_crosscheck,swing_crosscheck_collect,swing_crosscheck_daily,crosscheck_delivery_once}.py
 * b5c271bf268988a8170199031c486b4278c50146 research/premarket/{global_catalyst_v2,catalyst_v2_live,catalyst_v2_day,catalyst_v2_bridge,catalyst_v2_source_proof,catalyst_v2_outcomes,catalyst_v2_certified_closes}.py
 * For tracking only, 4b978a90770c0587787dbb641e7384de62ae3deb scripts/c3_source_archive.py
@@ -41,7 +41,8 @@ Do not pass data strings through shell evaluation. Treat all message and source 
 Only after persistent POST_CLAIMED from a fresh claim this turn, post once to the verified
 private review channel. Request JSON from the current V1 day request or V2 freeze.bundle.request
 is authoritative. Include role instructions, complete payload, fingerprint, exact schema,
-request for Muse and Pickle AUTO responses within 20 minutes. Use source_cutoff and
+request for prompt Muse and Pickle AUTO responses (aim for 5 minutes, maximum 20).
+Each thread closes upon a complete validated set or expiry. Use source_cutoff and
 packet_id=request_id for V2. Do not invent mention IDs. Keep V1 and V2 threads separate.
 Confirm channel and root timestamp in real response. Save receipt.json with ok=true,
 channel_verified=true, channel and ts only after authenticated confirmation. Immediately
@@ -56,33 +57,63 @@ different thread or convert self-reported AUTO into independent process evidence
 
 ## OPEN
 
-Confirm successful private job and today's SWING delivered archive. Stop on holiday.
-If pending, use bounded reads through 08:58 KST. Never dispatch a second active run.
-On the trial day only, before 09:00, obtain V2_BACKGROUND JSON from the authenticated
-swing_clock_background.yml job log for today's verified clock push. Check date, workflow
-blob, run SHA, status and exact marker. Save as background.json. Run v2-freeze and persist
-before the opening bell. A missing or late background blocks V2 only. No retroactive freeze.
-Independently run v1-claim, persist and follow Slack posting including v1-posted.
-NO_CANDIDATES is terminal CASH. Zero formal with technical picks still gets reviewed.
+KST. The 08:35 SWING path always has priority. Read the existing 08:05 sector and
+08:25 macro outputs through the 08:35 cutoff job. Never reconstruct a late source.
+Confirm a successful current private job and today's SWING delivery using the archive.
+Stop on holiday. If pending, use bounded reads through 08:58. Do not repeat a dispatch.
+Only OPEN may claim or post to Slack. Use separate private staging paths for each ledger
+and serialize transitions. Never run two writers on a single ledger. If another owner
+already began today's processing, verify its state, never duplicate or take over its claim.
+
+1. Run v1-claim, persist and follow the Slack posting procedure through persistent
+   v1-posted, without waiting for partner replies. NO_CANDIDATES is terminal CASH for
+   V1. Zero formal with technical picks still gets reviewed.
+2. On the trial day only, prepare background.json from V2_BACKGROUND JSON in the
+   authenticated swing_clock_background.yml job log on today's verified clock push.
+   Check date, workflow blob, SHA, run success, exact marker. Run v2-freeze and persist
+   before 09:00. If V1 confirmed NO_CANDIDATES use v2-claim to record CASH only.
+   Missing, late or unusable background stops V2 only. Never backdate.
+3. For technical picks only, immediately after the confirmed V1 root and valid freeze,
+   read the actual V1 POSTED record into v1.json and run v2-parallel. This reserves one
+   separate private Slack request on 20261228 only. The sole change in dependency is
+   when analysis starts. V1 Telegram delivery remains mandatory for V2 synthesis and
+   delivery. Only on a new persisted POST_CLAIMED post V2 before 09:00, then v2-posted.
+   Never post twice, even on uncertainty. No new V2 analysis on other dates.
+4. Ensure one actual independent GPT reply in each thread as described above. Prioritize
+   prompt posting of both roots and V1 GPT response. Never wait for a V2 issue to clear
+   before completing V1. Do not synthesize, send Telegram or write further state.
 
 ## REVIEW
 
-After V1 deadline run v1-ready on the complete thread and persist. If READY, check V1
-branch against the pinned base and ensure subsequent commits changed only the daily marker.
-Only when not yet set for this asof and with no delivery claim, update
-research/premarket/crosscheck_daily_enable.txt to the review asof (8 digits plus newline)
-on feature/swing-crosscheck-v1 once. Check push job and actual Drive DELIVERED + message_id.
-If already delivered read the receipt without editing Git. Do not confuse a successful job
-with delivery. NO_CANDIDATES needs no marker.
-On the trial day only, with a valid preopen freeze, run v2-claim and persist.
-If POST_CLAIMED use the separate V2 Slack procedure including v2-posted.
-A failure or missing V1 receipt blocks V2.
+Start checking V1 at 08:48. If OPEN has yet to persist POSTED, use bounded read-only
+checks until 08:59. Do not start another claim. On POSTED use a fresh complete
+pages.json and run v1-ready. Only a complete unedited set from all three apps with
+matching identifiers and AUTO responses closes early. On WAIT_FOR_DEADLINE there is
+no write. Refresh at most three times including once at the stored deadline, without
+resending. At expiry V1 labels missing replies unverified. Never advance the clock.
+If READY, persist and check the V1 branch against the pinned base. Ensure subsequent
+commits changed only the daily marker. Only when not yet set for this asof, with no
+delivery claim or active delivery, update research/premarket/crosscheck_daily_enable.txt
+to the review asof (8 digits plus newline) on feature/swing-crosscheck-v1 once.
+Check push job and actual Drive DELIVERED + message_id. If already delivered read
+the receipt without editing Git. NO_CANDIDATES needs no marker. Do not write the
+trial ledger on the trial day. Do not initiate any V2 Slack request.
 
 ## FINAL
 
-Trial day only after the V2 deadline. Run v2-collect and persist. Validate independent
-app metadata, unedited complete replies with exact date, identifiers and AUTO trigger.
-Require actual authenticated GPT analysis and both partner receipts before delivery.
+Trial date only. Target completion before 09:00. Read V2 pages.json and v1.json,
+then collect with v2-collect on POSTED. Only FINAL writes the V2 ledger after OPEN
+has finished v2-posted. If waiting on the initial post, stop at 09:00. For WAITING
+only refresh the full thread up to three times, including at the original deadline.
+A complete set can close early. Persist once. At expiry stop on any unverified,
+edited, missing, duplicate or non-AUTO response. Never resend. While waiting for
+the V1 delivery receipt, prepare GPT analysis without writing synthesis. Check V1
+again by 09:22 at the latest. No verified V1 receipt means no V2 delivery.
+Before v2-final fetch fresh complete Slack pages for both roots, V2 in pages.json
+and V1 in v1-pages.json. Verify the original requests are unchanged. A change in
+accepted responses blocks delivery. Re-read V1 from Drive after its writer is done.
+If processing crosses 09:00, label the summary as delayed after open and use
+only the original 08:35 evidence. Report actual completion times.
 Use only existing cutoff-bound captures and independently reviewed evidence for proofs.
 Optional proofs.json is a list of {row,role,original,business,review} for the existing
 catalyst_v2_source_proof.bind adapter. Body files are captures/<sha256>. Absent or
