@@ -1,0 +1,83 @@
+name: HYBRID manual handoff TEST 20261227
+on:
+  push:
+    branches: ['test/hybrid-manual-once-20261227']
+    paths: ['ops/hybrid_manual_once.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hybrid-manual-test-20261227
+  cancel-in-progress: false
+jobs:
+  test-delivery:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/test/hybrid-manual-once-20261227' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            ops/hybrid_manual_once.json
+          persist-credentials: false
+      - name: Confirm one-time marker addition
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker=ops/hybrid_manual_once.json
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$BEFORE" = "$(git rev-parse HEAD^)"
+          test "$(TZ=Asia/Seoul date +%Y%m%d)" = 20261227
+          test "$(git rev-parse HEAD)" = "$AFTER"
+          test "$(git rev-parse HEAD^)" = "$BEFORE"
+          test "$(git diff --name-only "$BEFORE" "$AFTER")" = "$marker"
+          test "$(git diff --diff-filter=A --name-only "$BEFORE" "$AFTER")" = "$marker"
+      - name: Verify scheduled SWING references without dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/branches/integration/v3-private-input-20261220" --jq .commit.sha)" = e6a721aa654c9bd4c80d03f2c61ff2af7f5ec1a7
+          test "$(gh api "$api/contents/.github/workflows/swing_v2_dispatch.yml?ref=ops/swing-clock-20261227" --jq .sha)" = a48741659b8101394d0a01e12026785fd14bfc61
+          test "$(gh api "$api/actions/workflows/v3_frozen_check.yml" --jq .state)" = active
+          echo SWING_REFS_OK_NO_DISPATCH
+      - name: Send one clearly labelled TEST status, never a live signal
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import json,os,sys,unicodedata,urllib.request
+          from pathlib import Path
+          def require(ok):
+              if not ok: raise ValueError("TEST_BLOCKED")
+          try:
+              s=json.loads(Path("ops/hybrid_manual_once.json").read_bytes())
+              require(s=={"schema":"hybrid-manual-test-20261227","mode":"TEST_ONLY","archive_checked":True})
+              bot,chat=(os.environ[k] for k in ("TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID"))
+              require(bool(bot and chat))
+              def telegram(method,payload):
+                  req=urllib.request.Request("https://api.telegram.org/bot"+bot+"/"+method,
+                      data=json.dumps(payload,ensure_ascii=False).encode(),headers={"Content-Type":"application/json"},method="POST")
+                  with urllib.request.urlopen(req,timeout=25) as r:
+                      result=json.load(r)
+                  require(result.get("ok") is True and isinstance(result.get("result"),dict))
+                  return result["result"]
+              dest=telegram("getChat",{"chat_id":chat})
+              require(str(dest.get("id"))==chat and dest.get("type") in {"group","supergroup"} and
+                  "".join(unicodedata.normalize("NFKC",dest.get("title","")).split())=="강현AI")
+              link="https://github.com/"+os.environ["GITHUB_REPOSITORY"]+"/actions/runs/"+os.environ["GITHUB_RUN_ID"]
+              lines=["[TEST] 강현AI PRO HYBRID 수동 협업 시험","12월 23일 보관 자료 · 관찰 5종목 · 실전 0종목 · CASH 유지","과거 자료 점검용입니다. 신규 매매 신호가 아닙니다.","Slack swing-review에 V1·V2 게시가 확인되면 Muse·Pickle에 수동 검토를 요청하세요.","시험 실행 기록",link]
+              result=telegram("sendMessage",{"chat_id":chat,"text":"\n".join(lines),"link_preview_options":{"is_disabled":True}})
+              require(str(result.get("chat",{}).get("id"))==chat and type(result.get("message_id")) is int and result["message_id"]>0)
+              print("TEST_TELEGRAM_DELIVERED message_id="+str(result["message_id"]))
+          except Exception:
+              print("TEST_TELEGRAM_BLOCKED_OR_UNCERTAIN; DO NOT RETRY",file=sys.stderr)
+              sys.exit(1)
+          PY
