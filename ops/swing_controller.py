@@ -8,6 +8,7 @@ from datetime import datetime, timezone, time
 from pathlib import Path
 from decimal import Decimal
 
+from preopen_plain import plain, authenticated, limit
 import swing_crosscheck_daily as daily
 from swing_crosscheck import build
 from swing_crosscheck_collect import page_messages, request
@@ -48,7 +49,7 @@ def thread(pages, channel, root):
     rows = page_messages(page,channel,root)
     require(next(iterator,None) is None and sum(x.get("ts")==root for x in rows)==1,"PAGES")
     # Preserve edits even when malformed edited text would otherwise be ignored.
-    blocked = {x.get("app_id") for x in rows if x.get("edited") and x.get("ts")!=root}
+    blocked = {x.get("app_id") for x in rows if x.get("edited") is not None and x.get("ts")!=root}
     return [x for x in rows if x.get("app_id") not in blocked]
 
 
@@ -162,7 +163,7 @@ def parallel_claim(day,packet,one,now):
     return "POST_CLAIMED"
 
 
-def checked_thread(path,post,now):
+def checked_thread(path,post,now,req):
     root=post["thread_ts"]
     require(Decimal(root)<Decimal(daily.ts(now)) and
             Decimal(post["deadline_ts"])==Decimal(root)+1200,"INVALID_WINDOW")
@@ -171,21 +172,24 @@ def checked_thread(path,post,now):
                     if m.get("ts")==root),"EDITED_ROOT")
     messages=thread(pages,live.CHANNEL,root)
     require(all(Decimal(m["ts"])<=Decimal(daily.ts(now)) for m in messages),"FUTURE_REPLY")
-    return messages
+    return authenticated(messages,req,channel_id=live.CHANNEL,thread_ts=root,
+                         gpt_app=live.APPS["GPT"],attribution_member=os.environ["GPT_ATTRIBUTION_MEMBER"])
 
 
 def v1_ready(row,day,get,put,now):
-    messages=checked_thread("pages.json",row,now)
+    messages=checked_thread("pages.json",row,now,row["request"])
     stamp=daily.ts(now)
-    if Decimal(stamp)<Decimal(row["deadline_ts"]):
+    cap=limit(row["thread_ts"],False)
+    early=Decimal(stamp)<cap
+    if early:
         report=daily.collect(row["request"],messages,channel_id=live.CHANNEL,
                              thread_ts=row["thread_ts"],deadline_ts=stamp,verified_senders=live.APPS)
         require(all(report["results"][r].get("status")=="RECEIVED" and
                     report["results"][r].get("trigger")=="AUTO" for r in live.APPS),"WAIT_FOR_DEADLINE")
-        # Close at the actual snapshot time, retaining the original maximum.
+    if early or cap<Decimal(row["deadline_ts"]):
         state=get()
         item=state["days"][day]
-        item.update(max_deadline_ts=row["deadline_ts"],deadline_ts=stamp,early_complete=True)
+        item.update(max_deadline_ts=row["deadline_ts"],deadline_ts=stamp if early else str(cap),early_complete=early)
         put(state)
     return daily.prepare(day,get,put,messages,complete_read=True,now=now)
 
@@ -198,10 +202,11 @@ def v2_snapshot(day,now):
     require(post and post["status"]=="POSTED" and post["channel"]==live.CHANNEL and
             post["fingerprint"]==claim["fingerprint"]==req["fingerprint"] and
             claim.get("verified_senders",live.APPS)==live.APPS,"POST_CHANGED")
-    messages=checked_thread("pages.json",post,now)
+    messages=checked_thread("pages.json",post,now,req)
+    cap=limit(post["thread_ts"],True)
     received=collect_v2(req,messages,channel_id=live.CHANNEL,thread_ts=post["thread_ts"],
-                         deadline_ts=post["deadline_ts"],verified_apps=live.APPS,complete_read=True)
-    early=Decimal(daily.ts(now))<Decimal(post["deadline_ts"])
+                         deadline_ts=str(cap),verified_apps=live.APPS,complete_read=True)
+    early=Decimal(daily.ts(now))<cap
     if early:
         require(all(received[r]["status"]=="RECEIPT_ATTESTED_CONTENT_UNVERIFIED" and
                     received[r]["claimed_trigger"]=="AUTO" for r in live.APPS),"WAITING")
@@ -219,11 +224,14 @@ def recheck(day,one,packet,now):
             row["verified_senders"]==live.APPS and row["thread_ts"]==claim["v1_thread"]
             and row["request"]["fingerprint"]==claim["v1_fingerprint"],"V1_RECEIPT_CHANGED")
     post=dict(row,deadline_ts=row.get("max_deadline_ts",row["deadline_ts"]))
-    messages=checked_thread("v1-pages.json",post,now)
+    messages=checked_thread("v1-pages.json",post,now,row["request"])
     repeated=daily.collect(row["request"],messages,channel_id=live.CHANNEL,
-                           thread_ts=row["thread_ts"],deadline_ts=post["deadline_ts"],
+                           thread_ts=row["thread_ts"],deadline_ts=str(limit(row["thread_ts"],False)),
                            verified_senders=live.APPS)
     require(repeated==row["report"],"V1_REPLIES_CHANGED")
+    require(all(repeated["results"][role].get("status")=="RECEIVED" and
+                repeated["results"][role].get("trigger")=="AUTO" for role in live.APPS),
+            "V1_MISSING_AUTO_RECEIPT")
 
 
 def transition(action, state, packet, now):
@@ -236,6 +244,8 @@ def transition(action, state, packet, now):
     cell=[deepcopy(state)]
     def get():return deepcopy(cell[0])
     def put(value):cell[0]=deepcopy(value)
+    if action=="v2-final":
+        require(now.astimezone(KST).time()<time(8,57),"FINAL_WINDOW_CLOSED")
     if action=="v1-claim":
         status=daily.claim_day("swing.zip",day,day,get,put,channel_id=channel,
                                verified_senders=apps,now=now)
@@ -290,6 +300,11 @@ def transition(action, state, packet, now):
             cell[0]["days"][live.TRIAL]["synthesis"]=result
             status="READY"
         else:raise ValueError("ACTION")
+    if status=="POST_CLAIMED":
+        v2=action.startswith("v2-")
+        limit(daily.ts(now),v2)
+        plain(req if v2 else get()["days"][day]["request"])
+        require(bool(os.environ.get("GPT_ATTRIBUTION_MEMBER")),"MISSING_ATTRIBUTION")
     require(state!=get(),"NO_CHANGE")
     return status,get()
 
@@ -301,6 +316,11 @@ def main(action):
     before=src.read_bytes()
     packet=current_packet("swing.zip",now)
     status,value=transition(action,json.loads(before),packet,now)
+    if status=="POST_CLAIMED":
+        req=(value["days"][packet["asof"]]["request"] if action.startswith("v1-")
+             else frozen(live.SharedDay(live.TRIAL,lambda:value,None))[2])
+        with Path("request.txt").open("x",encoding="utf-8") as handle:
+            handle.write(plain(req))
     target=encoded(value)+b"\n"
     with Path("next.json").open("xb") as handle:
         handle.write(target)
@@ -310,3 +330,4 @@ def main(action):
 
 if __name__=="__main__":
     main(sys.argv[1])
+
