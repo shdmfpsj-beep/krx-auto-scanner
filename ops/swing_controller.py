@@ -12,7 +12,7 @@ import swing_crosscheck_daily as daily
 from swing_crosscheck import build
 from swing_crosscheck_collect import page_messages, request
 from global_catalyst_v2 import KST, digest, encoded, instant, require, aggregate
-from catalyst_v2_bridge import prepare, make_request, render
+from catalyst_v2_bridge import prepare, make_request, render, bridge_v1, collect_v2
 from catalyst_v2_day import freeze, frozen, synthesize
 import catalyst_v2_live as live
 from catalyst_v2_source_proof import bind
@@ -139,6 +139,93 @@ def finish(day, packet, one, decision, reviewer, proofs):
     return result
 
 
+def parallel_claim(day,packet,one,now):
+    """Reserve private analysis only. Public delivery still requires a V1 receipt."""
+    rec,report,req=frozen(day)
+    live.assert_trial(day,report,now)
+    require(now.astimezone(KST).hour==8 and rec["prospective"] is True and
+            instant(rec["frozen_at"])<=now and report["usable_background_sources"]>0
+            and report["deep_count"]>0,"PARALLEL_PREOPEN_ONLY")
+    require(bridge_v1(report,packet,one)["status"]=="POSTED","V1_NOT_POSTED")
+    row=one["days"][packet["asof"]]
+    root=Decimal(row["thread_ts"])
+    require(row["channel_id"]==live.CHANNEL and row["verified_senders"]==live.APPS and
+            Decimal(daily.ts(instant(row["claimed_at"])))<=root<=Decimal(daily.ts(now))
+            <Decimal(row["deadline_ts"])==root+1200,"V1_POST_BINDING")
+    require(not any(day.read(k) is not None for k in ("cash","slack_claim","slack_outcome",
+                "replies","synthesis","telegram_claim","telegram_outcome")),"TERMINAL")
+    claim=dict(channel=live.CHANNEL,report_sha256=rec["report_sha256"],
+               fingerprint=req["fingerprint"],claimed_at=now.isoformat(),
+               v1_thread=row["thread_ts"],v1_fingerprint=row["request"]["fingerprint"],
+               verified_senders=live.APPS,parallel=True)
+    require(day.once("slack_claim",claim),"DUPLICATE")
+    return "POST_CLAIMED"
+
+
+def checked_thread(path,post,now):
+    root=post["thread_ts"]
+    require(Decimal(root)<Decimal(daily.ts(now)) and
+            Decimal(post["deadline_ts"])==Decimal(root)+1200,"INVALID_WINDOW")
+    pages=read(path)
+    require(not any(m.get("edited") for p in pages for m in p["slack_data"]["messages"]
+                    if m.get("ts")==root),"EDITED_ROOT")
+    messages=thread(pages,live.CHANNEL,root)
+    require(all(Decimal(m["ts"])<=Decimal(daily.ts(now)) for m in messages),"FUTURE_REPLY")
+    return messages
+
+
+def v1_ready(row,day,get,put,now):
+    messages=checked_thread("pages.json",row,now)
+    stamp=daily.ts(now)
+    if Decimal(stamp)<Decimal(row["deadline_ts"]):
+        report=daily.collect(row["request"],messages,channel_id=live.CHANNEL,
+                             thread_ts=row["thread_ts"],deadline_ts=stamp,verified_senders=live.APPS)
+        require(all(report["results"][r].get("status")=="RECEIVED" and
+                    report["results"][r].get("trigger")=="AUTO" for r in live.APPS),"WAIT_FOR_DEADLINE")
+        # Close at the actual snapshot time, retaining the original maximum.
+        state=get()
+        item=state["days"][day]
+        item.update(max_deadline_ts=row["deadline_ts"],deadline_ts=stamp,early_complete=True)
+        put(state)
+    return daily.prepare(day,get,put,messages,complete_read=True,now=now)
+
+
+def v2_snapshot(day,now):
+    rec,report,req=frozen(day)
+    live.assert_trial(day,report,now)
+    post=day.read("slack_outcome")
+    claim=day.read("slack_claim")
+    require(post and post["status"]=="POSTED" and post["channel"]==live.CHANNEL and
+            post["fingerprint"]==claim["fingerprint"]==req["fingerprint"] and
+            claim.get("verified_senders",live.APPS)==live.APPS,"POST_CHANGED")
+    messages=checked_thread("pages.json",post,now)
+    received=collect_v2(req,messages,channel_id=live.CHANNEL,thread_ts=post["thread_ts"],
+                         deadline_ts=post["deadline_ts"],verified_apps=live.APPS,complete_read=True)
+    early=Decimal(daily.ts(now))<Decimal(post["deadline_ts"])
+    if early:
+        require(all(received[r]["status"]=="RECEIPT_ATTESTED_CONTENT_UNVERIFIED" and
+                    received[r]["claimed_trigger"]=="AUTO" for r in live.APPS),"WAITING")
+    return dict(request_fingerprint=req["fingerprint"],report_sha256=rec["report_sha256"],
+                received=received,collected_at=now.isoformat(),early_complete=early)
+
+
+def recheck(day,one,packet,now):
+    # Read both threads again before final synthesis. A revision invalidates the snapshot.
+    claim=day.read("slack_claim")
+    require(v2_snapshot(day,now)["received"]==day.read("replies")["received"],"REPLIES_CHANGED")
+    if not claim.get("parallel"):return
+    row=one["days"][packet["asof"]]
+    require(row["state"]=="DELIVERED" and row["channel_id"]==live.CHANNEL and
+            row["verified_senders"]==live.APPS and row["thread_ts"]==claim["v1_thread"]
+            and row["request"]["fingerprint"]==claim["v1_fingerprint"],"V1_RECEIPT_CHANGED")
+    post=dict(row,deadline_ts=row.get("max_deadline_ts",row["deadline_ts"]))
+    messages=checked_thread("v1-pages.json",post,now)
+    repeated=daily.collect(row["request"],messages,channel_id=live.CHANNEL,
+                           thread_ts=row["thread_ts"],deadline_ts=post["deadline_ts"],
+                           verified_senders=live.APPS)
+    require(repeated==row["report"],"V1_REPLIES_CHANGED")
+
+
 def transition(action, state, packet, now):
     day=packet["asof"]
     channel=live.CHANNEL
@@ -160,8 +247,7 @@ def transition(action, state, packet, now):
         if action=="v1-posted":
             status=daily.record_posted(day,get,put,read("receipt.json"))
         elif action=="v1-ready":
-            messages=thread(read("pages.json"),channel,row["thread_ts"])
-            status=daily.prepare(day,get,put,messages,complete_read=True,now=now)
+            status=v1_ready(row,day,get,put,now)
             require(status=="READY","NOT_READY")
         else:raise ValueError("ACTION")
     else:
@@ -178,20 +264,27 @@ def transition(action, state, packet, now):
         rec,report,req=frozen(d)
         require(report["source_review_sha256"]==packet["review_sha256"] and
                 report["asof"]==day and rec["prospective"] is True,"DIFFERENT_SWING")
-        if action=="v2-claim":
+        if action=="v2-parallel":
+            status=parallel_claim(d,packet,read("v1.json"),now)
+        elif action=="v2-claim":
             require(report["usable_background_sources"] or not packet["candidates"],"NO_BACKGROUND")
             status=live.claim(d,packet,read("v1.json"),now)
         elif action=="v2-posted":
-            status=live.record_post(d,read("receipt.json"),now)
+            receipt=read("receipt.json")
+            claim=d.read("slack_claim")
+            if claim and claim.get("parallel"):
+                require(Decimal(receipt["ts"])>Decimal(claim["v1_thread"]) and
+                        now.astimezone(KST).hour==8,"V2_THREAD")
+            status=live.record_post(d,receipt,now)
         elif action=="v2-collect":
-            root=d.read("slack_outcome")["thread_ts"]
-            messages=thread(read("pages.json"),channel,root)
-            status=live.collect(d,dict(channel=channel,thread_ts=root,complete_read=True,
-                                       messages=messages),now)
+            require(d.once("replies",v2_snapshot(d,now)),"REPLIES_ALREADY_RECORDED")
+            status="REPLIES_RECORDED"
         elif action=="v2-final":
             require(not any(d.read(k) is not None for k in
                     ("synthesis","telegram_claim","telegram_outcome","cash")),"TERMINAL")
-            result=finish(d,packet,read("v1.json"),read("gpt.json"),
+            one=read("v1.json")
+            recheck(d,one,packet,now)
+            result=finish(d,packet,one,read("gpt.json"),
                           os.environ["AUTHENTICATED_GPT_APP"],
                           read("proofs.json") if Path("proofs.json").exists() else [])
             cell[0]["days"][live.TRIAL]["synthesis"]=result
