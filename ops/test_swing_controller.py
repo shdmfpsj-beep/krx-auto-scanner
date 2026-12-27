@@ -152,3 +152,93 @@ class Handoff(unittest.TestCase):
             self.assertEqual(len(day.read(key)["results"]),4)
             self.assertAlmostEqual(day.read(key)["results"]["123456:10"]["return_pct"],10)
             self.assertEqual(track.observations(day,src,res,when),"DUPLICATE_BLOCKED")
+
+    def start_parallel(self):
+        self.runstep("v1-claim")
+        Path("background.json").write_bytes(encoded(self.data))
+        self.runstep("v2-freeze")
+        self.page1=self.post("v1")
+        self.now-=timedelta(minutes=20)
+        Path("v1.json").write_bytes(encoded(self.one))
+        Path("v1-pages.json").write_bytes(encoded([self.page1]))
+        self.assertEqual(self.runstep("v2-parallel"),"POST_CLAIMED")
+        self.page2=self.post("v2")
+        self.now-=timedelta(minutes=20)
+
+    def ready_one(self):
+        Path("pages.json").write_bytes(encoded([self.page1]))
+        self.assertEqual(self.runstep("v1-ready"),"READY")
+        item=self.one["days"][self.a]
+        self.assertTrue(item["early_complete"])
+        self.assertNotEqual(item["deadline_ts"],item["max_deadline_ts"])
+        Path("v1.json").write_bytes(encoded(self.one))
+
+    def ready_two(self):
+        Path("pages.json").write_bytes(encoded([self.page2]))
+        self.runstep("v2-collect")
+        d=self.two["days"][c.live.TRIAL]
+        self.assertTrue(d["replies"]["early_complete"])
+        req=d["freeze"]["bundle"]["request"]
+        Path("gpt.json").write_bytes(encoded(dict(fingerprint=req["fingerprint"],request_id=req["payload"]["request_id"],
+           replies_sha256=digest(encoded(d["replies"]["received"])),summary="공시 근거 미확인")))
+
+    def delivered(self):
+        self.one["days"][self.a].update(state="DELIVERED",delivery=dict(message_id=29))
+        Path("v1.json").write_bytes(encoded(self.one))
+
+    def test_parallel_before_open(self):
+        self.start_parallel()
+        self.now=self.now.replace(minute=48)
+        self.ready_one()
+        self.ready_two()
+        with self.assertRaisesRegex(ValueError,"V1_RECEIPT_CHANGED"):self.runstep("v2-final")
+        self.delivered()
+        self.now=self.now.replace(minute=54)
+        self.assertEqual("READY",self.runstep("v2-final"))
+        with self.assertRaisesRegex(ValueError,"TERMINAL"):self.runstep("v2-final")
+
+    def test_parallel_duplicate_and_partial(self):
+        self.start_parallel()
+        with self.assertRaisesRegex(ValueError,"TERMINAL"):self.runstep("v2-parallel")
+        for action,page in [("v1-ready",self.page1),("v2-collect",self.page2)]:
+            for mutation in ("missing","edited","extra","wrong","manual"):
+                data=c.deepcopy(page)
+                m=data["slack_data"]["messages"]
+                if mutation=="missing":m.pop()
+                if mutation=="edited":m[-1]["edited"]={"ts":m[-1]["ts"]}
+                if mutation=="extra":m.append(dict(m[-1],ts=str(float(m[-1]["ts"])+2)))
+                if mutation=="wrong":m[-1]["app_id"]="ABAD"
+                if mutation=="manual":m[-1]["text"]=m[-1]["text"].replace("AUTO","MANUAL")
+                Path("pages.json").write_bytes(encoded([data]))
+                with self.subTest(action=action,mutation=mutation),self.assertRaisesRegex(ValueError,"WAIT"):
+                    self.runstep(action)
+
+    def test_changed_after_collect(self):
+        self.start_parallel()
+        self.ready_one()
+        self.delivered()
+        self.ready_two()
+        self.page1["slack_data"]["messages"][-1]["edited"]={"ts":"1"}
+        Path("v1-pages.json").write_bytes(encoded([self.page1]))
+        with self.assertRaisesRegex(ValueError,"V1_REPLIES_CHANGED"):self.runstep("v2-final")
+        self.page2["slack_data"]["messages"][-1]["edited"]={"ts":"1"}
+        Path("pages.json").write_bytes(encoded([self.page2]))
+        with self.assertRaisesRegex(ValueError,"WAIT"):self.runstep("v2-final")
+
+    def test_wait_to_original_deadline(self):
+        self.start_parallel()
+        self.page1["slack_data"]["messages"].pop()
+        Path("pages.json").write_bytes(encoded([self.page1]))
+        with self.assertRaisesRegex(ValueError,"WAIT"):self.runstep("v1-ready")
+        self.now+=timedelta(minutes=20)
+        self.assertEqual("READY",self.runstep("v1-ready"))
+        self.assertEqual("UNVERIFIED",self.one["days"][self.a]["report"]["results"]["Pickle"]["status"])
+
+    def test_requires_actual_post(self):
+        self.runstep("v1-claim")
+        Path("background.json").write_bytes(encoded(self.data))
+        self.runstep("v2-freeze")
+        Path("v1.json").write_bytes(encoded(self.one))
+        with self.assertRaisesRegex(ValueError,"V1_NOT_POSTED"):self.runstep("v2-parallel")
+        self.now=self.now.replace(hour=9)
+        with self.assertRaisesRegex(ValueError,"PARALLEL_PREOPEN_ONLY"):self.runstep("v2-parallel")
