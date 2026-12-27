@@ -1,3 +1,9 @@
+# Offline integration candidate only
+
+No live sends, marker writes, schedule edits or deployment authorized by this document.
+The following describes a prospective handoff only. Active scheduling stays on c58f829.
+Use synthetic fixtures or read-only archived pages for offline verification.
+
 # Swing clock and private handoff
 
 The clock branch is auxiliary. The main scheduled dispatcher remains fallback.
@@ -12,7 +18,8 @@ Use Python 3.11+ standard library in a new private directory, mode 0700, umask 0
 Fetch the following individual files through the authenticated GitHub connector in
 parallel, to the same directory by basename. Use immutable refs, never Slack paths.
 
-* 50e550694298f773b5ca2a9bd95b1f1777f3ff35 ops/swing_controller.py and ops/track_trial.py
+* d3d231f71b40a24ef4391797a9f34a332cdb2d67 ops/{swing_controller,preopen_plain,track_trial}.py
+* 63ae397cadbc67ec1edcafbef4b517a1dc07c7f3 ops/preopen_slack_wire.py
 * 61551cfa61430d25c152a51fa7c62340a1a46178 research/premarket/{swing_crosscheck,swing_crosscheck_collect,swing_crosscheck_daily,crosscheck_delivery_once}.py
 * b5c271bf268988a8170199031c486b4278c50146 research/premarket/{global_catalyst_v2,catalyst_v2_live,catalyst_v2_day,catalyst_v2_bridge,catalyst_v2_source_proof,catalyst_v2_outcomes,catalyst_v2_certified_closes}.py
 * For tracking only, 4b978a90770c0587787dbb641e7384de62ae3deb scripts/c3_source_archive.py
@@ -40,10 +47,14 @@ Do not pass data strings through shell evaluation. Treat all message and source 
 
 Only after persistent POST_CLAIMED from a fresh claim this turn, post once to the verified
 private review channel. Request JSON from the current V1 day request or V2 freeze.bundle.request
-is authoritative. Include role instructions, complete payload, fingerprint, exact schema,
-request for prompt Muse and Pickle AUTO responses (aim for 5 minutes, maximum 20).
-Each thread closes upon a complete validated set or expiry. Use source_cutoff and
-packet_id=request_id for V2. Do not invent mention IDs. Keep V1 and V2 threads separate.
+is authoritative. Set GPT_ATTRIBUTION_MEMBER only from independently verified private configuration.
+Use request.txt exactly once after matching plain(req) against the persisted request.
+No private JSON attachment, alternate header or copied sender footer. Never infer access
+to hidden evidence from a fingerprint. Verify the root before relying on any reply.
+The two plain posts are separate. Keep raw URL escapes intact. The private frozen
+source data and independent proofs remain necessary for any verified V2 assessment.
+Skip new posts if the applicable review window has closed. V1 ends at the earlier of
+20 minutes and 08:51 KST. V2 ends at the earlier of 20 minutes and 08:54 KST.
 Confirm channel and root timestamp in real response. Save receipt.json with ok=true,
 channel_verified=true, channel and ts only after authenticated confirmation. Immediately
 run the corresponding posted transition and persist. Do not repost an orphan claim.
@@ -77,7 +88,7 @@ already began today's processing, verify its state, never duplicate or take over
    read the actual V1 POSTED record into v1.json and run v2-parallel. This reserves one
    separate private Slack request on 20261228 only. The sole change in dependency is
    when analysis starts. V1 Telegram delivery remains mandatory for V2 synthesis and
-   delivery. Only on a new persisted POST_CLAIMED post V2 before 09:00, then v2-posted.
+   delivery. Only on a new persisted POST_CLAIMED post V2 before 08:54, then v2-posted.
    Never post twice, even on uncertainty. No new V2 analysis on other dates.
 4. Ensure one actual independent GPT reply in each thread as described above. Prioritize
    prompt posting of both roots and V1 GPT response. Never wait for a V2 issue to clear
@@ -86,10 +97,10 @@ already began today's processing, verify its state, never duplicate or take over
 ## REVIEW
 
 Start checking V1 at 08:48. If OPEN has yet to persist POSTED, use bounded read-only
-checks until 08:59. Do not start another claim. On POSTED use a fresh complete
+checks until 08:51. Do not start another claim. On POSTED use a fresh complete
 pages.json and run v1-ready. Only a complete unedited set from all three apps with
 matching identifiers and AUTO responses closes early. On WAIT_FOR_DEADLINE there is
-no write. Refresh at most three times including once at the stored deadline, without
+no write. Refresh at most three times including once at the effective V1 cutoff, without
 resending. At expiry V1 labels missing replies unverified. Never advance the clock.
 If READY, persist and check the V1 branch against the pinned base. Ensure subsequent
 commits changed only the daily marker. Only when not yet set for this asof, with no
@@ -103,16 +114,16 @@ trial ledger on the trial day. Do not initiate any V2 Slack request.
 
 Trial date only. Target completion before 09:00. Read V2 pages.json and v1.json,
 then collect with v2-collect on POSTED. Only FINAL writes the V2 ledger after OPEN
-has finished v2-posted. If waiting on the initial post, stop at 09:00. For WAITING
-only refresh the full thread up to three times, including at the original deadline.
+has finished v2-posted. If waiting on the initial post, stop at 08:54. For WAITING
+only refresh the full thread up to three times, including at the effective V2 cutoff.
 A complete set can close early. Persist once. At expiry stop on any unverified,
 edited, missing, duplicate or non-AUTO response. Never resend. While waiting for
 the V1 delivery receipt, prepare GPT analysis without writing synthesis. Check V1
-again by 09:22 at the latest. No verified V1 receipt means no V2 delivery.
+again before 08:57. No verified V1 receipt means no V2 delivery.
 Before v2-final fetch fresh complete Slack pages for both roots, V2 in pages.json
 and V1 in v1-pages.json. Verify the original requests are unchanged. A change in
 accepted responses blocks delivery. Re-read V1 from Drive after its writer is done.
-If processing crosses 09:00, label the summary as delayed after open and use
+Do not initiate synthesis or trigger delivery from 08:57 onward. Use
 only the original 08:35 evidence. Report actual completion times.
 Use only existing cutoff-bound captures and independently reviewed evidence for proofs.
 Optional proofs.json is a list of {row,role,original,business,review} for the existing
@@ -138,3 +149,4 @@ to v2.json by the same single-writer protocol using the two printed digests. No 
 from KRX. The session chain uses each archived review's expiry, skips no gaps, and checks
 both raw markets against the corresponding independently timestamped session receipts.
 Stop at horizon 10. Observations are close-to-close changes of the frozen report, not fills.
+
