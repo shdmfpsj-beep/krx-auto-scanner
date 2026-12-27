@@ -1,47 +1,51 @@
-name: SWING V2 08:35 dispatcher
+name: SWING 08:35 KST clock
 on:
-  schedule:
-    - cron: '35 23 * * 0-4'
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: Validation is read-only; operate runs current approved session and sends eligible cards
-        type: choice
-        required: true
-        default: validation
-        options: [validation, operate]
+  push:
+    branches: [ops/swing-clock-20261227]
+    paths: [ops/swing-clock.txt]
 permissions: {}
 concurrency:
   group: swing-scheduled-dispatch
   cancel-in-progress: false
 jobs:
   dispatch:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.ref == 'refs/heads/ops/swing-clock-20261227' && github.event_name == 'push' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     permissions:
       actions: write
       contents: read
     steps:
-      - name: Dispatch only approved integration commit
+      - name: Check one marker, pinned target and prior runs
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
           EXPECTED_SHA: e6a721aa654c9bd4c80d03f2c61ff2af7f5ec1a7
-          REQUESTED_MODE: ${{ inputs.mode }}
+          TZ: Asia/Seoul
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            mode=operate
-          else
-            mode="$REQUESTED_MODE"
-          fi
-          case "$mode" in validation|operate) ;; *) exit 1;; esac
-          if [ "$mode" = operate ]; then
-            kst=$(TZ=Asia/Seoul date +%H%M)
-            [[ ! "$kst" < "0835" && "$kst" < "1530" ]] || { echo "Outside approved KST time window; nothing dispatched"; exit 1; }
-          fi
+          api="repos/$GITHUB_REPOSITORY"
           ref=integration/v3-private-input-20261220
-          actual=$(gh api "repos/$GITHUB_REPOSITORY/branches/$ref" --jq .commit.sha)
-          test "$actual" = "$EXPECTED_SHA"
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/v3_frozen_check.yml/dispatches" -f ref="$ref" -f "inputs[mode]=$mode" -f "inputs[expected_sha]=$EXPECTED_SHA"
-          echo "SWING $mode dispatched. The integration workflow must be checked separately for the analysis and delivery outcome." >> "$GITHUB_STEP_SUMMARY"
+          marker=ops/swing-clock.txt
+          gh api "$api/commits/$GITHUB_SHA" | jq -e --arg prev "$BEFORE" --arg m "$marker" '
+            [.parents[].sha]==[$prev] and [.files[].filename]==[$m] and
+            (.files[0].status=="added" or .files[0].status=="modified")' >/dev/null
+          value=$(gh api "$api/contents/$marker?ref=$GITHUB_SHA" --jq .content | base64 -d)
+          test "$(gh api "$api/branches/$ref" --jq .commit.sha)" = "$EXPECTED_SHA"
+          flow="$api/actions/workflows/v3_frozen_check.yml"
+          test "$(gh api "$flow" --jq .state)" = active
+          runs=$(gh api -X GET "$flow/runs" -f branch="$ref" -f event=workflow_dispatch -f head_sha="$EXPECTED_SHA" -f "created=>=$(date -u -d "$(date +%F) 00:00:00 +0900" +%FT%TZ)" -f per_page=100)
+          jq -e '.total_count==(.workflow_runs|length)' <<<"$runs" >/dev/null
+          if [[ "$value" == CLOCK_READ_ONLY ]]; then
+            echo 'CLOCK_READ_OK_NO_DISPATCH'
+            exit 0
+          fi
+          test "$value" = "SWING_$(date +%Y%m%d)"
+          kst=$(date +%H%M)
+          [[ $(date +%u) -le 5 && ! "$kst" < 0835 && "$kst" < 0900 ]]
+          if jq -e '.total_count>0' <<<"$runs" >/dev/null; then
+            echo 'EXISTING_RUN_CHECK_CHILD_NO_RETRY'
+            exit 0
+          fi
+          gh api -X POST "$flow/dispatches" -f ref="$ref" -f "inputs[mode]=operate" -f "inputs[expected_sha]=$EXPECTED_SHA"
+          echo 'DISPATCH_ACCEPTED_CHECK_CHILD'
