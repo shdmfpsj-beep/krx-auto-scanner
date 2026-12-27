@@ -1,0 +1,36 @@
+name: Telegram destination read-only check
+on:
+  push:
+    branches: [fix/swing-telegram-20261228]
+    paths: [.github/workflows/telegram_read_check.yml]
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: python -m pip install --quiet requests
+      - name: Verify existing destination with getChat only
+        env:
+          BOT: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import requests,os,unicodedata,sys
+          try:
+              with requests.Session() as s:
+                  s.mount('https://',requests.adapters.HTTPAdapter(max_retries=0))
+                  chat=os.environ["CHAT"]
+                  r=s.post('https://api.telegram.org/bot'+os.environ['BOT']+'/getChat',data={'chat_id':chat},timeout=(10,30),allow_redirects=False)
+                  data=r.json()
+                  group=data.get('result',{})
+                  ok=r.status_code==200 and data.get('ok') is True and str(group.get('id'))==chat and group.get('type') in ('group','supergroup') and ''.join(unicodedata.normalize('NFKC',group.get('title','')).split())=='강현AI'
+                  if not ok:
+                      print('DESTINATION_NOT_VERIFIED',r.status_code)
+                      sys.exit(1)
+                  print('DESTINATION_VERIFIED_NO_SEND')
+          except Exception as e:
+              print('CHECK_FAILED',type(e).__name__)
+              sys.exit(1)
+          PY
