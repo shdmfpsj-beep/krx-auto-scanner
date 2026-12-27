@@ -1,0 +1,56 @@
+name: V2 standalone existing artifact check 20261228
+on:
+  push:
+    branches: [fix/v2-readonly-20261228]
+    paths: [.github/workflows/v2_readonly_20261228.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  background:
+    if: github.repository == 'shdmfpsj-beep/krx-auto-scanner' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Asia/Seoul
+        run: |
+          set -euo pipefail
+          [[ $(date +%Y%m%d) == 20261228 ]] || exit 0
+          now=$(date +%H%M)
+          [[ ! "$now" < 0835 && "$now" < 0900 ]] || exit 0
+          gate=$(gh api "repos/$GITHUB_REPOSITORY/contents/ops/swing-clock.txt?ref=$GITHUB_SHA" --jq .content | base64 -d)
+          test "$gate" = SWING_20261228
+          echo "open=yes" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.open == 'yes'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b5c271bf268988a8170199031c486b4278c50146
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/premarket/catalyst_v2_source_intake.py
+            /research/premarket/global_catalyst_v2.py
+      - if: steps.gate.outputs.open == 'yes'
+        name: Read existing public artifacts only
+        working-directory: research/premarket
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: ${{ github.workspace }}/research/premarket
+        run: |
+          import json,re,math
+          from catalyst_v2_source_intake import collect
+          from global_catalyst_v2 import instant,check_snapshot
+          data,audit=collect("20261228")
+          # Only public series and source availability. No ZIP, article or private input.
+          values=[]
+          for row in check_snapshot("macro",data.get("macro"),instant(audit["cutoff"]))["observations"]:
+              if not re.fullmatch(r"[A-Z0-9._-]{1,24}",row["symbol"]):continue
+              clean={k:row[k] for k in ("symbol","event_at","event_date","status") if k in row}
+              for k in ("ret1_pct","ret5_pct","value"):
+                  if type(row.get(k)) in (float,int) and math.isfinite(row[k]):clean[k]=row[k]
+              values.append(clean)
+          print("V2_BACKGROUND="+json.dumps(dict(audit=audit,macro=values[:30]),separators=(",",":"),allow_nan=False))
