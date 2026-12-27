@@ -14,7 +14,9 @@ def post(req):
     if not ident.startswith('TEST-'):
         raise ValueError('TEST_ONLY')
     codes=payload['codes'] if v2 else [x['code'] for x in payload['candidates']]
-    full=build_strict_post(req,mode='TEST')
+    full=build_strict_post(req,mode='TEST').replace(
+        'escape colon as '+r'\u003a and each slash as \u002f',
+        r'escape colon as \u003a, each slash as \u002f and ALL dots in the URL as \u002e')
     note='강현AI PRO TEST 과거 자료 / 신규 매매 신호 아님. Muse·Pickle 각각 지금 이 스레드에 한 번 회신. 별도 채널 게시 금지.'
     text=note+'\n'+full
     if length(text)>4900:
@@ -23,7 +25,7 @@ def post(req):
         if v2:
             header+=['source_cutoff='+payload['cutoff']]
         header+=['20분 내 원본 JSON 객체 한 개만. 코드블록·백틱·수정 금지. 실제 무인 실행만 AUTO.',
-                 r'URL은 JSON 문자열에서 : 및 / 대신 \u003a 및 \u002f 사용. 미확인은 UNKNOWN.']
+                 r'URL은 JSON 문자열에서 : 와 / 및 모든 점(.) 대신 각각 \u003a \u002f \u002e 사용. 미확인은 UNKNOWN.']
         text=build_post(req,'\n'.join(header))
     if length(text)>4900:
         raise ValueError('OVER_LIMIT_NO_SPLIT')
