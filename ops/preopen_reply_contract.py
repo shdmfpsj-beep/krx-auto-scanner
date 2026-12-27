@@ -26,23 +26,20 @@ def build_strict_post(req, *, mode="TEST", reply_minutes=20):
     # first JSON object, as required by the existing verified-root parser.
     lines = [
         "강현AI "+mode+" / "+("V2" if v2 else "V1"),
-        "GPT, Muse, Pickle: reply independently once in THIS thread within "+str(reply_minutes)+" minutes.",
+        "GPT/Muse/Pickle: 이 스레드에서 독립 회신 1회, "+str(reply_minutes)+"분 이내.",
         "EXACT response packet_id = "+ident,
         "EXACT response fingerprint = "+req["fingerprint"],
-        "EXACT rows codes (one each) = "+", ".join(codes),
-        "Do not use the title, thread timestamp, or swing_packet_id as packet_id.",
-        "Return one raw JSON object only. No Markdown, code fences, backticks, extra characters or message edits.",
-        r"For source URL strings, escape colon as \u003a and each slash as \u002f in the RAW JSON text; this avoids literal URL link detection. JSON decodes the same URL.",
-        "If you cannot verify a source, leave it empty/null and use UNVERIFIED or UNKNOWN; never fabricate evidence.",
-        "trigger=AUTO only for actually unattended execution; otherwise MANUAL or UNKNOWN.",
-        "Advisory only. No orders, changes to scoring, or new buy recommendations.",
+        "Rows codes: "+",".join(codes)+" (각 1행)",
+        "Return one raw JSON object only. 제목/swing_packet_id 사용 금지. Markdown/백틱/추가문자/수정 금지.",
+        r"URL 원문 JSON에서 : 는 \u003a, / 는 \u002f 로 이스케이프.",
+        "실제 무인 실행만 AUTO. 나머지 MANUAL/UNKNOWN. 증빙 없으면 UNKNOWN/UNVERIFIED. 매매·운영 변경 금지.",
     ]
     if v2:
-        lines += ["EXACT response source_cutoff = "+p["cutoff"],
-                  "Rows fields: code, tag, finding, source, published_at, available_at, valid_until, priced_in."]
-    else:
-        lines += ["Rows fields: code, finding, status, evidence, source."]
-    return build_post(req, "\n".join(lines))
+        lines += ["EXACT response source_cutoff = "+p["cutoff"]]
+    post = build_post(req, "\n".join(lines))
+    if len(post) > 5000:
+        raise ValueError("SLACK_TEXT_LIMIT")
+    return post
 
 
 def diagnose(req, messages, *, channel_id, thread_ts, deadline_ts,
