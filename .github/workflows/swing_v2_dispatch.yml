@@ -20,7 +20,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
-          EXPECTED_SHA: e6a721aa654c9bd4c80d03f2c61ff2af7f5ec1a7
+          EXPECTED_SHA: 8cd0bec4c2465fe53d775a1a36696789b89fbacc
           TZ: Asia/Seoul
         run: |
           set -euo pipefail
