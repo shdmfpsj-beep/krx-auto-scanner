@@ -26,7 +26,7 @@ jobs:
       - name: Dispatch only approved integration commit
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: 8cd0bec4c2465fe53d775a1a36696789b89fbacc
+          EXPECTED_SHA: fdad0d1dd84098e5d90f03ddef7c0802c9a0b057
           REQUESTED_MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
