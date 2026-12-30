@@ -253,7 +253,7 @@ def image_bytes(root, item, review=False):
     return data
 
 
-def run(root, env=None, opener=None, clock=None, review=False):
+def run(root, env=None, opener=None, clock=None, review=False, telegram_enabled=True):
     env = dict(os.environ if env is None else env)
     opener = opener or urllib.request.urlopen
     clock = clock or datetime.now(timezone.utc)
@@ -305,6 +305,22 @@ def run(root, env=None, opener=None, clock=None, review=False):
         prepared = [image_bytes(root, item,review) for item in result['selected']]
         if not rows:
             result.update(status='EMPTY', stage='COMPLETE'); save(); return result
+        # The operational CLI is observation-only by user request. Keep the
+        # rendered research manifest, but record zero delivery candidates and
+        # return before any authorization, reservation, or Telegram request.
+        live_requested = (
+            (env.get('GITHUB_EVENT_NAME') == 'schedule' and env.get('GITHUB_REF_NAME') == 'main'
+             and env.get('GITHUB_REPOSITORY') == 'shdmfpsj-beep/krx-auto-scanner')
+            or (env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and
+                str(env.get('C3_MANUAL_LIVE_DELIVERY', '')).lower() == 'true')
+        )
+        if not telegram_enabled and live_requested:
+            result.update(status='NOT_APPLICABLE', stage='COMPLETE',
+                          reason='USER_DISABLED_LEGACY_WATCH5_TELEGRAM',
+                          observation_count=len(result['selected']),
+                          observation_manifest=folder + '/manifest.json',
+                          selected=[], delivery_mode='USER_DISABLED')
+            save(); return result
         manual_live = approved_manual_delivery(env, date, expiry, clock)
         result['execution_event'] = env.get('GITHUB_EVENT_NAME')
         result['delivery_mode'] = 'MANUAL_USER_APPROVED' if manual_live else 'SCHEDULED_PRODUCTION' if env.get('GITHUB_EVENT_NAME') == 'schedule' else 'PREVIEW'
@@ -387,7 +403,7 @@ def run(root, env=None, opener=None, clock=None, review=False):
 
 def main():
     parser = argparse.ArgumentParser(); parser.add_argument('--root', type=Path, default=Path('output/c3_top5'))
-    result = run(parser.parse_args().root)
+    result = run(parser.parse_args().root, telegram_enabled=False)
     print('C3_WATCH5_DELIVERY', json.dumps({k: result.get(k) for k in
         ('status', 'stage', 'asof', 'selected_count', 'telegram_photos_sent', 'reason', 'exception_type')}))
     raise SystemExit(1 if result['status'] in ('ERROR', 'PARTIAL_ERROR') else 0)
